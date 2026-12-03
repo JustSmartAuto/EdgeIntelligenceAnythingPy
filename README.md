@@ -6,6 +6,12 @@
 - **LocateAnythingPy**：基于 NVIDIA Eagle 与 LocateAnything，通过自然语言定位目标、文字和 GUI 元素。
 - **SegmentAnythingPy**：基于 Meta SAM 3，通过文本或视觉提示分割图像与视频中的目标并进行跟踪。
 
+## TensorFlow.js 本地训练与推理
+
+`TrainingWeb/index.html` 提供离线浏览器训练与推理，支持图像分类、目标定位和前景分割。分类按子目录读取图片；定位和分割读取图片及 JSON 标注。训练后导出 `model.json`、`weights.bin` 和 `train_config.json`，再在推理页同时导入这三个文件。
+
+直接用 Chrome 或 Edge 打开页面即可，无需安装 Python 依赖或启动服务器。训练和推理均在本地执行，不会上传图片；推荐使用 WebGL 后端。
+
 ## ClassifyAnythingPy
 
 `ClassifyAnythingPy/classify-anything-main.zip` 包含完整源码、Poetry 依赖锁文件、训练配置和使用说明。
