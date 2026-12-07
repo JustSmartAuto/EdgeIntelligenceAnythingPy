@@ -6,6 +6,38 @@
 - **LocateAnythingPy**：基于 NVIDIA Eagle 与 LocateAnything，通过自然语言定位目标、文字和 GUI 元素。
 - **SegmentAnythingPy**：基于 Meta SAM 3，通过文本或视觉提示分割图像与视频中的目标并进行跟踪。
 
+## 架构
+
+本项目是面向边缘智能的机器视觉工具链，整体按「数据标注 → 模型训练 → 模型推理服务」三层组织，形成从图片入库、标注与数据集导出，到模型训练和在线推理的完整闭环。
+
+| 层 | 位置 | 职责 |
+| --- | --- | --- |
+| 数据标注 | `src/edgeintel_dataset_service` | 本地 HTTP / 桌面服务：扫描图片入库、分类/检测/分割标注、数据集管理与统计，导出 X-AnyLabeling、YOLO、COCO 格式 |
+| 模型训练 | `TrainingWeb/`、`ClassifyAnythingPy/` | 浏览器内使用 TensorFlow.js 训练分类、定位、分割模型并导出 `model.json`；PyTorch 微调 ViT 图像分类模型 |
+| 模型推理服务 | `src/edgeintel_dataset_service` | MQTT 订阅 `segment` / `classify` / `locate` 请求并同步返回结果，同时提供 HTTP 接口；定位与分割可分别接入 LocateAnything、SAM 3 |
+
+```text
+图片 / 相机
+   ↓
+数据标注（数据集与标签）
+   ↓
+模型训练（TensorFlow.js / PyTorch）
+   ↓
+模型推理服务（HTTP / MQTT）
+   ↓
+下游调用方
+```
+
+启动标注与推理服务：
+
+```bash
+uv sync
+uv run edgeintel-dataset-service          # 桌面窗口模式
+uv run edgeintel-dataset-service --serve  # 仅启动 HTTP 服务
+```
+
+默认 Web 地址为 `http://127.0.0.1:18090`，MQTT 默认连接 `127.0.0.1:1883`。
+
 ## TensorFlow.js 本地训练与推理
 
 `TrainingWeb/index.html` 提供离线浏览器训练与推理，支持图像分类、目标定位和前景分割。分类按子目录读取图片；定位和分割读取图片及 JSON 标注。训练后导出 `model.json`、`weights.bin` 和 `train_config.json`，再在推理页同时导入这三个文件。
@@ -154,6 +186,15 @@ SAM 3 使用 SAM License，具体条款见压缩包内的 `LICENSE`。
 
 ```text
 EdgeIntelligenceAnythingPy/
+├── src/
+│   └── edgeintel_dataset_service/   # 数据标注与模型推理服务
+│       ├── server.py                # HTTP 服务与 API
+│       ├── mqtt_service.py          # MQTT 推理服务
+│       ├── inference.py             # 分割 / 分类 / 定位推理
+│       ├── database.py              # 数据集与标注存储
+│       ├── tasks.py                 # 导出 X-AnyLabeling / YOLO / COCO
+│       └── static/                  # 标注与数据集管理页面
+├── TrainingWeb/                     # TensorFlow.js 浏览器训练与推理
 ├── ClassifyAnythingPy/
 │   └── classify-anything-main.zip
 ├── LocateAnythingPy/
@@ -164,6 +205,9 @@ EdgeIntelligenceAnythingPy/
 │   ├── sam3-main.zip
 │   ├── 2511.16719v2.pdf
 │   └── arXiv-2511.16719v2.tar.gz
+├── data/                            # 数据集数据库、导出结果与配置
+├── build_exe.py                     # 打包可执行程序
+├── pyproject.toml
 ├── index.html
 ├── LICENSE
 └── README.md
