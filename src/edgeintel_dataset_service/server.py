@@ -35,7 +35,21 @@ def _to_camel(name: str) -> str:
     return parts[0] + "".join(p[:1].upper() + p[1:] for p in parts[1:])
 
 
+class _PortScanHTTPServer(ThreadingHTTPServer):
+    """Windows 下用独占地址绑定，端口被其他进程占用时 bind 必然失败，便于自动递推端口。"""
+
+    allow_reuse_address = False
+
+    def server_bind(self) -> None:
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 class DatasetServer:
+    # 端口被占用/被系统保留时向后尝试的次数
+    PORT_SCAN_LIMIT = 20
+
     def __init__(self, config: ServiceConfig):
         self.config = config
         self.store = DatasetStore(config)
@@ -60,18 +74,35 @@ class DatasetServer:
         return f"http://{host}:{self.config.port}"
 
     def start(self, block: bool = False) -> None:
-        host = "0.0.0.0" if self.config.allow_lan else "127.0.0.1"
         handler = _make_handler(self)
-        try:
-            self._httpd = ThreadingHTTPServer((host, self.config.port), handler)
-        except OSError:
-            if self.config.allow_lan:
-                self._httpd = ThreadingHTTPServer(("127.0.0.1", self.config.port), handler)
-                self.config.allow_lan = False
-                self.base_url = f"http://127.0.0.1:{self.config.port}"
-                log_info("局域网监听失败，已回退本机访问")
-            else:
-                raise
+        base_port = int(self.config.port)
+        hosts = ["0.0.0.0", "127.0.0.1"] if self.config.allow_lan else ["127.0.0.1"]
+        last_error: OSError | None = None
+        bound_host = ""
+        bound_port = base_port
+        for offset in range(self.PORT_SCAN_LIMIT):
+            port = base_port + offset
+            if port > 65535:
+                break
+            for host in hosts:
+                try:
+                    self._httpd = _PortScanHTTPServer((host, port), handler)
+                except OSError as exc:
+                    last_error = exc
+                    continue
+                bound_host, bound_port = host, port
+                break
+            if self._httpd is not None:
+                break
+        if self._httpd is None:
+            raise last_error or OSError("没有可用的监听端口")
+        if bound_host == "127.0.0.1" and self.config.allow_lan:
+            self.config.allow_lan = False
+            log_info("局域网监听失败，已回退本机访问")
+        self.config.port = bound_port
+        self.base_url = self._build_base_url()
+        if bound_port != base_port:
+            log_info(f"端口 {base_port} 已被占用，自动改用 {bound_port}")
         log_info(f"数据集服务已启动：{self.base_url}")
         if block:
             self._httpd.serve_forever()

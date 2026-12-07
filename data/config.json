@@ -1,6 +1,6 @@
 {
   "host": "0.0.0.0",
-  "port": 18090,
+  "port": 19090,
   "allow_lan": true,
   "token": "",
   "database_name_prefix": "EdgeIntelligence",
