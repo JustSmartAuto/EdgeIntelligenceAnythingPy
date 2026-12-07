@@ -1,0 +1,22 @@
+{
+  "images": [
+    {
+      "id": 1,
+      "file_name": "images/img_00001.jpg",
+      "width": 120,
+      "height": 80
+    },
+    {
+      "id": 2,
+      "file_name": "images/img_00002.png",
+      "width": 200,
+      "height": 100
+    }
+  ],
+  "annotations": [],
+  "categories": [],
+  "info": {
+    "description": "冒烟测试数据集",
+    "version": "1.0"
+  }
+}

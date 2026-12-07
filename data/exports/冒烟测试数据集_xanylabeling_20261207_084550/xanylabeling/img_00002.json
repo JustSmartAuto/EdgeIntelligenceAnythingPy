@@ -1,0 +1,26 @@
+{
+  "version": "3.2.1",
+  "flags": {
+    "classify": "OK"
+  },
+  "shapes": [
+    {
+      "label": "defect",
+      "shape_type": "rectangle",
+      "points": [
+        [
+          10,
+          10
+        ],
+        [
+          50,
+          40
+        ]
+      ]
+    }
+  ],
+  "imagePath": "",
+  "imageData": "iVBORw0KGgoAAAANSUhEUgAAAMgAAABkCAIAAABM5OhcAAABG0lEQVR4nO3UMREAIAADMUANcpCNLEzwWyKg01/nPXvAb+v7IgiLisciISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsIiISwSwiIhLBLCIiEsEsJiFB4pEgII+chfcgAAAABJRU5ErkJggg==",
+  "imageHeight": 100,
+  "imageWidth": 200
+}
