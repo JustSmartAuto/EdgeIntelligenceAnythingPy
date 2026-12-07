@@ -9,8 +9,10 @@ from .paths import default_config_path, default_db_path, default_export_root
 
 # 配置版本：每次默认值发生会影响行为的变更时递增。未版本化或低于此值的旧配置
 # 会在 load_config 时执行迁移，避免历史默认值被深度合并永久保留、导致新默认
-# （监听 0.0.0.0、默认启用 MariaDB 等）无法生效。
-CURRENT_CONFIG_VERSION = 2
+# （监听 0.0.0.0、默认启用 MariaDB、MQTT 端口 8907 等）无法生效。
+# v2：host/allow_lan/mariadb 迁移到新默认值
+# v3：MQTT 旧默认端口 1883 纠正为现场 broker 的 8907
+CURRENT_CONFIG_VERSION = 3
 
 
 @dataclass
@@ -86,15 +88,23 @@ def _migrate(data: dict[str, Any], loaded_version: int | None) -> None:
     停在 False、mariadb.enabled 停在 False）。
 
     这里仅重置那些默认值发生过行为变更、且旧配置一定是自动生成而非用户手改的字段
-    （host / allow_lan / mariadb 整块）；token、mqtt、camera_names、db_path 等
+    （host / allow_lan / mariadb 整块）；token、camera_names、db_path 等
     用户可能自定义的字段保持不动。已是当前版本的配置不做任何改动。
     """
     if loaded_version is not None and loaded_version >= CURRENT_CONFIG_VERSION:
         return
     fresh = asdict(ServiceConfig())
-    data["host"] = fresh["host"]
-    data["allow_lan"] = fresh["allow_lan"]
-    data["mariadb"] = fresh["mariadb"]
+    version = loaded_version if isinstance(loaded_version, int) else 0
+    if version < 2:
+        data["host"] = fresh["host"]
+        data["allow_lan"] = fresh["allow_lan"]
+        data["mariadb"] = fresh["mariadb"]
+    if version < 3:
+        # 旧默认端口 1883 与现场 broker（8907）不符，仅当仍停留在历史默认值时纠正，
+        # 不覆盖用户自定义的 broker 端口。
+        mqtt = data.get("mqtt")
+        if isinstance(mqtt, dict) and str(mqtt.get("port")) == "1883":
+            mqtt["port"] = fresh["mqtt"]["port"]
     data["config_version"] = CURRENT_CONFIG_VERSION
 
 

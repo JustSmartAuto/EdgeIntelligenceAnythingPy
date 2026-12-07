@@ -91,18 +91,26 @@ C:\Users\admin\AppData\Local\Programs\Python\Python313\python.exe C:\JustSmart\E
 
 ```powershell
 (Invoke-WebRequest http://127.0.0.1:19090/api/health -UseBasicParsing).Content
+(Invoke-WebRequest http://127.0.0.1:19090/api/mqtt/status -UseBasicParsing).Content
 Get-NetTCPConnection -State Listen -LocalPort 19090
 ```
 
-期望：`backend=mariadb`、`dbPath=mysql://127.0.0.1:8306/edge_intelligence`、监听 `0.0.0.0:19090`；再从本机访问 `http://192.168.1.99:19090/api/health` 验证局域网可达。
+期望：`backend=mariadb`、`dbPath=mysql://127.0.0.1:8306/edge_intelligence`、监听 `0.0.0.0:19090`；MQTT 为 `connected: true`、`port: 8907`、`lastError: ""`。再从本机访问 `http://192.168.1.99:19090/api/health` 验证局域网可达。
 
-**配置自愈回归**（改了迁移逻辑必做）：备份 `config.json` → 删除 `config_version`、host 改 `127.0.0.1`、`allow_lan=false`、`mariadb.enabled=false`/port 3306/user root → 结束进程 → 重新启动 → 期望 `config_version=2` 且上述字段被 `_migrate` 纠正回新默认值。
+工控机 broker 是 mosquitto，监听 `0.0.0.0:8907`，匿名可连。排查连接问题时先确认 8907 有监听、`config.json` 的 `mqtt.port` 不是旧的 1883。
+
+**配置自愈回归**（改了迁移逻辑必做）：备份 `config.json` → 删除 `config_version`、host 改 `127.0.0.1`、`allow_lan=false`、`mariadb.enabled=false`/port 3306/user root、`mqtt.port=1883` → 结束进程 → 重新启动 → 期望 `config_version=3`，host/allow_lan/mariadb 与 `mqtt.port=8907` 全部被 `_migrate` 纠正回新默认值。
 
 ## 配置迁移机制
 
-`src/edgeintel_dataset_service/config.py`：`CURRENT_CONFIG_VERSION = 2`，`_migrate(data, loaded_version)` 仅在版本缺失或低于当前值时，把 `host` / `allow_lan` / `mariadb` 整块重置为新默认值并写回 `config_version`；`token`/`mqtt`/`camera_names`/`db_path` 等用户字段不动，已是当前版本的配置完全不动。
+`src/edgeintel_dataset_service/config.py`：`CURRENT_CONFIG_VERSION = 3`，`_migrate(data, loaded_version)` 只在版本缺失或低于当前值时按版本逐级迁移，并写回 `config_version`；已是当前版本的配置完全不动。`token`/`camera_names`/`db_path` 等用户字段始终不动。
 
-默认值：`host=0.0.0.0`、`allow_lan=True`、`mariadb.enabled=True`、`port=8306`、`user/password=justsmart`、`database=edge_intelligence`。修改默认值时记得递增 `CURRENT_CONFIG_VERSION`，否则老配置不会迁移。
+- **v2**：`host` / `allow_lan` / `mariadb` 整块重置为新默认值（历史上被深度合并永久保留的 127.0.0.1、allow_lan=False、mariadb 关闭等问题）。
+- **v3**：仅当 `mqtt.port` 仍是旧默认值 `1883` 时改为 `8907`（现场 mosquitto broker 端口），不覆盖用户自定义端口。
+
+字段重置按版本分层（`if version < 2:` / `if version < 3:`），升级 v3 时不会再把 v2 已迁移的 host 等字段重复覆盖。
+
+默认值：`host=0.0.0.0`、`allow_lan=True`、`mariadb.enabled=True`、`port=8306`、`user/password=justsmart`、`database=edge_intelligence`；`mqtt.enabled=True`、`host=127.0.0.1`、`port=8907`。修改默认值时记得递增 `CURRENT_CONFIG_VERSION` 并在 `_migrate` 中补对应版本的迁移分支，否则老配置不会迁移。
 
 ## 避坑
 
