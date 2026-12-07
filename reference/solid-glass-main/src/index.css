@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource/marcellus-sc/latin-400.css";
+@import "./solid-glass.css";
+
+/* ---- The site -------------------------------------------------------------
+   What follows is the documentation site's own, not part of the theme. */
+
+@theme inline {
+  --color-code: var(--code);
+  --color-surface: var(--surface);
+  --breakpoint-3xl: 1600px;
+}
+
+:root {
+  --code: oklch(0.55 0.012 265 / 6%);
+  --surface: oklch(0.55 0.012 265 / 5%);
+  --header-height: calc(var(--spacing) * 14);
+  --footer-height: calc(var(--spacing) * 14);
+}
+
+.dark {
+  --code: oklch(1 0 0 / 3.5%);
+  --surface: oklch(1 0 0 / 3%);
+}
+
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
+
+@utility container-wrapper {
+  @apply mx-auto w-full max-w-[1800px];
+}
+
+@utility container {
+  @apply mx-auto max-w-[1400px] px-4 lg:px-8;
+}
+
+/* DeepLethe's own face, for its name wherever the site signs with it: Roman capitals as cut in
+   stone, the wordmark of deeplethe.com. */
+@utility font-logo {
+  font-family: "Marcellus SC", "Trajan Pro", Georgia, serif;
+  font-weight: 400;
+}
+
+@utility extend-touch-target {
+  @media (pointer: coarse) {
+    @apply relative touch-manipulation after:absolute after:-inset-2;
+  }
+}
+
+/* The stylesheet's own code colours, on whatever highlight.js marked up. */
+.md-code {
+  tab-size: 2;
+}
+
+/* On the Create page a heading can be set in a face of its own; shadcn/ui's preview cards ask for
+   it by this name. */
+.cn-font-heading {
+  font-family: var(--create-heading, inherit);
+}

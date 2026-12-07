@@ -24,6 +24,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--config", default="", help="配置文件路径")
     parser.add_argument("--port", type=int, default=0, help="覆盖监听端口")
     parser.add_argument("--host", default="", help="覆盖监听地址")
+    parser.add_argument("--no-banner", action="store_true", help=argparse.SUPPRESS)
     return parser.parse_args(argv)
 
 
@@ -36,7 +37,7 @@ def _wait_forever() -> None:
 
 def _start_banner(args: argparse.Namespace):
     """主窗口显示前的启动横幅；--serve 模式或 Tk 不可用时跳过。"""
-    if args.serve:
+    if args.serve or args.no_banner:
         return None
     try:
         from .banner import StartupBanner
@@ -108,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
         if banner is not None:
             banner.report("正在打开主窗口…")
         window = webview.create_window(
-            "Edge Intelligence 数据集服务",
+            "JustSmart EdgeIntelligence边缘深度学习工作台",
             server.base_url,
             width=1440,
             height=900,

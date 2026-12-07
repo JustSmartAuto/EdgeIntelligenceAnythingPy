@@ -1,4 +1,14 @@
-"""PyInstaller 打包：单文件 exe，命名 EdgeIntelDatasetService_{yyyyMMddHHmmss}。
+"""PyInstaller + .NET 4.8 打包：生成自解压单文件 exe，命名 EdgeIntelligenceStudio_{时间}。
+
+流程：
+  1. PyInstaller 生成主程序 EdgeIntelligenceStudio.exe（不压缩、不裁剪，优先打包速度）
+  2. csc 将主程序内嵌进 .NET 4.8 启动横幅，输出单个自解压 exe
+
+产物（dist/）：
+  EdgeIntelligenceStudio_{stamp}.exe
+
+双击后立即显示原生横幅，同时在后台把主程序解压到
+%LOCALAPPDATA%\\EdgeIntelligenceStudio\\App 并启动，主窗口出现后横幅自动关闭。
 
 用法：uv run python build_exe.py
 """
@@ -16,7 +26,12 @@ ASSETS = ROOT / "assets"
 SRC = ROOT / "src"
 ENTRY = SRC / "edgeintel_dataset_service" / "app.py"
 STATIC = SRC / "edgeintel_dataset_service" / "static"
+LAUNCHER = ROOT / "launcher" / "StartupLauncher.cs"
 ICON = ASSETS / "pytorch.ico"
+SPLASH_LOGO = ASSETS / "pytorch.jpg"
+PUBLISH = ROOT / "build" / "publish"
+APP_NAME = "EdgeIntelligenceStudio"
+CSC = Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
 VENV_PYTHON = (ROOT / ".venv" / "Scripts" / "python.exe").resolve()
 
 
@@ -40,6 +55,34 @@ def check_deps() -> None:
         sys.exit(f"缺少依赖：{', '.join(missing)}，请先运行 `uv sync`")
 
 
+def build_launcher(name: str, app_exe: Path) -> Path:
+    """把主程序内嵌进 .NET 4.8 启动横幅，生成自解压单文件 exe。"""
+    if not LAUNCHER.exists():
+        sys.exit(f"未找到启动横幅源码：{LAUNCHER}")
+    if not CSC.exists():
+        sys.exit(f"未找到 .NET Framework 编译器：{CSC}")
+    if not SPLASH_LOGO.exists():
+        sys.exit(f"未找到横幅 Logo：{SPLASH_LOGO}")
+    if not app_exe.exists():
+        sys.exit(f"未找到 PyInstaller 主程序：{app_exe}")
+
+    output = ROOT / "dist" / f"{name}.exe"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        str(CSC),
+        "/nologo", "/target:winexe", "/platform:x64", "/optimize+", "/codepage:65001",
+        f"/out:{output}",
+        f"/win32icon:{ICON}",
+        f"/resource:{SPLASH_LOGO},pytorch.jpg",
+        f"/resource:{app_exe},EdgeIntelligenceStudio.App.exe",
+        "/r:System.dll", "/r:System.Drawing.dll", "/r:System.Windows.Forms.dll",
+        str(LAUNCHER),
+    ]
+    print(" ".join(cmd))
+    subprocess.run(cmd, cwd=ROOT, check=True)
+    return output
+
+
 def main() -> None:
     reexec_in_venv()
     check_deps()
@@ -49,11 +92,17 @@ def main() -> None:
         sys.exit(f"未找到入口文件：{ENTRY}")
 
     stamp = datetime.now().strftime("%Y%m%d%H%M%S")
-    name = f"EdgeIntelDatasetService_{stamp}"
+    name = f"{APP_NAME}_{stamp}"
     cmd = [
         sys.executable, "-m", "PyInstaller",
-        "--onefile", "--windowed", "--noconfirm", "--clean",
-        "--name", name,
+        "--onefile", "--windowed", "--noconfirm",
+        # 优先打包速度：不使用 UPX、不压缩/归档 Python 模块、不做字节码优化，
+        # 并保留全部依赖库（产物更大，但构建更快）。
+        "--noupx",
+        "--debug", "noarchive",
+        "--optimize", "0",
+        "--name", APP_NAME,
+        "--distpath", str(PUBLISH),
         "--icon", str(ICON),
         "--paths", str(SRC),
         "--add-data", f"{ASSETS};assets",
@@ -78,7 +127,11 @@ def main() -> None:
     ]
     print(" ".join(cmd))
     subprocess.run(cmd, cwd=ROOT, check=True)
-    print(f"打包完成: {ROOT / 'dist' / (name + '.exe')}")
+
+    launcher = build_launcher(name, PUBLISH / f"{APP_NAME}.exe")
+    print("打包完成：")
+    print(f"  自解压单文件: {launcher}")
+    print(f"  内嵌主程序:   {PUBLISH / (APP_NAME + '.exe')}")
 
 
 if __name__ == "__main__":

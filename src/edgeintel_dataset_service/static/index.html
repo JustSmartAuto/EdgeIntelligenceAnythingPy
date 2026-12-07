@@ -3,287 +3,536 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>数据集工作台 · 深度学习训练</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d97757'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='white' font-family='Segoe UI'%3ED%3C/text%3E%3C/svg%3E">
+<title>JustSmart EdgeIntelligence边缘深度学习工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23223145'/%3E%3Cpath d='M18 24l14-8 14 8v16l-14 8-14-8z' fill='none' stroke='%235aa9ff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M18 24l14 8 14-8M32 32v16' fill='none' stroke='%2338c6b1' stroke-width='3'/%3E%3C/svg%3E">
 <style>
-/* ===== claude-style.css（内联，离线可用） ===== */
-/* ============================================================
-   Claude 风格设计规范 — Warm Minimalist（温暖极简）
-   提取自 RemoteRipplePy 落地页，可独立引入使用：
-     <link rel="stylesheet" href="assets/claude-style.css" />
-   ============================================================ */
+:root{
+  --navy:#223145;
+  --navy-deep:#1a2533;
+  --accent:#2c78ed;
+  --accent-soft:#e8f1fe;
+  --bg:#f3f5f8;
+  --panel:#ffffff;
+  --line:#e3e7ed;
+  --line-strong:#d3d9e2;
+  --ink:#1f2937;
+  --muted:#6b7280;
+  --green:#1ba27a;
+  --red:#d9534f;
+  --amber:#d98b2b;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 6px 18px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  font-size:13px;
+  overflow:hidden;
+}
+button{font-family:inherit}
+svg{display:block}
 
-/* ---------- 设计令牌 ---------- */
-:root {
-  /* 背景与表面：柔和米白 / 暖白 */
-  --cream: #faf9f5;          /* 页面主背景 */
-  --cream-deep: #f0eee6;     /* 次级背景（代码块、内联代码） */
-  --card: #ffffff;           /* 卡片表面 */
-  --line: #e8e5dc;           /* 细分隔线 */
+/* ================= 顶栏 ================= */
+.topbar{
+  height:58px;
+  display:flex;
+  align-items:center;
+  gap:22px;
+  padding:0 18px;
+  background:linear-gradient(180deg,#26374d 0%,var(--navy) 55%,var(--navy-deep) 100%);
+  color:#e9eef5;
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 8px rgba(16,24,40,.18);
+  position:relative;
+  z-index:5;
+}
+.brand{display:flex;align-items:center;gap:11px;min-width:250px}
+.logo{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg,#3d7df0,#37c2ac);
+  display:grid;place-items:center;
+  box-shadow:0 2px 6px rgba(0,0,0,.25);
+  flex:0 0 auto;
+}
+.brand-text{display:flex;flex-direction:column;line-height:1.25}
+.brand-text strong{font-size:14px;letter-spacing:.2px;font-weight:600;white-space:nowrap}
+.brand-text span{font-size:11px;color:#a9b8ca;letter-spacing:1.2px;white-space:nowrap}
+.tabs{display:flex;align-self:stretch;gap:1px;min-width:0;overflow:hidden}
+.tab{
+  border:0;background:transparent;color:#b7c5d6;
+  display:flex;align-items:center;gap:7px;
+  padding:0 15px;font-size:13px;cursor:pointer;
+  border-bottom:3px solid transparent;
+  transition:background .15s,color .15s;
+  white-space:nowrap;
+}
+.tab svg{width:16px;height:16px;opacity:.9}
+.tab:hover{color:#fff;background:rgba(255,255,255,.05)}
+.tab.active{color:#fff;border-bottom-color:#5aa9ff;background:rgba(90,169,255,.12)}
+.svc{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:#a9b8ca;white-space:nowrap}
+.svc i{width:8px;height:8px;border-radius:50%;background:#7b8798;box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+.svc.ok i{background:#42d392;box-shadow:0 0 0 3px rgba(66,211,146,.16)}
+.svc.bad i{background:#f27a72;box-shadow:0 0 0 3px rgba(242,122,114,.16)}
 
-  /* 文本 */
-  --ink: #29261b;            /* 主文本：暖墨色 */
-  --ink-soft: #6b6455;       /* 次文本 / 辅助说明 */
+/* ================= 视图骨架 ================= */
+.view{display:none;height:calc(100vh - 58px);min-height:0}
+.view.active{display:grid;grid-template-columns:252px minmax(0,1fr) 286px}
+.view.single.active{grid-template-columns:minmax(0,1fr)}
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.inspector{background:var(--panel);border-left:1px solid var(--line);padding:0 18px 22px;overflow:auto;min-height:0}
+.main{min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--bg)}
 
-  /* 品牌高亮：日出橙红 / 暖橘 */
-  --coral: #d97757;
-  --coral-deep: #c15f3c;     /* 悬停 / 强调加深 */
+.side-head{
+  height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;border-bottom:1px solid var(--line);
+  font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;
+}
+.ds-list{flex:1 1 auto;overflow:auto;padding:8px}
+.ds-item{
+  width:100%;text-align:left;border:1px solid transparent;background:transparent;
+  border-radius:8px;padding:9px 10px;cursor:pointer;display:flex;flex-direction:column;gap:4px;
+  color:var(--ink);transition:background .12s,border-color .12s;
+}
+.ds-item:hover{background:#f6f8fb}
+.ds-item.active{background:var(--accent-soft);border-color:#c6dcfb}
+.ds-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds-meta{font-size:11px;color:var(--muted)}
+.side-foot{padding:10px 12px 14px;border-top:1px solid var(--line)}
 
-  /* 形状与字距 */
-  --radius: 16px;            /* 卡片圆角 */
-  --radius-pill: 999px;      /* 胶囊按钮 */
-  --tracking-wide: 0.18em;   /* kicker 字距 */
-  --tracking-head: 0.1em;    /* 小标题字距 */
+.main-head{
+  flex:0 0 auto;display:flex;align-items:flex-start;gap:16px;
+  padding:18px 20px 14px;background:var(--panel);border-bottom:1px solid var(--line);
 }
+.main-head h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.2px}
+.main-head p{margin:5px 0 0;font-size:12.5px;color:var(--muted)}
+.head-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.toolbar{
+  flex:0 0 auto;display:flex;align-items:center;gap:10px;
+  padding:10px 20px;background:var(--panel);border-bottom:1px solid var(--line);
+}
+.spacer{flex:1 1 auto}
+.muted{color:var(--muted)}
+.thumbs{
+  flex:1 1 auto;overflow:auto;padding:16px 20px 24px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));
+  gap:12px;align-content:start;
+}
+.thumb{
+  position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  background:#fff;cursor:pointer;box-shadow:var(--shadow);
+  transition:transform .12s,border-color .12s;
+}
+.thumb:hover{transform:translateY(-2px);border-color:#9dc2f7}
+.thumb img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#eef1f5}
+.thumb .num{position:absolute;left:7px;top:6px;background:rgba(17,24,39,.62);color:#fff;font-size:10px;padding:1px 6px;border-radius:999px}
+.thumb .badge{position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px #fff}
+.thumb .cls{
+  position:absolute;left:7px;right:7px;bottom:7px;background:rgba(17,24,39,.72);color:#fff;
+  font-size:11px;padding:2px 7px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.empty-box{
+  grid-column:1/-1;border:1px dashed var(--line-strong);border-radius:12px;
+  padding:44px 20px;text-align:center;color:var(--muted);background:#fbfcfd;
+}
+.empty-box b{display:block;color:var(--ink);font-size:14px;margin-bottom:6px}
 
-/* ---------- 基础排版：优良留白、宽松行距、适合长文阅读 ---------- */
-body {
-  font-family: "Georgia", "Songti SC", "SimSun", "Microsoft YaHei", serif;
-  background: var(--cream);
-  color: var(--ink);
-  line-height: 1.9;
-  letter-spacing: 0.01em;
+/* ================= 按钮 / 表单 ================= */
+.btn{
+  border:1px solid var(--line-strong);background:#fff;color:var(--ink);
+  border-radius:8px;padding:7px 14px;font-size:12.5px;cursor:pointer;
+  transition:border-color .12s,color .12s,background .12s;
+  white-space:nowrap;
 }
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover:not(:disabled){background:#1f66cf;border-color:#1f66cf;color:#fff}
+.btn.danger{color:var(--red)}
+.btn.danger:hover:not(:disabled){border-color:var(--red);color:var(--red)}
+.btn.block{width:100%;padding:9px 12px}
+.icon-btn{
+  width:30px;height:30px;border:1px solid var(--line-strong);background:#fff;border-radius:7px;
+  cursor:pointer;color:var(--ink);font-size:16px;line-height:1;display:grid;place-items:center;
+}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent)}
+select,input,textarea{
+  border:1px solid var(--line-strong);background:#fff;border-radius:7px;
+  padding:7px 9px;font:inherit;font-size:12.5px;color:var(--ink);outline:none;
+}
+select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(44,120,237,.12)}
 
-/* 版心：窄栏、两侧留白充足 */
-.wrap {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
+/* ================= 右侧属性 ================= */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 16px}
+.stat{background:#f7f9fc;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.stat b{display:block;font-size:19px;font-weight:600;letter-spacing:-.5px}
+.stat span{font-size:11px;color:var(--muted)}
+.progress-label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:6px}
+.progress-label b{color:var(--ink)}
+.progress{height:7px;border-radius:99px;background:#eceff4;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4c9aff,#38c6b1);border-radius:99px;transition:width .35s}
+.field{margin-top:14px}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}
+.field .value{font-size:12.5px;word-break:break-all}
+.field select{width:100%}
+.inspector .btn{margin-top:10px}
+.hint{font-size:11.5px;line-height:1.7;color:var(--muted);border-top:1px dashed var(--line);padding-top:12px;margin:16px 0 0}
 
-/* ---------- 组件 ---------- */
+/* ================= 通用页面（模型/训练/推理/设置） ================= */
+.page{overflow:auto;padding:26px 30px 40px}
+.page-inner{max-width:1120px;margin:0 auto}
+.page-head{margin-bottom:20px}
+.page-head h2{margin:0 0 6px;font-size:22px;font-weight:600;letter-spacing:-.4px}
+.page-head p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.section-title{font-size:12px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin:24px 0 10px;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:18px 18px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;
+}
+.card-top{display:flex;align-items:center;gap:10px}
+.card-icon{
+  width:36px;height:36px;border-radius:9px;background:#eef3fa;color:var(--accent);
+  display:grid;place-items:center;flex:0 0 auto;
+}
+.card-icon svg{width:20px;height:20px}
+.card h3{margin:0;font-size:14px;font-weight:600}
+.card p{margin:0;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 9px;border-radius:999px;background:#f0f3f7;color:#556}
+.chip.ok{background:#e6f7f0;color:#0f7a58}
+.chip.warn{background:#fdf2e3;color:#9a6412}
+.chip.info{background:#e8f1fe;color:#1f5fbf}
+.kv{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.kv-row{display:flex;gap:16px;padding:11px 16px;border-bottom:1px solid var(--line);font-size:12.5px}
+.kv-row:last-child{border-bottom:0}
+.kv-row span{color:var(--muted);width:150px;flex:0 0 auto}
+.kv-row b{font-weight:500;word-break:break-all}
+.mono{font-family:"Cascadia Code","Consolas",monospace;font-size:12px}
+.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.status-tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.status-tile .label{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.status-tile .value{font-size:20px;font-weight:600;margin-top:6px;display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:#9aa4b2;display:inline-block}
+.dot.ok{background:var(--green);box-shadow:0 0 0 3px rgba(27,162,122,.14)}
+.dot.bad{background:var(--red);box-shadow:0 0 0 3px rgba(217,83,79,.14)}
+.topic-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.topic-row:last-child{border-bottom:0}
+.topic-row .name{width:86px;color:var(--muted);flex:0 0 auto}
+.topic-row .topic{flex:1 1 auto;word-break:break-all}
+.small-btn{border:1px solid var(--line-strong);background:#fff;border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer;color:var(--muted)}
+.small-btn:hover{border-color:var(--accent);color:var(--accent)}
+.notice{background:#f8fafc;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:11px 14px;font-size:12.5px;color:var(--muted);line-height:1.7}
 
-/* 品牌小标（全大写、宽字距、橙红点缀） */
-.kicker {
-  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-  font-size: 13px;
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-  color: var(--coral);
-  margin-bottom: 20px;
+/* ================= 弹窗 / 提示 ================= */
+.modal{position:fixed;inset:0;background:rgba(17,24,39,.38);display:none;align-items:center;justify-content:center;z-index:30}
+.modal.open{display:flex}
+.dialog{background:#fff;border-radius:14px;padding:22px 24px;width:440px;max-width:92vw;border:1px solid var(--line);box-shadow:0 20px 50px rgba(16,24,40,.25)}
+.dialog h3{margin:0 0 16px;font-size:16px;font-weight:600}
+.dialog .field{margin-top:0;margin-bottom:12px}
+.dialog .field input,.dialog .field textarea,.dialog .field select{width:100%}
+.dialog .row{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.toast{
+  position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(8px);
+  background:rgba(23,32,45,.94);color:#fff;padding:9px 18px;border-radius:9px;
+  font-size:12.5px;opacity:0;transition:.2s;pointer-events:none;z-index:40;max-width:80vw;
 }
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-/* 大标题：衬线、克制、不抢眼 */
-h1 {
-  font-size: clamp(34px, 6vw, 52px);
-  font-weight: 400;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  margin-bottom: 24px;
+/* ================= 响应式 ================= */
+@media (max-width:1180px){
+  .view.active{grid-template-columns:220px minmax(0,1fr) 250px}
+  .brand{min-width:0}
+  .brand-text strong{font-size:13px}
+  .tab{padding:0 10px}
 }
-h1 em {
-  font-style: normal;
-  color: var(--coral);
+@media (max-width:980px){
+  .brand-text span{display:none}
+  .view.active{grid-template-columns:200px minmax(0,1fr)}
+  .inspector{display:none}
+  .svc span{display:none}
 }
-
-/* 导语 / 长文正文 */
-.lede {
-  font-size: 19px;
-  color: var(--ink-soft);
-  max-width: 560px;
-}
-
-/* 分节：细分隔线 + 宽松间距 */
-section {
-  padding: 48px 0;
-  border-top: 1px solid var(--line);
-}
-
-/* 小节标题：无衬线小字、字距拉开 */
-h2 {
-  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-head);
-  color: var(--ink-soft);
-  margin-bottom: 28px;
-}
-
-/* 卡片网格 */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-}
-
-/* 卡片：白底、细边框、圆角 */
-.card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 24px 26px;
-}
-.card h3 {
-  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-.card p {
-  font-size: 14.5px;
-  color: var(--ink-soft);
-}
-.card .dot {
-  color: var(--coral);
-  margin-right: 6px;
-}
-
-/* 步骤列表：数字编号点缀橙红 */
-ol {
-  list-style: none;
-  counter-reset: step;
-  max-width: 560px;
-}
-ol li {
-  counter-increment: step;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  gap: 16px;
-  align-items: baseline;
-}
-ol li::before {
-  content: counter(step, decimal-leading-zero);
-  font-family: "Segoe UI", monospace;
-  font-size: 13px;
-  color: var(--coral);
-  flex: 0 0 auto;
-}
-
-/* 代码 */
-code {
-  font-family: "Cascadia Code", "Consolas", monospace;
-  font-size: 14px;
-  background: var(--cream-deep);
-  border-radius: 6px;
-  padding: 2px 8px;
-}
-pre {
-  background: var(--cream-deep);
-  border-radius: var(--radius);
-  padding: 20px 24px;
-  overflow-x: auto;
-  font-family: "Cascadia Code", "Consolas", monospace;
-  font-size: 14px;
-  line-height: 1.8;
-}
-pre .c {
-  color: var(--ink-soft);
-}
-pre .p {
-  color: var(--coral-deep);
-}
-
-/* 按钮：胶囊形，主按钮橙红填充，次按钮描边 */
-.cta {
-  display: inline-block;
-  background: var(--coral);
-  color: #fff;
-  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
-  padding: 13px 32px;
-  border-radius: var(--radius-pill);
-  transition: background 0.2s;
-}
-.cta:hover {
-  background: var(--coral-deep);
-}
-.cta.ghost {
-  background: transparent;
-  color: var(--ink);
-  border: 1px solid var(--ink);
-  margin-left: 12px;
-}
-.cta.ghost:hover {
-  border-color: var(--coral);
-  color: var(--coral);
-}
-.actions {
-  margin-top: 36px;
-}
-
-/* 页脚 */
-footer {
-  padding: 40px 0 72px;
-  border-top: 1px solid var(--line);
-  color: var(--ink-soft);
-  font-size: 13.5px;
-}
-footer a {
-  color: var(--coral-deep);
-  text-decoration: none;
-}
-footer a:hover {
-  text-decoration: underline;
-}
-
-/* ---------- 响应式 ---------- */
-@media (max-width: 560px) {
-  section {
-    padding: 36px 0;
-  }
-  .cta.ghost {
-    margin-left: 0;
-    margin-top: 12px;
-  }
-}
-
-</style>
-<style>
-  body{margin:0;font-family:"Segoe UI","Microsoft YaHei",sans-serif;background:var(--cream);color:var(--ink)}
-  .shell{max-width:1080px;margin:0 auto;padding:40px 24px 72px}
-  .kicker{margin-bottom:10px}
-  h1{font-size:40px;margin:0 0 10px;font-weight:400}
-  .lede{font-size:16px;color:var(--ink-soft);max-width:640px;margin:0 0 28px;line-height:1.7}
-  .bar{display:flex;gap:10px;align-items:center;margin-bottom:22px;flex-wrap:wrap}
-  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 18px;font-size:14px;cursor:pointer}
-  .btn:hover{border-color:var(--coral);color:var(--coral)}
-  .btn.primary{background:var(--coral);border-color:var(--coral);color:#fff}
-  .btn.primary:hover{background:var(--coral-deep)}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
-  .card{padding:20px 22px;cursor:default;display:flex;flex-direction:column;gap:8px}
-  .card h3{margin:0;font-size:17px;font-weight:600}
-  .card .desc{font-size:13px;color:var(--ink-soft);min-height:38px;line-height:1.5}
-  .meta{display:flex;gap:14px;font-size:12px;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
-  .meta b{color:var(--ink);font-weight:600}
-  .ops{display:flex;gap:8px;margin-top:6px}
-  .ops button{flex:1;font-size:12px;padding:7px 0;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
-  .ops button.open{border-color:var(--coral);color:var(--coral)}
-  .ops button.del{color:#c0504d}
-  .empty{color:var(--ink-soft);border:1px dashed var(--line);border-radius:var(--radius);padding:36px;text-align:center}
-  .modal{position:fixed;inset:0;background:rgba(41,38,27,.35);display:none;align-items:center;justify-content:center;z-index:20}
-  .modal.open{display:flex}
-  .dialog{background:#fff;border-radius:16px;padding:26px 28px;width:420px;max-width:92vw;border:1px solid var(--line)}
-  .dialog h2{margin:0 0 16px;font-size:16px;color:var(--ink);font-family:inherit;font-weight:600}
-  .field{display:block;margin-bottom:14px}
-  .field span{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:6px}
-  .field input,.field textarea,.field select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;font-size:13px;background:var(--cream)}
-  .dialog .row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
-  .toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%) translateY(10px);background:rgba(41,38,27,.92);color:#fff;padding:9px 18px;border-radius:10px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:40}
-  .toast.show{opacity:1;transform:translateX(-50%)}
-  .tool-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 </style>
 </head>
-<body data-page="index">
-<div class="shell">
-  <div class="kicker">TRAINING DATASET · 深度学习训练数据</div>
-  <h1>数据集工作台</h1>
-  <p class="lede">扫描现场存图或检测 NG 图像，在线标注（分类 / 定位 / 分割），一键导出 X-AnyLabeling、YOLO、COCO 数据集。</p>
-  <div class="bar">
-    <button class="btn primary" id="btnCreate">＋ 新建数据集</button>
-    <button class="btn" id="btnRefresh">刷新</button>
-    <span id="summary" style="font-size:13px;color:var(--ink-soft);margin-left:auto"></span>
-  </div>
-  <div class="grid" id="cards"></div>
-  <div class="empty" id="empty" style="display:none">还没有数据集，点击「新建数据集」开始。</div>
-</div>
+<body>
 
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M4 7.5 12 12l8-4.5M12 12v9" stroke="#dcebff" stroke-width="1.5"/>
+      </svg>
+    </span>
+    <div class="brand-text">
+      <strong>JustSmart EdgeIntelligence</strong>
+      <span>边缘深度学习工作台</span>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="工作台模块">
+    <button class="tab active" data-tab="datasets">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="2.2" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9.5h17M9 19v-9.5" stroke="currentColor" stroke-width="1.7"/></svg>
+      数据集管理器
+    </button>
+    <button class="tab" data-tab="models">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.2 12 4l8 4.2v7.6L12 20l-8-4.2V8.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4 8.2 8 4.1 8-4.1M12 12.3V20" stroke="currentColor" stroke-width="1.6"/></svg>
+      模型管理器
+    </button>
+    <button class="tab" data-tab="training">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 19V5m0 14h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 15l3.2-4 2.8 2.4L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="7" r="1.6" fill="currentColor"/></svg>
+      训练管理器
+    </button>
+    <button class="tab" data-tab="inference">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M13 3 5 13.5h5L10.5 21 19 10.2h-5.2L13 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      推理管理器
+    </button>
+    <button class="tab" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5v2M12 18.5v2M4.6 7.6l1.7 1M17.7 15.4l1.7 1M4.6 16.4l1.7-1M17.7 8.6l1.7-1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      设置
+    </button>
+  </nav>
+
+  <div class="svc" id="svc"><i></i><span id="svcText">连接中…</span></div>
+</header>
+
+<!-- ================= 数据集管理器 ================= -->
+<section class="view active" id="view-datasets">
+  <aside class="side">
+    <div class="side-head">
+      <span>数据集</span>
+      <button class="small-btn" id="btnRefreshList" title="刷新数据集">刷新</button>
+    </div>
+    <div class="ds-list" id="dsList"></div>
+    <div class="side-foot">
+      <button class="btn primary block" id="btnCreate">＋ 新建数据集</button>
+    </div>
+  </aside>
+
+  <section class="main">
+    <div class="main-head">
+      <div>
+        <h2 id="dsTitle">数据集管理器</h2>
+        <p id="dsSub">选择左侧数据集查看图片，或新建数据集开始标注。</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn" id="btnEdit" disabled>编辑</button>
+        <button class="btn danger" id="btnDelete" disabled>删除</button>
+        <button class="btn" id="btnOpenDataset" disabled>数据集详情</button>
+        <button class="btn primary" id="btnAnnotate" disabled>数据标注</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <select id="filterAnnotated">
+        <option value="-1">全部图片</option>
+        <option value="1">已标注</option>
+        <option value="0">未标注</option>
+      </select>
+      <span class="spacer"></span>
+      <span class="muted" id="imgTotal">共 0 张</span>
+      <button class="icon-btn" id="btnPrev" title="上一页">‹</button>
+      <span class="muted" id="pageInfo">1 / 1</span>
+      <button class="icon-btn" id="btnNext" title="下一页">›</button>
+    </div>
+    <div class="thumbs" id="thumbGrid"></div>
+  </section>
+
+  <aside class="inspector">
+    <div class="side-head" style="margin:0 -18px 0;padding:0 18px">数据集信息</div>
+    <div class="stat-grid">
+      <div class="stat"><b id="statImages">0</b><span>图片总数</span></div>
+      <div class="stat"><b id="statAnnotated">0</b><span>已标注</span></div>
+      <div class="stat"><b id="statClasses">0</b><span>类别数</span></div>
+      <div class="stat"><b id="statTool">-</b><span>默认工具</span></div>
+    </div>
+    <div class="progress-label"><span>标注进度</span><b id="progText">0%</b></div>
+    <div class="progress"><i id="progBar"></i></div>
+    <div class="field"><label>更新时间</label><div class="value" id="infoUpdated">-</div></div>
+    <div class="field"><label>导出格式</label>
+      <select id="exportFormat">
+        <option value="xanylabeling">X-AnyLabeling（内嵌 imageData）</option>
+        <option value="yolo">YOLO</option>
+        <option value="coco">COCO</option>
+      </select>
+    </div>
+    <button class="btn block" id="btnExport" disabled>导出数据集</button>
+    <p class="hint">点击缩略图进入数据标注；导出任务在后台执行，完成后提示输出目录。交换格式统一为 X-AnyLabeling JSON，图片通过 imageData 传递。</p>
+  </aside>
+</section>
+
+<!-- ================= 模型管理器 ================= -->
+<section class="view single" id="view-models">
+  <div class="page">
+    <div class="page-inner">
+      <div class="page-head">
+        <h2>模型管理器</h2>
+        <p>查看工作台支持的学习框架与模型能力，以及当前运行时的深度学习环境。</p>
+      </div>
+      <div class="section-title">模型与框架</div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-top">
+            <span class="card-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M8 9h8M8 12h5M8 15h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+            <h3>TensorFlow.js 训练模型</h3>
+          </div>
+          <p>在浏览器本地完成分类、定位、分割训练，导出 model.json、weights.bin 与 train_config.json。</p>
+          <div class="row"><span class="chip ok">本地训练</span><span class="chip">WebGL</span></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <span class="card-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8l8-4.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M4 8l8 4.5L20 8M12 12.5v8" stroke="currentColor" stroke-width="1.5"/></svg></span>
+            <h3>ViT 图像分类</h3>
+          </div>
+          <p>基于 google/vit-base-patch16-224 微调，按类别子目录组织图片，支持单张与批量推理。</p>
+          <div class="row"><span class="chip info">PyTorch</span><span class="chip">Transformers</span></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <span class="card-icon"><svg viewBox="0 0 24 24" fill="none"><circle cx="8" cy="8" r="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 19c.6-3 2.4-4.5 4.5-4.5S12 16 12.6 19" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M15 5.5h6M15 9h4M15 12.5h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+            <h3>LocateAnything 视觉定位</h3>
+          </div>
+          <p>通过自然语言定位目标、文字与 GUI 元素，支持并行边界框解码与混合推理。</p>
+          <div class="row"><span class="chip warn">需 GPU 环境</span><span class="chip">Eagle</span></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <span class="card-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18.5c3-6.5 13-6.5 16 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="7" r="3.2" stroke="currentColor" stroke-width="1.7"/></svg></span>
+            <h3>SAM 3 概念分割</h3>
+          </div>
+          <p>根据文本或视觉提示分割图像与视频中的目标，统一完成检测、实例分割与跟踪。</p>
+          <div class="row"><span class="chip warn">需 GPU 环境</span><span class="chip">Meta SAM 3</span></div>
+        </div>
+      </div>
+      <div class="section-title">运行时环境</div>
+      <div class="kv" id="modelRuntime">
+        <div class="kv-row"><span>PyTorch</span><b id="rtTorch">-</b></div>
+        <div class="kv-row"><span>CUDA</span><b id="rtCuda">-</b></div>
+        <div class="kv-row"><span>Python</span><b id="rtPython">-</b></div>
+        <div class="kv-row"><span>运行平台</span><b id="rtPlatform">-</b></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 训练管理器 ================= -->
+<section class="view single" id="view-training">
+  <div class="page">
+    <div class="page-inner">
+      <div class="page-head">
+        <h2>训练管理器</h2>
+        <p>从标注数据集出发，选择训练方式并跟踪训练产物。</p>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-top">
+            <span class="card-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 19V5m0 14h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 15l3.2-4 2.8 2.4L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <h3>浏览器训练（TensorFlow.js）</h3>
+          </div>
+          <p>选择导出的数据集目录，在 Chrome / Edge 中本地训练分类、定位或分割模型，训练后导出模型文件用于推理页。</p>
+          <div class="row"><span class="chip info mono">TrainingWeb/index.html</span><span class="chip">浏览器直接打开</span></div>
+        </div>
+        <div class="card">
+          <div class="card-top">
+            <span class="card-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8l8-4.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M4 8l8 4.5L20 8" stroke="currentColor" stroke-width="1.5"/></svg></span>
+            <h3>ViT 微调（PyTorch）</h3>
+          </div>
+          <p>使用 ClassifyAnythingPy 对 google/vit-base-patch16-224 微调，按类别子目录读取图片并输出到 outputs/vit-finetuned。</p>
+          <div class="row"><span class="chip info mono">poetry run python src/classification_utils/fine_tuning_vit.py</span></div>
+        </div>
+      </div>
+      <div class="section-title">训练任务</div>
+      <div class="empty-box">
+        <b>暂无训练任务</b>
+        训练任务由训练页或外部脚本执行。请先在数据集管理器中完成标注并导出数据集。
+        <div class="row" style="justify-content:center;margin-top:14px">
+          <button class="btn primary" data-goto="datasets">前往数据集管理器</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 推理管理器 ================= -->
+<section class="view single" id="view-inference">
+  <div class="page">
+    <div class="page-inner">
+      <div class="page-head">
+        <h2>推理管理器</h2>
+        <p>查看 MQTT 推理服务状态与主题，产线设备通过发布图像请求获取分类、定位、分割结果。</p>
+      </div>
+      <div class="status-grid">
+        <div class="status-tile">
+          <div class="label">MQTT 服务</div>
+          <div class="value"><span class="dot" id="mqttDot"></span><span id="mqttState">-</span></div>
+        </div>
+        <div class="status-tile">
+          <div class="label">Broker</div>
+          <div class="value mono" id="mqttBroker">-</div>
+        </div>
+        <div class="status-tile">
+          <div class="label">推理记录</div>
+          <div class="value" id="mqttRecords">0</div>
+        </div>
+        <div class="status-tile">
+          <div class="label">QoS / 客户端</div>
+          <div class="value mono" style="font-size:13px" id="mqttClient">-</div>
+        </div>
+      </div>
+
+      <div class="section-title">请求主题</div>
+      <div class="kv" style="padding:4px 16px" id="mqttTopics">
+        <div class="topic-row"><span class="name">分割</span><span class="topic mono" id="topicSegment">-</span><button class="small-btn" data-copy="topicSegment">复制</button></div>
+        <div class="topic-row"><span class="name">分类</span><span class="topic mono" id="topicClassify">-</span><button class="small-btn" data-copy="topicClassify">复制</button></div>
+        <div class="topic-row"><span class="name">定位</span><span class="topic mono" id="topicLocate">-</span><button class="small-btn" data-copy="topicLocate">复制</button></div>
+      </div>
+
+      <div class="section-title">运行信息</div>
+      <div class="notice" id="mqttNotice">正在读取 MQTT 状态…</div>
+      <div class="notice" style="border-left-color:#d98b2b;margin-top:10px">
+        请求与回执均为 JSON，图片通过 imageData（Base64，支持 AVIF）传递，不使用 imagePath；
+        为节省带宽，imageData 可使用全白 AVIF 占位图。状态每 5 秒自动刷新。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 设置 ================= -->
+<section class="view single" id="view-settings">
+  <div class="page">
+    <div class="page-inner">
+      <div class="page-head">
+        <h2>设置</h2>
+        <p>查看服务运行参数与环境信息。修改配置文件后重启服务生效。</p>
+      </div>
+      <div class="section-title">服务</div>
+      <div class="kv">
+        <div class="kv-row"><span>服务地址</span><b class="mono" id="setBaseUrl">-</b></div>
+        <div class="kv-row"><span>启动时间</span><b id="setStartedAt">-</b></div>
+        <div class="kv-row"><span>数据存储</span><b class="mono" id="setDbPath">-</b></div>
+        <div class="kv-row"><span>数据库后端</span><b id="setBackend">-</b></div>
+        <div class="kv-row"><span>配置文件</span><b class="mono">data/config.json</b></div>
+      </div>
+      <div class="section-title">运行环境</div>
+      <div class="kv">
+        <div class="kv-row"><span>PyTorch</span><b id="setTorch">-</b></div>
+        <div class="kv-row"><span>CUDA</span><b id="setCuda">-</b></div>
+        <div class="kv-row"><span>Python</span><b class="mono" id="setPython">-</b></div>
+        <div class="kv-row"><span>平台</span><b id="setPlatform">-</b></div>
+        <div class="kv-row"><span>打包运行</span><b id="setFrozen">-</b></div>
+      </div>
+      <div class="notice" style="margin-top:16px">
+        端口、令牌、MQTT、MariaDB 等参数在 <b>data/config.json</b> 中配置；保存后重启数据集服务。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 新建/编辑数据集弹窗 ================= -->
 <div class="modal" id="modal">
   <div class="dialog">
-    <h2 id="modalTitle">新建数据集</h2>
+    <h3 id="modalTitle">新建数据集</h3>
     <label class="field"><span>数据集名称</span><input id="fName" maxlength="80" placeholder="如：型号A_缺陷集"></label>
     <label class="field"><span>描述</span><textarea id="fDesc" rows="3" placeholder="用途 / 来源 / 备注"></textarea></label>
     <label class="field"><span>默认工具类型</span>
@@ -299,14 +548,32 @@ footer a:hover {
     </div>
   </div>
 </div>
+
 <div class="toast" id="toast"></div>
+
 <script>
-/* ===== app.js（内联，离线可用） ===== */
-/* 数据集工作台前端（原生 JS，无外部依赖） */
 (function () {
   "use strict";
 
   var TOKEN = new URLSearchParams(location.search).get("token") || "";
+  var TOOL_NAME = { classify: "分类", locate: "定位", segment: "分割" };
+  var TOOL_COLOR = { classify: "#1ba27a", locate: "#2c78ed", segment: "#ed6262" };
+
+  var state = {
+    datasets: [],
+    currentId: 0,
+    current: null,
+    page: 1,
+    size: 60,
+    total: 0,
+    annotated: -1,
+    firstImage: 0,
+    health: null,
+    mqttTimer: 0,
+    editingId: 0
+  };
+
+  function $(id) { return document.getElementById(id); }
 
   function withToken(path) {
     if (!TOKEN) return path;
@@ -335,286 +602,405 @@ footer a:hover {
     });
   }
 
-  var toastEl = document.getElementById("toast");
   var toastTimer = 0;
   function toast(msg) {
-    if (!toastEl) return;
-    toastEl.textContent = msg;
-    toastEl.classList.add("show");
+    var el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2400);
   }
 
   function fmtTime(ms) {
     if (!ms) return "-";
     var d = new Date(ms);
     function p(n) { return n < 10 ? "0" + n : "" + n; }
-    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
+      " " + p(d.getHours()) + ":" + p(d.getMinutes());
   }
 
-  var TOOL_COLOR = { classify: "#1ba27a", locate: "#2c78ed", segment: "#ed6262" };
-  var TOOL_NAME = { classify: "分类", locate: "定位", segment: "分割" };
+  // ================= 模块切换 =================
+  function activateTab(name) {
+    if (!$("view-" + name)) name = "datasets";
+    document.querySelectorAll(".tab").forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-tab") === name);
+    });
+    document.querySelectorAll(".view").forEach(function (view) {
+      view.classList.toggle("active", view.id === "view-" + name);
+    });
+    if (history.replaceState) history.replaceState(null, "", "#" + name);
 
-  // ================= 列表页 =================
-  function initIndex() {
-    var cards = document.getElementById("cards");
-    var empty = document.getElementById("empty");
-    var modal = document.getElementById("modal");
-    var editingId = 0;
-
-    function openModal(ds) {
-      editingId = ds ? ds.id : 0;
-      document.getElementById("modalTitle").textContent = ds ? "编辑数据集" : "新建数据集";
-      document.getElementById("fName").value = ds ? ds.name : "";
-      document.getElementById("fDesc").value = ds ? (ds.description || "") : "";
-      document.getElementById("fTool").value = ds ? (ds.defaultTool || "locate") : "locate";
-      modal.classList.add("open");
-      document.getElementById("fName").focus();
+    clearInterval(state.mqttTimer);
+    state.mqttTimer = 0;
+    if (name === "inference") {
+      loadMqtt();
+      state.mqttTimer = setInterval(loadMqtt, 5000);
+    } else if (name === "settings") {
+      loadHealth();
     }
-
-    function closeModal() { modal.classList.remove("open"); }
-
-    function load() {
-      api("/api/datasets").then(function (data) {
-        var list = (data && data.datasets) || [];
-        cards.innerHTML = "";
-        empty.style.display = list.length ? "none" : "block";
-        document.getElementById("summary").textContent = "共 " + list.length + " 个数据集";
-        list.forEach(function (ds) {
-          var card = document.createElement("div");
-          card.className = "card";
-          var desc = ds.description || "（无描述）";
-          card.innerHTML =
-            '<h3></h3>' +
-            '<div class="desc"></div>' +
-            '<div class="meta"><span>图片 <b>' + ds.imageCount + '</b></span>' +
-            '<span>已标注 <b>' + ds.annotatedCount + '</b></span>' +
-            '<span>类别 <b>' + ds.classCount + '</b></span></div>' +
-            '<div class="meta"><span>更新 <b>' + fmtTime(ds.updatedAt) + '</b></span></div>' +
-            '<div class="ops"><button class="open">打开</button><button class="edit">编辑</button><button class="del">删除</button></div>';
-          card.querySelector("h3").textContent = ds.name;
-          card.querySelector(".desc").textContent = desc;
-          card.querySelector(".open").onclick = function () {
-            location.href = withToken("/dataset/" + ds.id);
-          };
-          card.querySelector(".edit").onclick = function () { openModal(ds); };
-          card.querySelector(".del").onclick = function () {
-            if (!confirm("确定删除数据集「" + ds.name + "」？图片与标注将一并隐藏。")) return;
-            api("/api/datasets/" + ds.id, { method: "DELETE" }).then(function () {
-              toast("已删除");
-              load();
-            }).catch(function (e) { toast(e.message); });
-          };
-          cards.appendChild(card);
-        });
-      }).catch(function (e) { toast(e.message); });
-    }
-
-    document.getElementById("btnCreate").onclick = function () { openModal(null); };
-    document.getElementById("btnRefresh").onclick = load;
-    document.getElementById("btnCancel").onclick = closeModal;
-    document.getElementById("btnSave").onclick = function () {
-      var body = {
-        name: document.getElementById("fName").value.trim(),
-        description: document.getElementById("fDesc").value.trim(),
-        defaultTool: document.getElementById("fTool").value
-      };
-      if (!body.name) { toast("请填写数据集名称"); return; }
-      var p = editingId
-        ? api("/api/datasets/" + editingId, { method: "PUT", body: body })
-        : api("/api/datasets", { method: "POST", body: body });
-      p.then(function () { closeModal(); toast("已保存"); load(); })
-        .catch(function (e) { toast(e.message); });
-    };
-    modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
-
-    load();
   }
 
-  // ================= 详情页 =================
-  function initDataset() {
-    var m = /\/dataset\/(\d+)/.exec(location.pathname);
-    var datasetId = m ? parseInt(m[1], 10) : 0;
-    if (!datasetId) { location.href = withToken("/index.html"); return; }
+  document.querySelectorAll(".tab").forEach(function (btn) {
+    btn.addEventListener("click", function () { activateTab(btn.getAttribute("data-tab")); });
+  });
+  document.querySelectorAll("[data-goto]").forEach(function (btn) {
+    btn.addEventListener("click", function () { activateTab(btn.getAttribute("data-goto")); });
+  });
 
-    var state = { page: 1, size: 60, total: 0, annotated: -1, classes: [], dataset: null, polling: 0 };
+  // ================= 服务状态 =================
+  function loadHealth() {
+    return api("/api/health").then(function (h) {
+      state.health = h;
+      $("svc").classList.add("ok");
+      $("svc").classList.remove("bad");
+      $("svcText").textContent = "服务正常";
+      $("svc").title = h.baseUrl || "";
+      renderRuntime();
+      renderSettings();
+      return h;
+    }).catch(function (e) {
+      $("svc").classList.remove("ok");
+      $("svc").classList.add("bad");
+      $("svcText").textContent = "服务异常";
+      return null;
+    });
+  }
 
-    function loadDataset() {
-      return api("/api/datasets/" + datasetId).then(function (ds) {
-        state.dataset = ds;
-        state.classes = ds.classes || [];
-        document.getElementById("dsName").textContent = ds.name;
-        document.getElementById("dsMeta").textContent =
-          "图片 " + ds.imageCount + " · 已标注 " + ds.annotatedCount + " · 更新 " + fmtTime(ds.updatedAt);
-        document.getElementById("statImages").textContent = ds.imageCount;
-        document.getElementById("statAnnotated").textContent = ds.annotatedCount;
-        document.getElementById("statClasses").textContent = ds.classCount;
-        document.getElementById("statTool").textContent = TOOL_NAME[ds.defaultTool] || "定位";
-        renderClasses();
-      });
+  function renderRuntime() {
+    var h = state.health;
+    if (!h) return;
+    var env = h.environment || {};
+    var t = env.torch || {};
+    $("rtTorch").textContent = t.available ? ("可用 · " + (t.version || "")) : ("不可用" + (t.error ? " · " + t.error : ""));
+    $("rtCuda").textContent = t.cudaAvailable ? ("CUDA " + (t.cudaVersion || "")) : "不可用";
+    $("rtPython").textContent = env.python || "-";
+    $("rtPlatform").textContent = env.platform || "-";
+  }
+
+  function renderSettings() {
+    var h = state.health;
+    if (!h) return;
+    var env = h.environment || {};
+    var t = env.torch || {};
+    $("setBaseUrl").textContent = h.baseUrl || "-";
+    $("setStartedAt").textContent = h.startedAt || "-";
+    $("setDbPath").textContent = h.dbPath || "-";
+    $("setBackend").textContent = h.backend || "-";
+    $("setTorch").textContent = t.available ? ("可用 · " + (t.version || "")) : "不可用";
+    $("setCuda").textContent = t.cudaAvailable ? ("CUDA " + (t.cudaVersion || "")) : "不可用";
+    $("setPython").textContent = env.python || "-";
+    $("setPlatform").textContent = env.platform || "-";
+    $("setFrozen").textContent = env.frozen ? "是" : "否（源码运行）";
+  }
+
+  // ================= 数据集列表 =================
+  function renderDatasetList() {
+    var box = $("dsList");
+    box.innerHTML = "";
+    if (!state.datasets.length) {
+      var empty = document.createElement("div");
+      empty.className = "empty-box";
+      empty.style.padding = "26px 12px";
+      empty.innerHTML = "<b>还没有数据集</b>点击下方按钮新建";
+      box.appendChild(empty);
+      return;
     }
+    state.datasets.forEach(function (ds) {
+      var item = document.createElement("button");
+      item.className = "ds-item" + (ds.id === state.currentId ? " active" : "");
+      var name = document.createElement("span");
+      name.className = "ds-name";
+      name.textContent = ds.name;
+      var meta = document.createElement("span");
+      meta.className = "ds-meta";
+      meta.textContent = ds.imageCount + " 张 · 已标注 " + ds.annotatedCount;
+      item.appendChild(name);
+      item.appendChild(meta);
+      item.addEventListener("click", function () { selectDataset(ds.id); });
+      box.appendChild(item);
+    });
+  }
 
-    function renderClasses() {
-      var box = document.getElementById("classList");
-      box.innerHTML = "";
-      if (!state.classes.length) {
-        box.innerHTML = '<div class="hint">暂无类别，请在下方添加。</div>';
-        return;
+  function loadDatasets(keepSelection) {
+    return api("/api/datasets").then(function (data) {
+      state.datasets = (data && data.datasets) || [];
+      var exists = state.datasets.some(function (d) { return d.id === state.currentId; });
+      if (!keepSelection || !exists) {
+        state.currentId = state.datasets.length ? state.datasets[0].id : 0;
       }
-      state.classes.forEach(function (c, idx) {
-        var row = document.createElement("div");
-        row.className = "cls-row";
-        row.innerHTML =
-          '<span class="dot" style="background:' + (c.color || TOOL_COLOR[c.tool] || "#2c78ed") + '"></span>' +
-          '<input class="name" value="">' +
-          '<select><option value="locate">定位</option><option value="segment">分割</option><option value="classify">分类</option></select>' +
-          '<button title="删除">✕</button>';
-        row.querySelector("input").value = c.name;
-        row.querySelector("select").value = c.tool || "locate";
-        row.querySelector("input").oninput = function () { c.name = this.value; };
-        row.querySelector("select").onchange = function () { c.tool = this.value; };
-        row.querySelector("button").onclick = function () {
-          state.classes.splice(idx, 1);
-          renderClasses();
-        };
-        box.appendChild(row);
-      });
-    }
-
-    document.getElementById("btnAddClass").onclick = function () {
-      var name = document.getElementById("newClassName").value.trim();
-      var tool = document.getElementById("newClassTool").value;
-      if (!name) { toast("请输入类别名"); return; }
-      state.classes.push({ name: name, tool: tool, color: TOOL_COLOR[tool] });
-      document.getElementById("newClassName").value = "";
-      renderClasses();
-    };
-
-    document.getElementById("btnSaveClasses").onclick = function () {
-      var body = { classes: state.classes.map(function (c) {
-        return { name: (c.name || "").trim(), tool: c.tool || "locate", color: c.color || TOOL_COLOR[c.tool] || "" };
-      }).filter(function (c) { return c.name; }) };
-      api("/api/datasets/" + datasetId + "/classes", { method: "POST", body: body })
-        .then(function () { toast("类别已保存"); return loadDataset(); })
-        .catch(function (e) { toast(e.message); });
-    };
-
-    function loadImages() {
-      api("/api/datasets/" + datasetId + "/images?page=" + state.page + "&size=" + state.size + "&annotated=" + state.annotated)
-        .then(function (data) {
-          state.total = data.total;
-          var grid = document.getElementById("imgGrid");
-          grid.innerHTML = "";
-          if (!data.items || !data.items.length) {
-            grid.innerHTML = '<div class="empty">该数据集还没有图片，请先扫描导入。</div>';
-          } else {
-            data.items.forEach(function (img) {
-              var div = document.createElement("div");
-              div.className = "thumb";
-              var cls = img.classifyLabel || "";
-              var color = "#2c78ed";
-              state.classes.forEach(function (c) {
-                if (c.name === cls) color = c.color || TOOL_COLOR[c.tool] || color;
-              });
-              div.innerHTML =
-                '<img loading="lazy" alt="">' +
-                '<span class="num">#' + img.id + '</span>' +
-                (img.annotated ? '<span class="badge" style="background:' + color + '"></span>' : '') +
-                (cls ? '<span class="cls"></span>' : '');
-              div.querySelector("img").src = img.thumbUrl || ("/api/images/" + img.id + "/thumb");
-              if (cls) div.querySelector(".cls").textContent = cls;
-              div.title = (img.width || 0) + "×" + (img.height || 0) + (img.annotated ? " · 已标注" : " · 未标注");
-              div.onclick = function () {
-                location.href = withToken("/annotator?dataset=" + datasetId + "&image=" + img.id);
-              };
-              grid.appendChild(div);
-            });
-          }
-          var pages = Math.max(1, Math.ceil(state.total / state.size));
-          document.getElementById("pageInfo").textContent = state.page + " / " + pages;
-          document.getElementById("imgTotal").textContent = "共 " + state.total + " 张";
-        }).catch(function (e) { toast(e.message); });
-    }
-
-    document.getElementById("btnPrev").onclick = function () {
-      if (state.page > 1) { state.page--; loadImages(); }
-    };
-    document.getElementById("btnNext").onclick = function () {
-      var pages = Math.max(1, Math.ceil(state.total / state.size));
-      if (state.page < pages) { state.page++; loadImages(); }
-    };
-    document.getElementById("btnReloadImages").onclick = loadImages;
-    document.getElementById("filterAnnotated").onchange = function () {
-      state.annotated = parseInt(this.value, 10);
-      state.page = 1;
-      loadImages();
-    };
-
-    // ---- 后台任务 ----
-    function pollTask(taskId, label) {
-      clearInterval(state.polling);
-      state.polling = setInterval(function () {
-        api("/api/tasks/" + taskId).then(function (t) {
-          var pct = t.total > 0 ? Math.min(100, Math.round(t.done * 100 / t.total)) : 0;
-          document.getElementById("taskBar").style.width = pct + "%";
-          document.getElementById("taskText").textContent =
-            label + "：" + t.status + " · " + t.done + (t.total > 0 ? ("/" + t.total) : "") + (t.error ? (" · " + t.error) : "");
-          if (t.status === "done" || t.status === "failed") {
-            clearInterval(state.polling);
-            document.getElementById("taskBar").style.width = (t.status === "done" ? "100%" : "0") + "%";
-            if (t.status === "done") {
-              if (t.targetDir) document.getElementById("taskText").textContent =
-                label + "完成，输出目录：" + t.targetDir;
-              toast(label + "完成");
-            } else {
-              toast(label + "失败：" + (t.error || ""));
-            }
-            loadDataset();
-            loadImages();
-          }
-        }).catch(function (e) { clearInterval(state.polling); toast(e.message); });
-      }, 1200);
-    }
-
-    document.getElementById("btnScan").onclick = function () {
-      var body = {
-        rootFolder: document.getElementById("scanRoot").value.trim(),
-        dateFrom: document.getElementById("scanFrom").value,
-        dateTo: document.getElementById("scanTo").value
-      };
-      api("/api/datasets/" + datasetId + "/images/scan", { method: "POST", body: body })
-        .then(function (r) { toast("扫描任务已开始"); pollTask(r.id, "扫描导入"); })
-        .catch(function (e) { toast(e.message); });
-    };
-
-    document.getElementById("btnImportReport").onclick = function () {
-      var body = {
-        dateFrom: document.getElementById("reportFrom").value,
-        dateTo: document.getElementById("reportTo").value,
-        onlyNg: document.getElementById("reportOnlyNg").checked
-      };
-      api("/api/datasets/" + datasetId + "/images/import-report", { method: "POST", body: body })
-        .then(function (r) { toast("导入任务已开始"); pollTask(r.id, "导入检测图"); })
-        .catch(function (e) { toast(e.message); });
-    };
-
-    document.getElementById("btnExport").onclick = function () {
-      var body = { format: document.getElementById("exportFormat").value };
-      document.getElementById("taskBar").style.width = "0";
-      document.getElementById("taskText").textContent = "导出任务已提交…";
-      api("/api/datasets/" + datasetId + "/export", { method: "POST", body: body })
-        .then(function (r) { pollTask(r.id, "导出"); })
-        .catch(function (e) { toast(e.message); });
-    };
-
-    loadDataset().then(loadImages).catch(function (e) { toast(e.message); });
+      renderDatasetList();
+      if (state.currentId) return selectDataset(state.currentId);
+      resetDatasetView();
+    }).catch(function (e) { toast(e.message); });
   }
 
-  var page = document.body.getAttribute("data-page");
-  if (page === "index") initIndex();
-  else if (page === "dataset") initDataset();
-})();
+  function resetDatasetView() {
+    state.current = null;
+    state.total = 0;
+    state.firstImage = 0;
+    $("dsTitle").textContent = "数据集管理器";
+    $("dsSub").textContent = "选择左侧数据集查看图片，或新建数据集开始标注。";
+    $("thumbGrid").innerHTML = '<div class="empty-box"><b>暂无数据集</b>点击左侧「新建数据集」开始。</div>';
+    ["btnEdit", "btnDelete", "btnOpenDataset", "btnAnnotate", "btnExport"].forEach(function (id) {
+      $(id).disabled = true;
+    });
+    $("statImages").textContent = "0";
+    $("statAnnotated").textContent = "0";
+    $("statClasses").textContent = "0";
+    $("statTool").textContent = "-";
+    $("infoUpdated").textContent = "-";
+    $("imgTotal").textContent = "共 0 张";
+    $("pageInfo").textContent = "1 / 1";
+    setProgress(0);
+  }
 
+  function setProgress(pct) {
+    pct = Math.max(0, Math.min(100, pct || 0));
+    $("progBar").style.width = pct + "%";
+    $("progText").textContent = Math.round(pct) + "%";
+  }
+
+  function selectDataset(id) {
+    var ds = null;
+    for (var i = 0; i < state.datasets.length; i++) {
+      if (state.datasets[i].id === id) { ds = state.datasets[i]; break; }
+    }
+    if (!ds) { resetDatasetView(); return Promise.resolve(); }
+
+    state.currentId = id;
+    state.current = ds;
+    state.page = 1;
+    state.total = 0;
+    renderDatasetList();
+
+    $("dsTitle").textContent = ds.name;
+    $("dsSub").textContent = ds.description || "（无描述）";
+    $("statImages").textContent = ds.imageCount;
+    $("statAnnotated").textContent = ds.annotatedCount;
+    $("statClasses").textContent = ds.classCount;
+    $("statTool").textContent = TOOL_NAME[ds.defaultTool] || "定位";
+    $("infoUpdated").textContent = fmtTime(ds.updatedAt);
+    setProgress(ds.imageCount ? ds.annotatedCount * 100 / ds.imageCount : 0);
+    ["btnEdit", "btnDelete", "btnOpenDataset", "btnExport"].forEach(function (bid) { $(bid).disabled = false; });
+    $("btnAnnotate").disabled = !ds.imageCount;
+    return loadImages();
+  }
+
+  function loadImages() {
+    if (!state.currentId) return Promise.resolve();
+    var url = "/api/datasets/" + state.currentId + "/images?page=" + state.page +
+      "&size=" + state.size + "&annotated=" + state.annotated;
+    return api(url).then(function (data) {
+      state.total = data.total || 0;
+      state.firstImage = 0;
+      var grid = $("thumbGrid");
+      grid.innerHTML = "";
+      if (!data.items || !data.items.length) {
+        grid.innerHTML = '<div class="empty-box"><b>该数据集还没有图片</b>请在「数据集详情」中扫描导入图片。</div>';
+      } else {
+        state.firstImage = data.items[0].id;
+        data.items.forEach(function (img) {
+          var cell = document.createElement("div");
+          cell.className = "thumb";
+          cell.title = (img.width || 0) + "×" + (img.height || 0) + (img.annotated ? " · 已标注" : " · 未标注");
+
+          var pic = document.createElement("img");
+          pic.loading = "lazy";
+          pic.alt = "";
+          pic.src = img.thumbUrl || ("/api/images/" + img.id + "/thumb");
+          cell.appendChild(pic);
+
+          var num = document.createElement("span");
+          num.className = "num";
+          num.textContent = "#" + img.id;
+          cell.appendChild(num);
+
+          if (img.annotated) {
+            var color = "#2c78ed";
+            (state.current && state.current.classes || []).forEach(function (c) {
+              if (c.name === img.classifyLabel) color = c.color || TOOL_COLOR[c.tool] || color;
+            });
+            var badge = document.createElement("span");
+            badge.className = "badge";
+            badge.style.background = color;
+            cell.appendChild(badge);
+          }
+          if (img.classifyLabel) {
+            var cls = document.createElement("span");
+            cls.className = "cls";
+            cls.textContent = img.classifyLabel;
+            cell.appendChild(cls);
+          }
+          cell.addEventListener("click", function () {
+            location.href = withToken("/annotator?dataset=" + state.currentId + "&image=" + img.id);
+          });
+          grid.appendChild(cell);
+        });
+      }
+      var pages = Math.max(1, Math.ceil(state.total / state.size));
+      if (state.page > pages) state.page = pages;
+      $("pageInfo").textContent = state.page + " / " + pages;
+      $("imgTotal").textContent = "共 " + state.total + " 张";
+    }).catch(function (e) { toast(e.message); });
+  }
+
+  // ================= 数据集操作 =================
+  function openModal(ds) {
+    state.editingId = ds ? ds.id : 0;
+    $("modalTitle").textContent = ds ? "编辑数据集" : "新建数据集";
+    $("fName").value = ds ? ds.name : "";
+    $("fDesc").value = ds ? (ds.description || "") : "";
+    $("fTool").value = ds ? (ds.defaultTool || "locate") : "locate";
+    $("modal").classList.add("open");
+    $("fName").focus();
+  }
+  function closeModal() { $("modal").classList.remove("open"); }
+
+  $("btnCreate").addEventListener("click", function () { openModal(null); });
+  $("btnCancel").addEventListener("click", closeModal);
+  $("modal").addEventListener("click", function (e) { if (e.target === $("modal")) closeModal(); });
+  $("btnRefreshList").addEventListener("click", function () { loadDatasets(true); });
+
+  $("btnSave").addEventListener("click", function () {
+    var body = {
+      name: $("fName").value.trim(),
+      description: $("fDesc").value.trim(),
+      defaultTool: $("fTool").value
+    };
+    if (!body.name) { toast("请填写数据集名称"); return; }
+    var req = state.editingId
+      ? api("/api/datasets/" + state.editingId, { method: "PUT", body: body })
+      : api("/api/datasets", { method: "POST", body: body });
+    req.then(function (r) {
+      closeModal();
+      if (r && r.id) state.currentId = r.id;
+      toast("已保存");
+      return loadDatasets(true);
+    }).catch(function (e) { toast(e.message); });
+  });
+
+  $("btnEdit").addEventListener("click", function () {
+    if (state.current) openModal(state.current);
+  });
+
+  $("btnDelete").addEventListener("click", function () {
+    if (!state.current) return;
+    if (!confirm("确定删除数据集「" + state.current.name + "」？图片与标注将一并隐藏。")) return;
+    api("/api/datasets/" + state.currentId, { method: "DELETE" }).then(function () {
+      state.currentId = 0;
+      toast("已删除");
+      return loadDatasets(false);
+    }).catch(function (e) { toast(e.message); });
+  });
+
+  $("btnOpenDataset").addEventListener("click", function () {
+    if (state.currentId) location.href = withToken("/dataset/" + state.currentId);
+  });
+
+  $("btnAnnotate").addEventListener("click", function () {
+    if (!state.currentId) return;
+    if (state.firstImage) {
+      location.href = withToken("/annotator?dataset=" + state.currentId + "&image=" + state.firstImage);
+    } else {
+      location.href = withToken("/dataset/" + state.currentId);
+    }
+  });
+
+  $("btnExport").addEventListener("click", function () {
+    if (!state.currentId) return;
+    var format = $("exportFormat").value;
+    $("btnExport").disabled = true;
+    $("dsSub").textContent = "正在提交导出任务…";
+    api("/api/datasets/" + state.currentId + "/export", { method: "POST", body: { format: format } })
+      .then(function (r) { pollTask(r.id, "导出"); })
+      .catch(function (e) {
+        $("btnExport").disabled = false;
+        $("dsSub").textContent = e.message;
+        toast(e.message);
+      });
+  });
+
+  function pollTask(taskId, label) {
+    var timer = setInterval(function () {
+      api("/api/tasks/" + taskId).then(function (t) {
+        var pct = t.total > 0 ? Math.min(99, Math.round(t.done * 100 / t.total)) : 50;
+        $("dsSub").textContent = label + "中… " + pct + "%";
+        if (t.status === "done" || t.status === "failed") {
+          clearInterval(timer);
+          $("btnExport").disabled = false;
+          if (t.status === "done") {
+            $("dsSub").textContent = label + "完成。" + (t.targetDir ? "输出：" + t.targetDir : "");
+            toast(label + "完成");
+          } else {
+            $("dsSub").textContent = label + "失败：" + (t.error || "");
+            toast(label + "失败");
+          }
+          loadDatasets(true);
+        }
+      }).catch(function (e) {
+        clearInterval(timer);
+        $("btnExport").disabled = false;
+        toast(e.message);
+      });
+    }, 1200);
+  }
+
+  $("filterAnnotated").addEventListener("change", function () {
+    state.annotated = parseInt(this.value, 10);
+    state.page = 1;
+    loadImages();
+  });
+  $("btnPrev").addEventListener("click", function () {
+    if (state.page > 1) { state.page--; loadImages(); }
+  });
+  $("btnNext").addEventListener("click", function () {
+    var pages = Math.max(1, Math.ceil(state.total / state.size));
+    if (state.page < pages) { state.page++; loadImages(); }
+  });
+
+  // ================= MQTT =================
+  function loadMqtt() {
+    return api("/api/mqtt/status").then(function (s) {
+      var enabled = !!s.enabled;
+      var connected = !!s.connected;
+      var dot = $("mqttDot");
+      dot.className = "dot " + (connected ? "ok" : (enabled ? "bad" : ""));
+      $("mqttState").textContent = connected ? "已连接" : (enabled ? "未连接" : "未启用");
+      $("mqttBroker").textContent = (s.host || "-") + ":" + (s.port || "-");
+      $("mqttRecords").textContent = s.recordCount || 0;
+      $("mqttClient").textContent = (s.clientId || "-") + " · QoS " + (s.qos == null ? "-" : s.qos);
+      var topics = s.topics || {};
+      $("topicSegment").textContent = topics.segment || "-";
+      $("topicClassify").textContent = topics.classify || "-";
+      $("topicLocate").textContent = topics.locate || "-";
+      $("mqttNotice").textContent = s.lastError
+        ? ("最近错误：" + s.lastError)
+        : (connected ? "推理服务运行正常，正在等待设备请求。" : "MQTT 服务已启用，但尚未连接 Broker。");
+    }).catch(function (e) {
+      $("mqttState").textContent = "状态不可用";
+      $("mqttNotice").textContent = e.message;
+    });
+  }
+
+  document.querySelectorAll("[data-copy]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = $(btn.getAttribute("data-copy")).textContent || "";
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast("已复制"); }).catch(function () { toast(text); });
+      } else {
+        toast(text);
+      }
+    });
+  });
+
+  // ================= 启动 =================
+  var initial = (location.hash || "").replace("#", "");
+  if (["models", "training", "inference", "settings"].indexOf(initial) < 0) initial = "datasets";
+  loadHealth();
+  loadDatasets(false);
+  activateTab(initial);
+})();
 </script>
 </body>
 </html>
