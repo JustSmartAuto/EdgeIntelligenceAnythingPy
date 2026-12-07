@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JustSmart EdgeIntelligence边缘深度学习工作台</title>
+<link rel="stylesheet" href="xterm.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23223145'/%3E%3Cpath d='M18 24l14-8 14 8v16l-14 8-14-8z' fill='none' stroke='%235aa9ff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M18 24l14 8 14-8M32 32v16' fill='none' stroke='%2338c6b1' stroke-width='3'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -226,6 +227,25 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .small-btn:hover{border-color:var(--accent);color:var(--accent)}
 .notice{background:#f8fafc;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:11px 14px;font-size:12.5px;color:var(--muted);line-height:1.7}
 
+/* ================= 日志 ================= */
+.log-page{height:100%;display:flex;flex-direction:column;min-height:0;background:#0f1419}
+.log-toolbar{
+  flex:0 0 auto;display:flex;align-items:center;gap:14px;
+  padding:8px 16px;background:#161d26;border-bottom:1px solid #263140;
+  color:#aab6c4;font-size:12px;
+}
+.log-toolbar .spacer{flex:1 1 auto}
+.log-status{display:flex;align-items:center;gap:7px}
+.log-status .dot{width:8px;height:8px;border-radius:50%;background:#6b7280}
+.log-status .dot.ok{background:#42d392;box-shadow:0 0 0 3px rgba(66,211,146,.14)}
+.log-status .dot.bad{background:#f27a72;box-shadow:0 0 0 3px rgba(242,122,114,.14)}
+.log-toolbar .check{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.log-toolbar .check input{accent-color:#2c78ed}
+.log-toolbar .small-btn{background:#1f2936;border-color:#314052;color:#b9c6d6}
+.log-toolbar .small-btn:hover{border-color:#5aa9ff;color:#fff}
+#terminal{flex:1 1 auto;min-height:0;padding:8px 10px;overflow:hidden}
+#terminal .xterm{height:100%}
+
 /* ================= 弹窗 / 提示 ================= */
 .modal{position:fixed;inset:0;background:rgba(17,24,39,.38);display:none;align-items:center;justify-content:center;z-index:30}
 .modal.open{display:flex}
@@ -288,6 +308,10 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
     <button class="tab" data-tab="inference">
       <svg viewBox="0 0 24 24" fill="none"><path d="M13 3 5 13.5h5L10.5 21 19 10.2h-5.2L13 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
       推理管理器
+    </button>
+    <button class="tab" data-tab="logs">
+      <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2" stroke="currentColor" stroke-width="1.6"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 14.5h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      日志
     </button>
     <button class="tab" data-tab="settings">
       <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5v2M12 18.5v2M4.6 7.6l1.7 1M17.7 15.4l1.7 1M4.6 16.4l1.7-1M17.7 8.6l1.7-1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -498,6 +522,20 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
   </div>
 </section>
 
+<!-- ================= 日志 ================= -->
+<section class="view single" id="view-logs">
+  <div class="log-page">
+    <div class="log-toolbar">
+      <span class="log-status"><span class="dot" id="logDot"></span><span id="logState">未连接</span></span>
+      <span>服务运行日志（stdout / stderr）</span>
+      <span class="spacer"></span>
+      <label class="check"><input type="checkbox" id="logFollow" checked> 自动滚动</label>
+      <button class="small-btn" id="btnLogClear">清空</button>
+    </div>
+    <div id="terminal"></div>
+  </div>
+</section>
+
 <!-- ================= 设置 ================= -->
 <section class="view single" id="view-settings">
   <div class="page">
@@ -551,6 +589,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 
 <div class="toast" id="toast"></div>
 
+<script src="xterm.js"></script>
+<script src="xterm-addon-fit.js"></script>
 <script>
 (function () {
   "use strict";
@@ -637,6 +677,9 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
       state.mqttTimer = setInterval(loadMqtt, 5000);
     } else if (name === "settings") {
       loadHealth();
+    } else if (name === "logs") {
+      ensureTerminal();
+      setTimeout(fitTerminal, 60);
     }
   }
 
@@ -994,9 +1037,92 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
     });
   });
 
+  // ================= 日志终端 =================
+  var logTerm = null;
+  var logFit = null;
+  var logSource = null;
+
+  function setLogState(text, cls) {
+    $("logState").textContent = text;
+    $("logDot").className = "dot" + (cls ? " " + cls : "");
+  }
+
+  function fitTerminal() {
+    if (!logFit) return;
+    try { logFit.fit(); } catch (e) { /* 尺寸未就绪时忽略 */ }
+  }
+
+  function ensureTerminal() {
+    if (logTerm) { fitTerminal(); return; }
+    if (typeof Terminal === "undefined") {
+      $("terminal").innerHTML = '<div style="color:#f27a72;padding:20px">xterm.js 未加载，无法显示日志。</div>';
+      setLogState("组件不可用", "bad");
+      return;
+    }
+    logTerm = new Terminal({
+      convertEol: true,
+      cursorBlink: false,
+      disableStdin: true,
+      scrollback: 5000,
+      fontSize: 12.5,
+      fontFamily: '"Cascadia Mono","Consolas","Courier New",monospace',
+      theme: {
+        background: "#0f1419",
+        foreground: "#d6deeb",
+        selectionBackground: "#2b3b4d",
+        black: "#1b2430",
+        brightBlack: "#7a8797",
+        red: "#f07178",
+        green: "#7fd88f",
+        yellow: "#ffcb6b",
+        blue: "#82aaff",
+        magenta: "#c792ea",
+        cyan: "#89ddff",
+        white: "#d6deeb"
+      }
+    });
+    logFit = new FitAddon.FitAddon();
+    logTerm.loadAddon(logFit);
+    logTerm.open($("terminal"));
+    fitTerminal();
+    logTerm.write("\x1b[90m日志终端已就绪，等待服务输出…\x1b[0m\r\n");
+    connectLogs();
+  }
+
+  function connectLogs() {
+    if (logSource || !logTerm) return;
+    setLogState("连接中…", "");
+    logSource = new EventSource(withToken("/api/logs/stream"));
+    logSource.onopen = function () { setLogState("已连接", "ok"); };
+    logSource.onerror = function () { setLogState("连接中断，正在重试…", "bad"); };
+    logSource.onmessage = function (event) {
+      var payload = null;
+      try { payload = JSON.parse(event.data); } catch (e) { return; }
+      if (!payload || !payload.line) return;
+      var follow = $("logFollow").checked;
+      var keep = logTerm.buffer.active.viewportY;
+      logTerm.write(payload.line + "\r\n", function () {
+        if (!follow) {
+          var maxLine = logTerm.buffer.active.baseY;
+          logTerm.scrollToLine(Math.min(keep, maxLine));
+        }
+      });
+    };
+  }
+
+  $("btnLogClear").addEventListener("click", function () {
+    if (!logTerm) return;
+    logTerm.clear();
+    logTerm.write("\x1b[90m日志已清空\x1b[0m\r\n");
+  });
+
+  window.addEventListener("resize", function () {
+    if (logTerm && $("view-logs").classList.contains("active")) fitTerminal();
+  });
+
   // ================= 启动 =================
   var initial = (location.hash || "").replace("#", "");
-  if (["models", "training", "inference", "settings"].indexOf(initial) < 0) initial = "datasets";
+  if (["models", "training", "inference", "logs", "settings"].indexOf(initial) < 0) initial = "datasets";
   loadHealth();
   loadDatasets(false);
   activateTab(initial);

@@ -4,11 +4,16 @@ import argparse
 import os
 import signal
 import sys
+import threading
 import time
 import webbrowser
 
 from .app_log import log_error, log_info, log_warning
 from .config import load_config
+from .paths import bundle_dir, executable_dir
+
+WINDOW_TITLE = "JustSmart EdgeIntelligence边缘深度学习工作台"
+APP_USER_MODEL_ID = "JustSmart.EdgeIntelligenceStudio"
 
 
 def _ensure_stdio() -> None:
@@ -18,12 +23,87 @@ def _ensure_stdio() -> None:
         sys.stderr = sys.stdout
 
 
+def _hide_console() -> None:
+    """脱离 Windows 控制台：专用控制台窗口会立即关闭，日志改为输出到界面。"""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.kernel32.FreeConsole()
+    except Exception:
+        pass
+
+
+def _set_app_user_model_id() -> None:
+    """让任务栏使用本程序图标而不是 Python 的默认图标。"""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
+    except Exception:
+        pass
+
+
+def _icon_path():
+    for base in (executable_dir(), bundle_dir()):
+        path = base / "assets" / "pytorch.ico"
+        if path.exists():
+            return path
+    return None
+
+
+def _set_window_icon(title: str) -> None:
+    """给 pywebview 主窗口设置标题栏与任务栏图标。"""
+    if sys.platform != "win32":
+        return
+    icon = _icon_path()
+    if icon is None:
+        return
+    try:
+        import ctypes
+
+        user32 = ctypes.windll.user32
+        user32.FindWindowW.restype = ctypes.c_void_p
+        user32.LoadImageW.restype = ctypes.c_void_p
+        user32.LoadImageW.argtypes = [
+            ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_int, ctypes.c_int, ctypes.c_uint,
+        ]
+        user32.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_uint, ctypes.c_void_p]
+
+        hwnd = 0
+        for _ in range(50):
+            hwnd = user32.FindWindowW(None, title)
+            if hwnd:
+                break
+            time.sleep(0.1)
+        if not hwnd:
+            log_warning("未找到主窗口，图标未设置")
+            return
+
+        image_icon = 1
+        load_from_file = 0x10
+        wm_seticon = 0x80
+        small = user32.LoadImageW(None, str(icon), image_icon, 16, 16, load_from_file)
+        big = user32.LoadImageW(None, str(icon), image_icon, 32, 32, load_from_file)
+        if small:
+            user32.SendMessageW(hwnd, wm_seticon, 0, small)
+        if big:
+            user32.SendMessageW(hwnd, wm_seticon, 1, big)
+        log_info("主窗口图标已设置")
+    except Exception as exc:  # noqa: BLE001
+        log_warning(f"设置主窗口图标失败：{exc}")
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="EdgeIntelligence 训练数据集服务")
     parser.add_argument("--serve", action="store_true", help="仅启动 HTTP 服务，不打开桌面窗口")
     parser.add_argument("--config", default="", help="配置文件路径")
     parser.add_argument("--port", type=int, default=0, help="覆盖监听端口")
     parser.add_argument("--host", default="", help="覆盖监听地址")
+    parser.add_argument("--console", action="store_true", help="保留控制台窗口（调试用）")
     parser.add_argument("--no-banner", action="store_true", help=argparse.SUPPRESS)
     return parser.parse_args(argv)
 
@@ -53,6 +133,13 @@ def _start_banner(args: argparse.Namespace):
 def main(argv: list[str] | None = None) -> int:
     _ensure_stdio()
     args = parse_args(argv)
+
+    from .log_stream import install as install_log_capture
+
+    install_log_capture()
+    if not args.serve and not args.console:
+        _hide_console()
+    _set_app_user_model_id()
 
     banner = _start_banner(args)
     if banner is not None:
@@ -109,13 +196,19 @@ def main(argv: list[str] | None = None) -> int:
         if banner is not None:
             banner.report("正在打开主窗口…")
         window = webview.create_window(
-            "JustSmart EdgeIntelligence边缘深度学习工作台",
+            WINDOW_TITLE,
             server.base_url,
             width=1440,
             height=900,
             min_size=(1024, 700),
         )
-        window.events.shown += lambda: banner.close() if banner is not None else None
+
+        def on_shown():
+            threading.Thread(target=_set_window_icon, args=(WINDOW_TITLE,), daemon=True).start()
+            if banner is not None:
+                banner.close()
+
+        window.events.shown += on_shown
         webview.start()
         return 0
     except Exception as exc:  # noqa: BLE001

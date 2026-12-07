@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import queue
 import socket
 import threading
 import time
@@ -15,6 +16,7 @@ from .app_log import log_error, log_info
 from .config import ServiceConfig
 from .database import DatasetStore, gzip_text, parse_json_body
 from .image_utils import make_display_image, make_thumb
+from .log_stream import get_hub
 from .paths import static_dir
 from .runtime import environment_info
 from . import tasks
@@ -162,7 +164,10 @@ def _make_handler(server: DatasetServer):
                     return self.serve_static(parts[-1])
                 if len(parts) >= 2 and parts[0] == "api":
                     return self.route_api_get(parts[1:], query)
-                if Path(path).name in {"index.html", "dataset.html", "annotator.html", "app.js", "claude-style.css"}:
+                if Path(path).name in {
+                    "index.html", "dataset.html", "annotator.html", "app.js", "claude-style.css",
+                    "xterm.js", "xterm.css", "xterm-addon-fit.js",
+                }:
                     return self.serve_static(Path(path).name)
                 self.bad("页面不存在", 404)
             except Exception as exc:  # noqa: BLE001
@@ -195,11 +200,61 @@ def _make_handler(server: DatasetServer):
             self.send_bytes(200, mime or "application/octet-stream", data)
 
         # ---- API GET ----
+        def stream_logs(self):
+            """SSE：先补发历史日志，再持续推送新日志。"""
+            try:
+                last_id = int(self.headers.get("Last-Event-ID") or 0)
+            except ValueError:
+                last_id = 0
+            hub = get_hub()
+            channel = hub.subscribe()
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "keep-alive")
+                self.send_header("X-Accel-Buffering", "no")
+                self.end_headers()
+                self.close_connection = True
+
+                def emit(seq: int, text: str) -> None:
+                    payload = json.dumps({"line": text}, ensure_ascii=False)
+                    self.wfile.write(f"id: {seq}\ndata: {payload}\n\n".encode("utf-8"))
+                    self.wfile.flush()
+
+                snapshot = hub.snapshot(last_id)
+                for seq, text in snapshot:
+                    emit(seq, text)
+                last_sent = snapshot[-1][0] if snapshot else last_id
+
+                while True:
+                    try:
+                        seq, text = channel.get(timeout=10)
+                    except queue.Empty:
+                        self.wfile.write(b": ping\n\n")
+                        self.wfile.flush()
+                        continue
+                    if seq <= last_sent:
+                        continue
+                    emit(seq, text)
+                    last_sent = seq
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                pass
+            finally:
+                hub.unsubscribe(channel)
+
         def route_api_get(self, seg: list[str], query: dict[str, list[str]]):
             store = server.store
             q = lambda key, default="": (query.get(key) or [default])[0]
             if not self.token_ok(query):
                 return self.send_json(401, {"error": "未授权"})
+            if seg == ["logs"]:
+                hub = get_hub()
+                return self.send_json(200, {
+                    "lines": [{"seq": seq, "text": text} for seq, text in hub.snapshot()],
+                })
+            if seg == ["logs", "stream"]:
+                return self.stream_logs()
             if seg == ["health"]:
                 return self.send_json(200, {
                     "status": "ok",
