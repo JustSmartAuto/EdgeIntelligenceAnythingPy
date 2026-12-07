@@ -167,7 +167,10 @@ class HumanTaskQueue:
                 "finishedAt": 0,
             }
             self._tasks[task_id] = record
-        log_info(f"人工处理任务 #{task_id} 入队：task={task} topic={topic} timeout={timeout_ms}ms")
+        log_info(
+            f"人工处理任务 #{task_id} 入队：task={task} topic={topic} timeout={timeout_ms}ms "
+            f"image={image['mime']} bytes={len(image['data'])}"
+        )
         return self._task_dto(record)
 
     # ------------- 查询 -------------

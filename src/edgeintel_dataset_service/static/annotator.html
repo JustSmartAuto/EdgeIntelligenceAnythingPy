@@ -2430,7 +2430,7 @@ function bootEditor(cvEl){
 
 
   // ================= 数据集标注宿主集成（追加） =================
-  const HOST = { datasetId: 0, imageId: 0, token: "", datasetName: "", ids: [], imageTotal: 0, reportSrc: "", error: "", camera: "", annotated: -1, page: 1, humanId: 0, humanTask: null, humanDeadline: 0, humanTimer: 0 };
+  const HOST = { datasetId: 0, imageId: 0, token: "", datasetName: "", ids: [], imageTotal: 0, reportSrc: "", error: "", camera: "", annotated: -1, page: 1, humanId: 0, humanTask: null, humanDeadline: 0, humanTimer: 0, classifyRegion: null, submitting: false };
   state.currentTool = "locate";
   state.currentClass = "";
   state.classifyLabel = "";
@@ -2481,7 +2481,11 @@ function bootEditor(cvEl){
       "#hostBar .hostClass.on{color:#fff;border-color:transparent}" +
       "#hostBar .hostNav{border:1px solid #e8e5dc;background:#fff;border-radius:8px;width:28px;cursor:pointer;color:#6b6455}" +
       "#hostInfo{color:#6b6455;line-height:1.65;margin:8px 0 10px}" +
-      "#hostSave{flex:1;background:#d97757;color:#fff;border:0;border-radius:8px;padding:8px 0;cursor:pointer;font:inherit}";
+      "#hostClassifyInput{display:none;width:100%;box-sizing:border-box;margin:0 0 8px;padding:7px 9px;" +
+      "border:1px solid #d8d2c4;border-radius:8px;background:#fff;font:inherit;color:#29261b}" +
+      "#hostClassifyInput:focus{outline:none;border-color:#d97757;box-shadow:0 0 0 2px rgba(217,119,87,.15)}" +
+      "#hostSave{flex:1;background:#d97757;color:#fff;border:0;border-radius:8px;padding:8px 0;cursor:pointer;font:inherit}" +
+      "#hostSave:disabled{opacity:.55;cursor:default}";
     document.head.appendChild(style);
     const bar = document.createElement("div");
     bar.id = "hostBar";
@@ -2493,6 +2497,7 @@ function bootEditor(cvEl){
       '</div>' +
       '<div id="hostClasses" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"></div>' +
       '<div id="hostInfo"></div>' +
+      '<input id="hostClassifyInput" type="text" autocomplete="off" placeholder="输入类别，自动创建标注框">' +
       '<div style="display:flex;gap:6px;align-items:center">' +
         '<button id="hostSave">保存 (S)</button>' +
         '<button class="hostNav" id="hostPrev" title="上一张">‹</button>' +
@@ -2506,7 +2511,10 @@ function bootEditor(cvEl){
         state.currentTool = btn.dataset.tool;
         if (state.currentTool === "classify" && !state.classifyLabel && state.hostClasses.length){
           const first = state.hostClasses.filter(c => c.tool === "classify")[0];
-          if (first) state.classifyLabel = first.name;
+          if (first){
+            state.classifyLabel = first.name;
+            syncClassifyRegion();
+          }
         }
         renderHost();
         notify("当前工具：" + toolLabel(state.currentTool));
@@ -2515,7 +2523,52 @@ function bootEditor(cvEl){
     document.getElementById("hostSave").addEventListener("click", saveHostAnnotation);
     document.getElementById("hostPrev").addEventListener("click", () => navImage(-1));
     document.getElementById("hostNext").addEventListener("click", () => navImage(1));
+    const classifyInput = document.getElementById("hostClassifyInput");
+    classifyInput.addEventListener("input", () => {
+      if (!HOST.humanId || HOST.submitting) return;
+      state.classifyLabel = classifyInput.value.trim();
+      syncClassifyRegion();
+      renderHost();
+    });
+    classifyInput.addEventListener("keydown", e => {
+      if (e.key === "Enter"){ e.preventDefault(); classifyInput.blur(); }
+    });
     try { renderHost(); } catch (e) { console.warn("renderHost", e); }
+  }
+
+  function stopHumanTimer(){
+    if (HOST.humanTimer){
+      clearInterval(HOST.humanTimer);
+      HOST.humanTimer = 0;
+    }
+  }
+
+  function isHumanClassify(){
+    return !!(HOST.humanId && HOST.humanTask && HOST.humanTask.task === "classify");
+  }
+
+  // 分类任务：输入类别即自动生成一个覆盖整图的标注框，随类别变化更新
+  function syncClassifyRegion(){
+    if (!isHumanClassify()) return;
+    const task = HOST.humanTask || {};
+    const w = (state.imgLoaded ? state.img.naturalWidth : 0) || Number(task.width) || 0;
+    const h = (state.imgLoaded ? state.img.naturalHeight : 0) || Number(task.height) || 0;
+    const label = String(state.classifyLabel || "").trim();
+    if (HOST.classifyRegion){
+      const idx = state.regions.indexOf(HOST.classifyRegion);
+      if (idx >= 0) state.regions.splice(idx, 1);
+      HOST.classifyRegion = null;
+    }
+    if (!label || !w || !h){
+      syncToolbar(); draw(); updateStatus();
+      return;
+    }
+    const r = { name: label, type: "rotation", x: w / 2, y: h / 2, w: w, h: h, angle: 0, bR: 0,
+      locked: false, tool: "classify", color: toolColor("classify") };
+    state.regions.push(r);
+    HOST.classifyRegion = r;
+    state.selected = state.regions.length - 1;
+    syncToolbar(); draw(); updateStatus();
   }
 
   function renderHost(){
@@ -2537,26 +2590,51 @@ function bootEditor(cvEl){
       b.addEventListener("click", () => {
         state.currentClass = c.name;
         state.currentTool = c.tool || "locate";
-        if (state.currentTool === "classify") state.classifyLabel = c.name;
+        if (state.currentTool === "classify"){
+          state.classifyLabel = c.name;
+          syncClassifyRegion();
+        }
         renderHost();
         notify("当前类别：" + c.name);
       });
       cls.appendChild(b);
     });
-    if (!state.hostClasses.length){
+    if (!state.hostClasses.length && !HOST.humanId){
       cls.innerHTML = '<span style="color:#a49a86">该数据集暂无类别</span>';
     }
     if (HOST.humanId){
       const task = HOST.humanTask || {};
-      const remain = Math.max(0, (HOST.humanDeadline || 0) - Date.now()) / 1000;
+      const done = !!task.status && task.status !== "pending";
+      if (done) stopHumanTimer();
+      const remain = done ? 0 : Math.max(0, (HOST.humanDeadline || 0) - Date.now()) / 1000;
+      const elapsed = Number(task.elapsedMs) || 0;
+      const timing = done
+        ? (task.status === "timeout" ? "已超时 · 用时 " : "已处理 · 用时 ") + (elapsed / 1000).toFixed(1) + " 秒"
+        : "剩余 " + remain.toFixed(1) + " 秒";
+      const timingColor = done ? "#1ba27a" : (remain <= 10 ? "#c0504d" : "#b46a12");
       const infoHuman = document.getElementById("hostInfo");
       infoHuman.innerHTML =
         "<div>人工处理任务 #" + HOST.humanId + "</div>" +
         "<div>" + toolLabel(state.currentTool) + " · " + escapeHtml(task.label || "无标签") + "</div>" +
         "<div>" + (task.description ? escapeHtml(task.description) : "（无描述）") + "</div>" +
-        "<div style='font-weight:600;color:" + (remain <= 10 ? "#c0504d" : "#b46a12") + "'>剩余 " + remain.toFixed(1) + " 秒</div>" +
+        "<div style='font-weight:600;color:" + timingColor + "'>" + timing + "</div>" +
         "<div>形状 " + state.regions.length + " · 分类 " + (state.classifyLabel ? escapeHtml(state.classifyLabel) : "—") + "</div>" +
         (HOST.error ? ("<div style='color:#c0504d'>" + escapeHtml(HOST.error) + "</div>") : "");
+      const classifyInput = document.getElementById("hostClassifyInput");
+      if (classifyInput){
+        const isClassify = task.task === "classify";
+        classifyInput.style.display = isClassify ? "block" : "none";
+        classifyInput.disabled = done || HOST.submitting;
+        if (document.activeElement !== classifyInput)
+          classifyInput.value = isClassify ? (state.classifyLabel || "") : "";
+      }
+      const saveBtn = document.getElementById("hostSave");
+      if (saveBtn){
+        saveBtn.disabled = done || HOST.submitting;
+        saveBtn.textContent = done
+          ? (task.status === "timeout" ? "已超时" : "已处理")
+          : (HOST.submitting ? "提交中…" : "提交 (S)");
+      }
       const prevBtn = document.getElementById("hostPrev");
       const nextBtn = document.getElementById("hostNext");
       const backLink = document.getElementById("hostBack");
@@ -2608,6 +2686,8 @@ function bootEditor(cvEl){
     state.regions = (data.shapes || []).map(shapeToRegionEx).filter(Boolean);
     state.selected = state.regions.length ? 0 : -1;
     state.classifyLabel = (data.flags && data.flags.classify) || "";
+    HOST.classifyRegion = null;
+    if (isHumanClassify() && state.classifyLabel) syncClassifyRegion();
     syncToolbar(); draw(); updateStatus(); renderHost();
   }
 
@@ -2648,14 +2728,26 @@ function bootEditor(cvEl){
   function loadHumanTask(id){
     HOST.humanId = id;
     HOST.error = "";
+    let loadedTask = null;
     return hostFetchJson("/api/human/tasks/" + id).then(t => {
+      loadedTask = t;
       HOST.humanTask = t;
       HOST.humanDeadline = t.deadline || 0;
+      HOST.classifyRegion = null;
+      HOST.submitting = false;
       state.datasetName = "人工处理任务 #" + id;
       state.currentTool = t.task || "locate";
       state.currentClass = t.label || "";
-      state.classifyLabel = (t.task === "classify") ? (t.label || t.classifyLabel || "") : (t.classifyLabel || "");
-      state.hostClasses = t.label ? [{ name: t.label, tool: t.task, color: toolColor(t.task) }] : [];
+      if (t.task === "classify"){
+        // 默认标签常是任务名 "classify"，不作为类别预填；有真实提示词时才带出
+        const hint = (t.label && t.label.toLowerCase() !== "classify") ? t.label : "";
+        state.classifyLabel = t.classifyLabel || hint;
+      } else {
+        state.classifyLabel = t.classifyLabel || "";
+      }
+      state.hostClasses = (t.label && t.task !== "classify")
+        ? [{ name: t.label, tool: t.task, color: toolColor(t.task) }]
+        : [];
       renderHost();
       let initial = null;
       if (t.annotationJson){
@@ -2663,11 +2755,14 @@ function bootEditor(cvEl){
       }
       return loadImageBytes("/api/human/tasks/" + id + "/image", "human_" + id, initial);
     }).then(() => {
-      const saveBtn = document.getElementById("hostSave");
-      if (saveBtn) saveBtn.textContent = "提交 (S)";
+      const t = loadedTask || {};
+      if (t.status === "pending" && t.task === "classify" && state.classifyLabel) syncClassifyRegion();
       renderHost();
-      notify("已载入人工处理任务 #" + id + "，请在倒计时结束前提交");
-      if (!HOST.humanTimer) HOST.humanTimer = setInterval(renderHost, 500);
+      notify(t.task === "classify"
+        ? "已载入分类任务 #" + id + "，输入类别后提交"
+        : "已载入人工处理任务 #" + id + "，请在倒计时结束前提交");
+      stopHumanTimer();
+      if (!t.status || t.status === "pending") HOST.humanTimer = setInterval(renderHost, 500);
     }).catch(e => notify("人工任务加载失败：" + e.message));
   }
 
@@ -2681,20 +2776,47 @@ function bootEditor(cvEl){
 
   function saveHostAnnotation(){
     if (HOST.humanId){
+      if (HOST.submitting) return;
       if (!state.imgLoaded){ notify("图片尚未加载完成"); return; }
+      const task = HOST.humanTask || {};
+      if (task.status && task.status !== "pending"){ notify("该任务已处理"); return; }
+      if (task.task === "classify" && !String(state.classifyLabel || "").trim()){
+        notify("请先输入类别");
+        const ci = document.getElementById("hostClassifyInput");
+        if (ci) ci.focus();
+        return;
+      }
+      HOST.submitting = true;
+      renderHost();
       imageBase64().then(b64 => {
-        if (!b64){ notify("无法获取图片数据"); return; }
+        if (!b64){
+          HOST.submitting = false;
+          renderHost();
+          notify("无法获取图片数据");
+          return;
+        }
         const json = buildAnyLabelingJson(b64);
         return hostFetchJson("/api/human/tasks/" + HOST.humanId + "/annotate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ xanyJson: json, classifyLabel: state.classifyLabel || "" })
         }).then(r => {
-          notify("已提交：" + (r.shapeCount || 0) + " 个形状" + (state.classifyLabel ? (" · 分类 " + state.classifyLabel) : "") + "，MQTT 已回执");
-          if (HOST.humanTask) HOST.humanTask.status = "done";
+          const elapsed = Number(r.elapsedMs) || Math.max(0, Date.now() - (task.createdAt || Date.now()));
+          if (HOST.humanTask){
+            HOST.humanTask.status = "done";
+            HOST.humanTask.elapsedMs = elapsed;
+          }
+          stopHumanTimer();
+          HOST.submitting = false;
           renderHost();
+          notify("已处理 · 用时 " + (elapsed / 1000).toFixed(1) + " 秒" +
+            (state.classifyLabel ? (" · 分类 " + state.classifyLabel) : "") + "，MQTT 已回执");
         });
-      }).catch(e => notify("提交失败：" + e.message));
+      }).catch(e => {
+        HOST.submitting = false;
+        renderHost();
+        notify("提交失败：" + e.message);
+      });
       return;
     }
     if (!HOST.imageId){ notify("没有可保存的图片"); return; }

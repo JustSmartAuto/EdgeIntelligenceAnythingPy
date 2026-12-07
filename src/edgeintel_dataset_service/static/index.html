@@ -1149,7 +1149,11 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
       } else {
         var stateText = document.createElement("span");
         stateText.className = "human-state";
-        stateText.textContent = t.status === "done" ? "已完成" : (t.status === "timeout" ? "已超时" : "失败");
+        if (t.status === "done") {
+          stateText.textContent = "已处理 · 用时 " + ((t.elapsedMs || 0) / 1000).toFixed(1) + "s";
+        } else {
+          stateText.textContent = t.status === "timeout" ? "已超时" : "失败";
+        }
         top.appendChild(stateText);
       }
       item.appendChild(top);
