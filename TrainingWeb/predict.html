@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TensorFlow.js 推理</title><link rel="stylesheet" href="css/app.css"></head><body><header class="topbar"><a href="index.html">← 返回</a><h1>模型推理</h1><span class="muted" id="status">等待导入模型</span></header><main class="shell"><div class="card"><div class="row"><label class="f grow"><span>模型文件（model.json + weights.bin）</span><input id="modelFiles" type="file" multiple accept=".json,.bin,application/json"></label><label class="f grow"><span>训练配置（train_config.json）</span><input id="configFile" type="file" accept=".json,application/json"></label><button class="btn primary" id="loadModel">加载模型</button></div><p class="muted" id="modelInfo">模型只在本机内存中运行，不会上传。</p></div><div class="card"><div class="row"><label class="f grow"><span>待推理图片</span><input id="imageFile" type="file" accept="image/*"></label><button class="btn primary" id="predict" disabled>开始推理</button></div><div class="overlay-ctl" id="thresholdRow"><span>置信度</span><input id="threshold" type="range" min="0.05" max="0.95" step="0.05" value="0.4"><span id="thresholdText">0.40</span></div><div class="overlay-ctl" id="opacityRow"><span>掩膜透明度</span><input id="opacity" type="range" min="0.1" max="0.9" step="0.05" value="0.45"></div></div><div class="grid3" style="grid-template-columns:minmax(0,2fr) minmax(260px,1fr)"><div class="canvas-box"><canvas id="view"></canvas></div><div class="panel"><h2 id="resultTitle">预测结果</h2><ol class="top-list" id="topList"></ol><ul class="det-list" id="detList"></ul><p id="summary" class="muted"></p></div></div></main><script src="vendor/tfjs/tf.min.js"></script><script src="js/data-loader.js"></script><script src="js/metrics.js"></script><script src="js/model-classify.js"></script><script src="js/model-detect.js"></script><script src="js/model-segment.js"></script><script src="js/model-io.js"></script><script>
+(function(){
+"use strict";
+var model=null,cfg=null,bmp=null,lastSeg=null;
+function $(id){return document.getElementById(id)}
+function show(id,yes){$(id).style.display=yes?"":"none"}
+$("loadModel").onclick=async function(){
+  $("loadModel").disabled=true;$("status").textContent="加载中…";
+  try{
+    var cf=$("configFile").files[0];if(!cf)throw new Error("请选择 train_config.json");cfg=JSON.parse(await cf.text());
+    if(!cfg.config||["classify","locate","segment"].indexOf(cfg.config.task)<0)throw new Error("训练配置缺少有效 task");
+    await tf.setBackend("webgl").catch(function(){return tf.setBackend("cpu")});await tf.ready();
+    if(model)model.dispose();model=await ModelIO.importModel($("modelFiles").files);
+    $("modelInfo").textContent="任务 "+cfg.config.task+" · 输入 "+cfg.config.inputSize+"×"+cfg.config.inputSize+" · 类别 "+(cfg.config.classes||[]).join(" / ")+" · 后端 "+tf.getBackend();
+    $("predict").disabled=false;$("status").textContent="模型已加载";show("thresholdRow",cfg.config.task==="locate");show("opacityRow",cfg.config.task==="segment");
+  }catch(e){$("status").textContent="加载失败："+e.message;model=null;$("predict").disabled=true}finally{$("loadModel").disabled=false}
+};
+$("imageFile").onchange=async function(){if(bmp&&bmp.close)bmp.close();bmp=this.files[0]?await DataLoader.loadBitmap(this.files[0]):null;if(bmp){drawBase();if(model)$("predict").onclick()}};
+function drawBase(){var c=$("view"),scale=Math.min(900/bmp.width,620/bmp.height,1);c.width=Math.round(bmp.width*scale);c.height=Math.round(bmp.height*scale);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return scale}
+$("predict").onclick=async function(){
+  if(!model||!bmp){alert("请先加载模型并选择图片");return}$("predict").disabled=true;
+  try{
+    var c=cfg.config,scale=drawBase();$("topList").innerHTML="";$("detList").innerHTML="";
+    if(c.task==="classify"){
+      var probs=await ClassifyModel.predict(model,bmp,c.inputSize,c.classes||[]);
+      probs.slice(0,5).forEach(function(p){var li=document.createElement("li");li.textContent=p.name+" · "+(p.prob*100).toFixed(2)+"%";$("topList").appendChild(li)});
+      $("summary").textContent=probs[0]?"预测："+probs[0].name:"无结果";
+    }else if(c.task==="locate"){
+      var dets=await DetectModel.predict(model,bmp,{inputSize:c.inputSize,grid:c.grid||7,classCount:(c.classes||[]).length,classes:c.classes||[],threshold:+$("threshold").value});
+      var ctx=$("view").getContext("2d");dets.forEach(function(d){var b=d.box,x=b.x*scale,y=b.y*scale;ctx.strokeStyle="#1685ff";ctx.lineWidth=2;ctx.strokeRect(x,y,b.w*scale,b.h*scale);ctx.fillStyle="#1685ff";ctx.fillText(d.className+" "+(d.score*100).toFixed(0)+"%",x,Math.max(12,y-4));var li=document.createElement("li");li.textContent=d.className+" · "+(d.score*100).toFixed(2)+"%";$("detList").appendChild(li)});$("summary").textContent="检出 "+dets.length+" 个目标";
+    }else{
+      lastSeg=await SegmentModel.predict(model,bmp,{inputSize:c.inputSize});drawSegment(lastSeg);$("summary").textContent="前景占比 "+(lastSeg.fgRatio*100).toFixed(2)+"%";
+    }
+  }catch(e){alert("推理失败："+e.message)}finally{$("predict").disabled=false}
+};
+function drawSegment(seg){var scale=drawBase(),tmp=document.createElement("canvas");tmp.width=tmp.height=seg.size;var tc=tmp.getContext("2d"),im=tc.createImageData(seg.size,seg.size);for(var i=0;i<seg.mask.length;i++){if(!seg.mask[i])continue;im.data[i*4]=230;im.data[i*4+1]=75;im.data[i*4+2]=65;im.data[i*4+3]=255}tc.putImageData(im,0,0);var ctx=$("view").getContext("2d");ctx.save();ctx.globalAlpha=+$("opacity").value;ctx.drawImage(tmp,0,0,$("view").width,$("view").height);ctx.restore()}
+$("threshold").oninput=function(){$("thresholdText").textContent=(+this.value).toFixed(2)};$("threshold").onchange=function(){if(model&&bmp)$("predict").onclick()};
+$("opacity").oninput=function(){if(lastSeg)drawSegment(lastSeg)};
+show("thresholdRow",false);show("opacityRow",false);window.addEventListener("beforeunload",function(){if(model)model.dispose();if(bmp&&bmp.close)bmp.close()});
+})();
+</script></body></html>

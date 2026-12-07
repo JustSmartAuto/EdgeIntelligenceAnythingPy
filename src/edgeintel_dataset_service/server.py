@@ -1,0 +1,435 @@
+from __future__ import annotations
+
+import json
+import mimetypes
+import socket
+import threading
+import time
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, unquote, urlsplit
+
+from .app_log import log_error, log_info
+from .config import ServiceConfig
+from .database import DatasetStore, gzip_text, parse_json_body
+from .image_utils import make_display_image, make_thumb
+from .paths import static_dir
+from .runtime import environment_info
+from . import tasks
+
+
+def _camel(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {_to_camel(k): _camel(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_camel(v) for v in value]
+    return value
+
+
+def _to_camel(name: str) -> str:
+    parts = name.split("_")
+    return parts[0] + "".join(p[:1].upper() + p[1:] for p in parts[1:])
+
+
+class DatasetServer:
+    def __init__(self, config: ServiceConfig):
+        self.config = config
+        self.store = DatasetStore(config)
+        self.store.open()
+        try:
+            self.store.backfill_cameras(config.camera_names)
+        except Exception:
+            pass
+        self.base_url = self._build_base_url()
+        self.started_at_text = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        self._httpd: ThreadingHTTPServer | None = None
+        self._thread: threading.Thread | None = None
+        self.mqtt: Any = None
+
+    def _build_base_url(self) -> str:
+        host = "127.0.0.1"
+        if self.config.allow_lan:
+            try:
+                host = socket.gethostbyname(socket.gethostname())
+            except Exception:
+                host = "0.0.0.0"
+        return f"http://{host}:{self.config.port}"
+
+    def start(self, block: bool = False) -> None:
+        host = "0.0.0.0" if self.config.allow_lan else "127.0.0.1"
+        handler = _make_handler(self)
+        try:
+            self._httpd = ThreadingHTTPServer((host, self.config.port), handler)
+        except OSError:
+            if self.config.allow_lan:
+                self._httpd = ThreadingHTTPServer(("127.0.0.1", self.config.port), handler)
+                self.config.allow_lan = False
+                self.base_url = f"http://127.0.0.1:{self.config.port}"
+                log_info("局域网监听失败，已回退本机访问")
+            else:
+                raise
+        log_info(f"数据集服务已启动：{self.base_url}")
+        if block:
+            self._httpd.serve_forever()
+        else:
+            self._thread = threading.Thread(target=self._httpd.serve_forever, daemon=True, name="DatasetHttpServer")
+            self._thread.start()
+
+    def stop(self) -> None:
+        if self._httpd is not None:
+            self._httpd.shutdown()
+            self._httpd.server_close()
+            self._httpd = None
+        self.store.close()
+
+
+def _make_handler(server: DatasetServer):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "EdgeIntelDatasetService/1.0"
+
+        def log_message(self, fmt, *args):  # noqa: A003
+            return
+
+        # ---- 响应 ----
+        def send_json(self, status: int, data: Any):
+            body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Token")
+            self.send_header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def send_text(self, status: int, content_type: str, text: str):
+            body = text.encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def send_bytes(self, status: int, mime: str, data: bytes):
+            self.send_response(status)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def bad(self, message: str, status: int = 400):
+            self.send_json(status, {"error": message})
+
+        def token_ok(self, query=None) -> bool:
+            token = server.config.token
+            if not token:
+                return True
+            header = self.headers.get("X-Token")
+            current_query = query or parse_qs(urlsplit(self.path).query)
+            query_token = (current_query.get("token") or [""])[0]
+            return header == token or query_token == token
+
+        # ---- 解析 ----
+        def split_path(self):
+            parsed = urlsplit(self.path)
+            path = unquote(parsed.path).rstrip("/") or "/"
+            parts = [p for p in path.split("/") if p]
+            query = parse_qs(parsed.query)
+            return path, parts, query
+
+        def body_json(self):
+            length = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(length) if length > 0 else b""
+            return parse_json_body(raw)
+
+        # ---- HTTP ----
+        def do_OPTIONS(self):  # noqa: N802
+            self.send_json(200, {"ok": True})
+
+        def do_GET(self):  # noqa: N802
+            try:
+                path, parts, query = self.split_path()
+                if not parts or parts == ["webui"]:
+                    return self.serve_static("index.html")
+                if parts[0] == "dataset" and len(parts) >= 2:
+                    return self.serve_static("dataset.html")
+                if parts[0] == "annotator":
+                    return self.serve_static("annotator.html")
+                if parts[0] in {"assets", "webui"}:
+                    return self.serve_static(parts[-1])
+                if len(parts) >= 2 and parts[0] == "api":
+                    return self.route_api_get(parts[1:], query)
+                if Path(path).name in {"index.html", "dataset.html", "annotator.html", "app.js", "claude-style.css"}:
+                    return self.serve_static(Path(path).name)
+                self.bad("页面不存在", 404)
+            except Exception as exc:  # noqa: BLE001
+                log_error("GET 请求失败", exc)
+                self.bad(f"服务器内部错误：{exc}", 500)
+
+        def do_POST(self): self.route_write("POST")  # noqa: N802, E701
+        def do_PUT(self): self.route_write("PUT")  # noqa: N802, E701
+        def do_DELETE(self): self.route_write("DELETE")  # noqa: N802, E701
+
+        def route_write(self, method: str):
+            try:
+                _, parts, _ = self.split_path()
+                if parts[:1] != ["api"]:
+                    return self.bad("接口不存在", 404)
+                if not self.token_ok():
+                    return self.send_json(401, {"error": "未授权"})
+                self.route_api_write(parts[1:], method)
+            except Exception as exc:  # noqa: BLE001
+                log_error(f"{method} 请求失败", exc)
+                self.bad(f"服务器内部错误：{exc}", 500)
+
+        # ---- 静态 ----
+        def serve_static(self, name: str):
+            file_path = static_dir() / name
+            if not file_path.exists() or not file_path.is_file():
+                return self.bad("静态文件不存在", 404)
+            data = file_path.read_bytes()
+            mime, _ = mimetypes.guess_type(str(file_path))
+            self.send_bytes(200, mime or "application/octet-stream", data)
+
+        # ---- API GET ----
+        def route_api_get(self, seg: list[str], query: dict[str, list[str]]):
+            store = server.store
+            q = lambda key, default="": (query.get(key) or [default])[0]
+            if not self.token_ok(query):
+                return self.send_json(401, {"error": "未授权"})
+            if seg == ["health"]:
+                return self.send_json(200, {
+                    "status": "ok",
+                    "baseUrl": server.base_url,
+                    "startedAt": server.started_at_text,
+                    "dbPath": store.path,
+                    "backend": store.backend,
+                    "environment": environment_info(),
+                })
+            if seg == ["environment"]:
+                return self.send_json(200, environment_info())
+            if seg == ["mqtt", "status"]:
+                status = server.mqtt.status() if server.mqtt is not None else {"enabled": False, "connected": False}
+                try:
+                    status["recordCount"] = store.count_inference_records()
+                except Exception:
+                    status["recordCount"] = 0
+                return self.send_json(200, status)
+            if seg == ["datasets"]:
+                return self.send_json(200, {"datasets": [dataset_dto(r) for r in store.list_datasets()]})
+            if seg == ["cameras"]:
+                dataset_id = int(q("dataset", "0") or 0)
+                seen = []
+                for name in server.config.camera_names:
+                    if name not in seen:
+                        seen.append(name)
+                if dataset_id:
+                    for name in store.distinct_cameras(dataset_id):
+                        if name not in seen:
+                            seen.append(name)
+                return self.send_json(200, {"cameras": seen})
+            if len(seg) == 2 and seg[0] == "datasets":
+                dataset = store.get_dataset(int(seg[1]))
+                if not dataset:
+                    return self.bad("数据集不存在", 404)
+                dto = dataset_dto(dataset)
+                dto["classes"] = [class_dto(c) for c in store.list_classes(int(seg[1]))]
+                return self.send_json(200, dto)
+            if len(seg) == 3 and seg[0] == "datasets" and seg[2] == "classes":
+                return self.send_json(200, {"classes": [class_dto(c) for c in store.list_classes(int(seg[1]))]})
+            if len(seg) == 3 and seg[0] == "datasets" and seg[2] == "images":
+                page = int(q("page", "1") or 1)
+                size = int(q("size", "60") or 60)
+                annotated = int(q("annotated", "-1") or -1)
+                result = store.list_images(int(seg[1]), page, size, annotated, q("camera"))
+                suffix = f"?token={server.config.token}" if server.config.token else ""
+                for item in result["items"]:
+                    item["thumbUrl"] = f"/api/images/{item['id']}/thumb{suffix}"
+                    item["rawUrl"] = f"/api/images/{item['id']}/raw{suffix}"
+                return self.send_json(200, _camel(result))
+            if len(seg) == 3 and seg[0] == "images" and seg[2] in {"thumb", "raw", "display", "xany"}:
+                image_id = int(seg[1])
+                if seg[2] == "thumb":
+                    thumb = store.get_thumb(image_id)
+                    if not thumb:
+                        data, mime = store.get_image_data(image_id)
+                        if not data:
+                            return self.bad("图片不存在", 404)
+                        thumb = make_thumb(data, server.config.thumb_max_edge)
+                        if not thumb:
+                            return self.bad("缩略图生成失败", 500)
+                        w, h = _image_size_fast(thumb)
+                        store.save_thumb(image_id, w, h, thumb)
+                    return self.send_bytes(200, "image/jpeg", thumb)
+                if seg[2] == "raw":
+                    data, mime = store.get_image_data(image_id)
+                    if not data:
+                        return self.bad("图片不存在", 404)
+                    return self.send_bytes(200, mime, data)
+                if seg[2] == "display":
+                    data, mime = store.get_image_data(image_id)
+                    if not data:
+                        return self.bad("图片不存在", 404)
+                    out, out_mime = make_display_image(data, mime)
+                    return self.send_bytes(200, out_mime, out)
+                text, _, _ = store.get_annotation_json(image_id)
+                if text is None:
+                    return self.bad("该图片尚无标注", 404)
+                return self.send_text(200, "application/json; charset=utf-8", text)
+            if len(seg) == 2 and seg[0] == "tasks":
+                task = store.get_task(int(seg[1]))
+                if not task:
+                    return self.bad("任务不存在", 404)
+                return self.send_json(200, task_dto(task))
+            if len(seg) == 2 and seg[0] == "report" and seg[1] == "image":
+                return self.bad("未找到检测图片", 404)
+            if len(seg) == 2 and seg[0] == "report" and seg[1] == "link":
+                cycle = q("cycle")
+                return self.send_json(200, {"annotatorUrl": f"{server.base_url}/annotator?src=report:{cycle}:0", "cycle": cycle, "seq": 0})
+            self.bad("接口不存在：/" + "/".join(seg), 404)
+
+        # ---- API 写 ----
+        def route_api_write(self, seg: list[str], method: str):
+            store = server.store
+            if seg == ["datasets"] and method == "POST":
+                body = self.body_json()
+                if not str(body.get("name") or "").strip():
+                    return self.bad("数据集名称不能为空")
+                try:
+                    new_id = store.create_dataset(body.get("name"), body.get("description"), body.get("defaultTool"))
+                    return self.send_json(200, {"ok": True, "id": new_id, "message": "已创建"})
+                except Exception as exc:  # noqa: BLE001
+                    return self.bad(f"创建失败：名称可能已存在（{exc}）")
+            if seg == ["annotations"] and method == "POST":
+                return self.save_annotation()
+            if len(seg) == 2 and seg[0] == "annotations" and method == "DELETE":
+                store.delete_annotation(int(seg[1]))
+                return self.send_json(200, {"ok": True, "id": int(seg[1]), "message": "标注已清空"})
+            if len(seg) >= 2 and seg[0] == "datasets":
+                dataset_id = int(seg[1])
+                if len(seg) == 2 and method == "PUT":
+                    body = self.body_json()
+                    if not str(body.get("name") or "").strip():
+                        return self.bad("数据集名称不能为空")
+                    ok = store.update_dataset(dataset_id, body.get("name"), body.get("description"), body.get("defaultTool"))
+                    return self.send_json(200 if ok else 404, {"ok": ok, "id": dataset_id, "message": "已保存" if ok else "数据集不存在"})
+                if len(seg) == 2 and method == "DELETE":
+                    ok = store.soft_delete_dataset(dataset_id)
+                    return self.send_json(200 if ok else 404, {"ok": ok, "id": dataset_id, "message": "已删除" if ok else "数据集不存在"})
+                if len(seg) == 3 and seg[2] == "classes" and method == "POST":
+                    return self.save_classes(dataset_id)
+                if len(seg) == 4 and seg[2] == "classes" and method == "DELETE":
+                    ok = store.delete_class(dataset_id, int(seg[3]))
+                    return self.send_json(200 if ok else 404, {"ok": ok, "id": int(seg[3]), "message": "已删除" if ok else "类别不存在"})
+                if len(seg) == 4 and seg[2] == "images" and seg[3] == "scan" and method == "POST":
+                    return self.start_scan(dataset_id)
+                if len(seg) == 4 and seg[2] == "images" and seg[3] == "import-report" and method == "POST":
+                    return self.start_import_report(dataset_id)
+                if len(seg) == 4 and seg[2] == "images" and method == "DELETE":
+                    ok = store.delete_image(dataset_id, int(seg[3]))
+                    return self.send_json(200 if ok else 404, {"ok": ok, "id": int(seg[3]), "message": "已移除" if ok else "图片不存在"})
+                if len(seg) == 3 and seg[2] == "export" and method == "POST":
+                    return self.start_export(dataset_id)
+            self.bad("接口不存在：/" + "/".join(seg), 404)
+
+        def save_classes(self, dataset_id: int):
+            body = self.body_json()
+            rows = []
+            if body.get("classes"):
+                rows = [c for c in body.get("classes") if str(c.get("name") or "").strip()]
+            elif body.get("class"):
+                rows = store.list_classes(dataset_id)
+                rows.append(body.get("class"))
+            else:
+                return self.bad("类别清单为空")
+            store.replace_classes(dataset_id, rows)
+            return self.send_json(200, {"ok": True, "id": dataset_id, "message": "类别已保存"})
+
+        def save_annotation(self):
+            store = server.store
+            body = self.body_json()
+            image_id = int(body.get("imageId") or 0)
+            if image_id <= 0:
+                return self.bad("参数无效：缺少 imageId")
+            image = store.get_image(image_id)
+            if not image:
+                return self.bad("图片不存在", 404)
+            xany = body.get("xanyJson")
+            if isinstance(xany, str):
+                xany = json.loads(xany)
+            if not isinstance(xany, dict):
+                return self.bad("缺少标注 JSON")
+            dataset_id = int(body.get("datasetId") or 0) or int(image["dataset_id"])
+            if int(image["dataset_id"]) != dataset_id:
+                return self.bad("图片不属于该数据集")
+            shapes = xany.get("shapes") or []
+            shape_count = len(shapes) if isinstance(shapes, list) else 0
+            classify = body.get("classifyLabel") or ""
+            if not classify and isinstance(xany.get("flags"), dict):
+                classify = xany["flags"].get("classify") or ""
+            store.save_annotation(image_id, dataset_id, gzip_text(json.dumps(xany, ensure_ascii=False, separators=(",", ":"))), shape_count, classify, "web")
+            self.send_json(200, {"ok": True, "imageId": image_id, "shapeCount": shape_count, "classifyLabel": classify})
+
+        def start_scan(self, dataset_id: int):
+            store = server.store
+            if not store.get_dataset(dataset_id):
+                return self.bad("数据集不存在", 404)
+            body = self.body_json()
+            if not str(body.get("rootFolder") or "").strip():
+                body["rootFolder"] = server.config.image_scan_root
+            active = store.find_active_task(dataset_id, "scan")
+            if active:
+                return self.send_json(200, {"ok": True, "id": active, "message": "已有扫描任务进行中"})
+            task_id = store.create_task(dataset_id, "scan", "", "", 0)
+            tasks.start_background(tasks.run_scan, store, server.config, dataset_id, task_id, body)
+            return self.send_json(200, {"ok": True, "id": task_id, "message": "扫描任务已开始"})
+
+        def start_import_report(self, dataset_id: int):
+            store = server.store
+            if not store.get_dataset(dataset_id):
+                return self.bad("数据集不存在", 404)
+            body = self.body_json()
+            active = store.find_active_task(dataset_id, "import")
+            if active:
+                return self.send_json(200, {"ok": True, "id": active, "message": "已有导入任务进行中"})
+            task_id = store.create_task(dataset_id, "import", "", "", 0)
+            tasks.start_background(tasks.run_import_report, store, dataset_id, task_id, body)
+            return self.send_json(200, {"ok": True, "id": task_id, "message": "导入任务已开始"})
+
+        def start_export(self, dataset_id: int):
+            store = server.store
+            if not store.get_dataset(dataset_id):
+                return self.bad("数据集不存在", 404)
+            body = self.body_json()
+            if not body.get("format"):
+                body["format"] = "xanylabeling"
+            total = len(store.list_image_metas(dataset_id, False))
+            task_id = store.create_task(dataset_id, "export", body.get("format"), "", total)
+            tasks.start_background(tasks.run_export, store, server.config, dataset_id, task_id, body)
+            return self.send_json(200, {"ok": True, "id": task_id, "message": "导出任务已开始"})
+
+    return Handler
+
+
+def _image_size_fast(data: bytes) -> tuple[int, int]:
+    from .image_utils import image_size
+
+    return image_size(data)
+
+
+def dataset_dto(row: dict[str, Any]) -> dict[str, Any]:
+    return _camel(row)
+
+
+def class_dto(row: dict[str, Any]) -> dict[str, Any]:
+    return _camel(row)
+
+
+def task_dto(row: dict[str, Any]) -> dict[str, Any]:
+    data = dict(row)
+    data["total"] = data.pop("image_total", 0)
+    data["done"] = data.pop("image_done", 0)
+    return _camel(data)

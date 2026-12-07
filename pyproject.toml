@@ -1,0 +1,39 @@
+[project]
+name = "edgeintelligence"
+version = "1.0.0"
+description = "EdgeIntelligence边缘智能：数据标注、训练、推理"
+requires-python = ">=3.13"
+dependencies = [
+    "torch>=2.6",
+    "numpy>=2",
+    "pillow>=10",
+    "pywebview>=5.4",
+    "mysql-connector-python>=9",
+    "paho-mqtt>=2",
+]
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6",
+]
+
+[project.scripts]
+edgeintel-dataset-service = "edgeintel_dataset_service.main:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+edgeintel_dataset_service = ["static/*"]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
