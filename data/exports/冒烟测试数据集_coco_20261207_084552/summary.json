@@ -1,0 +1,9 @@
+{
+  "dataset": "冒烟测试数据集",
+  "format": "coco",
+  "exportedAt": "2026-12-07 08:45:52",
+  "imageTotal": 2,
+  "imageExported": 2,
+  "classCount": 0,
+  "classes": []
+}

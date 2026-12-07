@@ -1,0 +1,7 @@
+path: D:/JustStupid/edgeintelligence边缘智能_2611220841/data/exports/冒烟测试数据集_yolo_20261207_084551
+train: images/train
+val: images/val
+test: images/test
+nc: 0
+names:
+  0: object

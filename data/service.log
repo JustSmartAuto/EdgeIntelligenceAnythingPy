@@ -1,0 +1,8 @@
+2026-12-07 08:45:15,569 INFO 数据集服务已启动：http://127.0.0.1:18191
+2026-12-07 08:45:41,864 INFO PyTorch: {'available': True, 'version': '2.15.0+cpu', 'cudaAvailable': False, 'cudaVersion': None}
+2026-12-07 08:45:49,545 INFO 扫描导入完成 dataset=1 added=3 duplicate=0 failed=0
+2026-12-07 08:47:31,528 INFO 数据集服务已启动：http://127.0.0.1:18192
+2026-12-07 08:47:36,646 INFO PyTorch: {'available': True, 'version': '2.15.0+cpu', 'cudaAvailable': False, 'cudaVersion': None}
+2026-12-07 08:47:43,197 INFO 扫描导入完成 dataset=2 added=2 duplicate=1 failed=0
+2026-12-07 09:11:21,856 INFO MQTT 推理服务启动：127.0.0.1:18830 topics=['/justsmart/edgeintelligence/segment/raw', '/justsmart/edgeintelligence/classify/raw', '/justsmart/edgeintelligence/locate/raw']
+2026-12-07 09:11:32,840 INFO MQTT 已连接并订阅推理主题：/justsmart/edgeintelligence/segment/raw, /justsmart/edgeintelligence/classify/raw, /justsmart/edgeintelligence/locate/raw
