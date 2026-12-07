@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据集详情 · 数据集工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d97757'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='white' font-family='Segoe UI'%3ED%3C/text%3E%3C/svg%3E">
+<style>
+/* ===== claude-style.css（内联，离线可用） ===== */
+/* ============================================================
+   Claude 风格设计规范 — Warm Minimalist（温暖极简）
+   提取自 RemoteRipplePy 落地页，可独立引入使用：
+     <link rel="stylesheet" href="assets/claude-style.css" />
+   ============================================================ */
+
+/* ---------- 设计令牌 ---------- */
+:root {
+  /* 背景与表面：柔和米白 / 暖白 */
+  --cream: #faf9f5;          /* 页面主背景 */
+  --cream-deep: #f0eee6;     /* 次级背景（代码块、内联代码） */
+  --card: #ffffff;           /* 卡片表面 */
+  --line: #e8e5dc;           /* 细分隔线 */
+
+  /* 文本 */
+  --ink: #29261b;            /* 主文本：暖墨色 */
+  --ink-soft: #6b6455;       /* 次文本 / 辅助说明 */
+
+  /* 品牌高亮：日出橙红 / 暖橘 */
+  --coral: #d97757;
+  --coral-deep: #c15f3c;     /* 悬停 / 强调加深 */
+
+  /* 形状与字距 */
+  --radius: 16px;            /* 卡片圆角 */
+  --radius-pill: 999px;      /* 胶囊按钮 */
+  --tracking-wide: 0.18em;   /* kicker 字距 */
+  --tracking-head: 0.1em;    /* 小标题字距 */
+}
+
+/* ---------- 基础排版：优良留白、宽松行距、适合长文阅读 ---------- */
+body {
+  font-family: "Georgia", "Songti SC", "SimSun", "Microsoft YaHei", serif;
+  background: var(--cream);
+  color: var(--ink);
+  line-height: 1.9;
+  letter-spacing: 0.01em;
+}
+
+/* 版心：窄栏、两侧留白充足 */
+.wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---------- 组件 ---------- */
+
+/* 品牌小标（全大写、宽字距、橙红点缀） */
+.kicker {
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--coral);
+  margin-bottom: 20px;
+}
+
+/* 大标题：衬线、克制、不抢眼 */
+h1 {
+  font-size: clamp(34px, 6vw, 52px);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  margin-bottom: 24px;
+}
+h1 em {
+  font-style: normal;
+  color: var(--coral);
+}
+
+/* 导语 / 长文正文 */
+.lede {
+  font-size: 19px;
+  color: var(--ink-soft);
+  max-width: 560px;
+}
+
+/* 分节：细分隔线 + 宽松间距 */
+section {
+  padding: 48px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* 小节标题：无衬线小字、字距拉开 */
+h2 {
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-head);
+  color: var(--ink-soft);
+  margin-bottom: 28px;
+}
+
+/* 卡片网格 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+/* 卡片：白底、细边框、圆角 */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px 26px;
+}
+.card h3 {
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.card p {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+.card .dot {
+  color: var(--coral);
+  margin-right: 6px;
+}
+
+/* 步骤列表：数字编号点缀橙红 */
+ol {
+  list-style: none;
+  counter-reset: step;
+  max-width: 560px;
+}
+ol li {
+  counter-increment: step;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+}
+ol li::before {
+  content: counter(step, decimal-leading-zero);
+  font-family: "Segoe UI", monospace;
+  font-size: 13px;
+  color: var(--coral);
+  flex: 0 0 auto;
+}
+
+/* 代码 */
+code {
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 14px;
+  background: var(--cream-deep);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+pre {
+  background: var(--cream-deep);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  overflow-x: auto;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  font-size: 14px;
+  line-height: 1.8;
+}
+pre .c {
+  color: var(--ink-soft);
+}
+pre .p {
+  color: var(--coral-deep);
+}
+
+/* 按钮：胶囊形，主按钮橙红填充，次按钮描边 */
+.cta {
+  display: inline-block;
+  background: var(--coral);
+  color: #fff;
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 13px 32px;
+  border-radius: var(--radius-pill);
+  transition: background 0.2s;
+}
+.cta:hover {
+  background: var(--coral-deep);
+}
+.cta.ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  margin-left: 12px;
+}
+.cta.ghost:hover {
+  border-color: var(--coral);
+  color: var(--coral);
+}
+.actions {
+  margin-top: 36px;
+}
+
+/* 页脚 */
+footer {
+  padding: 40px 0 72px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+footer a {
+  color: var(--coral-deep);
+  text-decoration: none;
+}
+footer a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 560px) {
+  section {
+    padding: 36px 0;
+  }
+  .cta.ghost {
+    margin-left: 0;
+    margin-top: 12px;
+  }
+}
+
+</style>
+<style>
+  body{margin:0;font-family:"Segoe UI","Microsoft YaHei",sans-serif;background:var(--cream);color:var(--ink);height:100vh;overflow:hidden}
+  .top{height:62px;display:flex;align-items:center;gap:14px;padding:0 22px;border-bottom:1px solid var(--line);background:#fff}
+  .top .back{text-decoration:none;color:var(--coral);font-size:13px}
+  .top h1{font-size:18px;margin:0;font-weight:600}
+  .top .meta{margin-left:auto;font-size:12px;color:var(--ink-soft);display:flex;gap:16px}
+  .main{display:grid;grid-template-columns:268px minmax(0,1fr) 372px;height:calc(100vh - 62px)}
+  .col{padding:16px;overflow:auto;box-sizing:border-box}
+  .col.left{border-right:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+  .col.right{border-left:1px solid var(--line)}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 15px}
+  .panel h2{font-size:12px;letter-spacing:.08em;color:var(--ink-soft);margin:0 0 12px;font-weight:600}
+  label.f{display:block;margin-bottom:10px;font-size:12px;color:var(--ink-soft)}
+  label.f span{display:block;margin-bottom:5px}
+  input,select,textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;font-size:12.5px;background:var(--cream);color:var(--ink)}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 15px;font-size:12.5px;cursor:pointer}
+  .btn:hover{border-color:var(--coral);color:var(--coral)}
+  .btn.primary{background:var(--coral);border-color:var(--coral);color:#fff}
+  .btn.small{padding:5px 10px;font-size:12px}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1}
+  .cls-row{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+  .cls-row .dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+  .cls-row input.name{flex:1}
+  .cls-row select{width:84px;flex:0 0 auto}
+  .cls-row button{border:0;background:transparent;color:#c0504d;cursor:pointer;font-size:14px;flex:0 0 auto}
+  .legend{display:flex;gap:12px;font-size:12px;color:var(--ink-soft);margin-bottom:10px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+  .progress{height:6px;background:var(--cream-deep);border-radius:4px;overflow:hidden;margin:8px 0}
+  .progress i{display:block;height:100%;width:0;background:var(--coral);transition:width .3s}
+  .hint{font-size:12px;color:var(--ink-soft);line-height:1.7}
+  .center{padding:18px 20px;overflow:auto}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .stat span{font-size:11px;color:var(--ink-soft)}
+  .stat b{display:block;font-size:22px;margin-top:6px;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+  .thumb{position:relative;background:#1a2530;border-radius:10px;overflow:hidden;border:1px solid var(--line);cursor:pointer;aspect-ratio:4/3}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb .badge{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+  .thumb .cls{position:absolute;left:5px;bottom:5px;right:5px;font-size:10px;color:#fff;background:rgba(0,0,0,.45);border-radius:5px;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:bottom .15s}
+  .thumb .fname{position:absolute;left:0;right:0;bottom:0;font-size:10px;color:#fff;background:rgba(0,0,0,.62);padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .15s;pointer-events:none}
+  .thumb:hover .fname{opacity:1}
+  .thumb:hover .cls{bottom:22px}
+  .thumb .num{position:absolute;left:6px;top:6px;font:10px Consolas,monospace;color:#fff;background:rgba(0,0,0,.4);padding:1px 4px;border-radius:4px}
+  .thumb:hover{border-color:var(--coral)}
+  .pager{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12px;color:var(--ink-soft)}
+  .pager .btn{padding:5px 12px}
+  .filters{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+  .filters select{width:auto;flex:0 0 auto}
+  .toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%) translateY(10px);background:rgba(41,38,27,.92);color:#fff;padding:9px 18px;border-radius:10px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:40}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  .empty{font-size:13px;color:var(--ink-soft);border:1px dashed var(--line);border-radius:12px;padding:30px;text-align:center;grid-column:1/-1}
+</style>
+</head>
+<body data-page="dataset">
+<div class="top">
+  <a class="back" href="index.html">← 全部数据集</a>
+  <h1 id="dsName">数据集</h1>
+  <div class="meta">
+    <span id="dsMeta"></span>
+  </div>
+</div>
+<div class="main">
+  <div class="col left">
+    <div class="panel">
+      <h2>类别清单</h2>
+      <div class="legend">
+        <span><i style="background:#1ba27a"></i>分类</span>
+        <span><i style="background:#2c78ed"></i>定位</span>
+        <span><i style="background:#ed6262"></i>分割</span>
+      </div>
+      <div id="classList"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="newClassName" placeholder="新类别名">
+        <select id="newClassTool" style="width:88px;flex:0 0 auto">
+          <option value="locate">定位</option>
+          <option value="segment">分割</option>
+          <option value="classify">分类</option>
+        </select>
+        <button class="btn small" id="btnAddClass" style="flex:0 0 auto">添加</button>
+      </div>
+      <button class="btn primary small" id="btnSaveClasses" style="width:100%;margin-top:10px">保存类别</button>
+    </div>
+
+    <div class="panel">
+      <h2>扫描存图目录</h2>
+      <label class="f"><span>根目录（留空用默认存图目录）</span><input id="scanRoot" placeholder="D:\WorkLog\ImageSaved"></label>
+      <div class="row">
+        <label class="f"><span>起始日期</span><input id="scanFrom" type="date"></label>
+        <label class="f"><span>结束日期</span><input id="scanTo" type="date"></label>
+      </div>
+      <button class="btn primary small" id="btnScan" style="width:100%">开始扫描导入</button>
+    </div>
+
+    <div class="panel">
+      <h2>从检测记录导入</h2>
+      <div class="row">
+        <label class="f"><span>起始日期</span><input id="reportFrom" type="date"></label>
+        <label class="f"><span>结束日期</span><input id="reportTo" type="date"></label>
+      </div>
+      <label class="f" style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="reportOnlyNg" checked style="width:auto"> <span style="margin:0">仅导入 NG 图像</span>
+      </label>
+      <button class="btn small" id="btnImportReport" style="width:100%">导入检测库图像</button>
+    </div>
+  </div>
+
+  <div class="center">
+    <div class="stat-grid">
+      <div class="stat"><span>图片总数</span><b id="statImages">0</b></div>
+      <div class="stat"><span>已标注</span><b id="statAnnotated">0</b></div>
+      <div class="stat"><span>类别数</span><b id="statClasses">0</b></div>
+      <div class="stat"><span>默认工具</span><b id="statTool" style="font-size:16px;padding-top:6px">定位</b></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:16px">
+      <h2>导出训练数据集</h2>
+      <div class="row" style="align-items:flex-end">
+        <label class="f" style="margin:0"><span>导出格式</span>
+          <select id="exportFormat">
+            <option value="xanylabeling">X-AnyLabeling（内嵌 imageData）</option>
+            <option value="yolo">YOLO（images + labels + data.yaml）</option>
+            <option value="coco">COCO（annotations.json）</option>
+          </select>
+        </label>
+        <button class="btn primary" id="btnExport" style="flex:0 0 auto">开始导出</button>
+      </div>
+      <div class="progress"><i id="taskBar"></i></div>
+      <div class="hint" id="taskText">尚未开始任务。</div>
+    </div>
+
+    <div class="panel">
+      <h2>标注说明</h2>
+      <div class="hint">
+        点击右侧图片进入标注页：定位=旋转矩形、分割=多边形、分类=整图标签。保存后角标颜色对应工具类型（蓝 / 红 / 绿）。导出默认根目录 <code>D:\JustSmart\AppTrainingDataset\</code>。
+      </div>
+    </div>
+  </div>
+
+  <div class="col right">
+    <div class="filters">
+      <select id="filterCamera">
+        <option value="">全部相机</option>
+      </select>
+      <select id="filterAnnotated">
+        <option value="-1">全部图片</option>
+        <option value="0">仅未标注</option>
+        <option value="1">仅已标注</option>
+      </select>
+      <button class="btn small" id="btnReloadImages">刷新</button>
+    </div>
+    <div class="grid" id="imgGrid"></div>
+    <div class="pager">
+      <button class="btn small" id="btnPrev">上一页</button>
+      <span id="pageInfo">1 / 1</span>
+      <button class="btn small" id="btnNext">下一页</button>
+      <span id="imgTotal" style="margin-left:auto"></span>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* ===== app.js（内联，离线可用） ===== */
+/* 数据集工作台前端（原生 JS，无外部依赖） */
+(function () {
+  "use strict";
+
+  var TOKEN = new URLSearchParams(location.search).get("token") || "";
+
+  function withToken(path) {
+    if (!TOKEN) return path;
+    return path + (path.indexOf("?") >= 0 ? "&" : "?") + "token=" + encodeURIComponent(TOKEN);
+  }
+
+  function api(path, options) {
+    options = options || {};
+    var headers = options.headers || {};
+    if (TOKEN) headers["X-Token"] = TOKEN;
+    if (options.body) headers["Content-Type"] = "application/json";
+    return fetch(withToken(path), {
+      method: options.method || "GET",
+      headers: headers,
+      body: options.body ? JSON.stringify(options.body) : undefined
+    }).then(function (resp) {
+      return resp.text().then(function (text) {
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        if (!resp.ok) {
+          var msg = (data && (data.error || data.message)) || ("HTTP " + resp.status);
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+
+  var toastEl = document.getElementById("toast");
+  var toastTimer = 0;
+  function toast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+  }
+
+  function fmtTime(ms) {
+    if (!ms) return "-";
+    var d = new Date(ms);
+    function p(n) { return n < 10 ? "0" + n : "" + n; }
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  var TOOL_COLOR = { classify: "#1ba27a", locate: "#2c78ed", segment: "#ed6262" };
+  var TOOL_NAME = { classify: "分类", locate: "定位", segment: "分割" };
+
+  // ================= 列表页 =================
+  function initIndex() {
+    var cards = document.getElementById("cards");
+    var empty = document.getElementById("empty");
+    var modal = document.getElementById("modal");
+    var editingId = 0;
+
+    function openModal(ds) {
+      editingId = ds ? ds.id : 0;
+      document.getElementById("modalTitle").textContent = ds ? "编辑数据集" : "新建数据集";
+      document.getElementById("fName").value = ds ? ds.name : "";
+      document.getElementById("fDesc").value = ds ? (ds.description || "") : "";
+      document.getElementById("fTool").value = ds ? (ds.defaultTool || "locate") : "locate";
+      modal.classList.add("open");
+      document.getElementById("fName").focus();
+    }
+
+    function closeModal() { modal.classList.remove("open"); }
+
+    function load() {
+      api("/api/datasets").then(function (data) {
+        var list = (data && data.datasets) || [];
+        cards.innerHTML = "";
+        empty.style.display = list.length ? "none" : "block";
+        document.getElementById("summary").textContent = "共 " + list.length + " 个数据集";
+        list.forEach(function (ds) {
+          var card = document.createElement("div");
+          card.className = "card";
+          var desc = ds.description || "（无描述）";
+          card.innerHTML =
+            '<h3></h3>' +
+            '<div class="desc"></div>' +
+            '<div class="meta"><span>图片 <b>' + ds.imageCount + '</b></span>' +
+            '<span>已标注 <b>' + ds.annotatedCount + '</b></span>' +
+            '<span>类别 <b>' + ds.classCount + '</b></span></div>' +
+            '<div class="meta"><span>更新 <b>' + fmtTime(ds.updatedAt) + '</b></span></div>' +
+            '<div class="ops"><button class="open">打开</button><button class="edit">编辑</button><button class="del">删除</button></div>';
+          card.querySelector("h3").textContent = ds.name;
+          card.querySelector(".desc").textContent = desc;
+          card.querySelector(".open").onclick = function () {
+            location.href = withToken("/dataset/" + ds.id);
+          };
+          card.querySelector(".edit").onclick = function () { openModal(ds); };
+          card.querySelector(".del").onclick = function () {
+            if (!confirm("确定删除数据集「" + ds.name + "」？图片与标注将一并隐藏。")) return;
+            api("/api/datasets/" + ds.id, { method: "DELETE" }).then(function () {
+              toast("已删除");
+              load();
+            }).catch(function (e) { toast(e.message); });
+          };
+          cards.appendChild(card);
+        });
+      }).catch(function (e) { toast(e.message); });
+    }
+
+    document.getElementById("btnCreate").onclick = function () { openModal(null); };
+    document.getElementById("btnRefresh").onclick = load;
+    document.getElementById("btnCancel").onclick = closeModal;
+    document.getElementById("btnSave").onclick = function () {
+      var body = {
+        name: document.getElementById("fName").value.trim(),
+        description: document.getElementById("fDesc").value.trim(),
+        defaultTool: document.getElementById("fTool").value
+      };
+      if (!body.name) { toast("请填写数据集名称"); return; }
+      var p = editingId
+        ? api("/api/datasets/" + editingId, { method: "PUT", body: body })
+        : api("/api/datasets", { method: "POST", body: body });
+      p.then(function () { closeModal(); toast("已保存"); load(); })
+        .catch(function (e) { toast(e.message); });
+    };
+    modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+
+    load();
+  }
+
+  // ================= 详情页 =================
+  function initDataset() {
+    var m = /\/dataset\/(\d+)/.exec(location.pathname);
+    var datasetId = m ? parseInt(m[1], 10) : 0;
+    if (!datasetId) { location.href = withToken("/index.html"); return; }
+
+    var query = new URLSearchParams(location.search);
+    var initialAnnotated = parseInt(query.get("annotated"), 10);
+    if (initialAnnotated !== 0 && initialAnnotated !== 1) initialAnnotated = -1;
+    var initialPage = parseInt(query.get("page"), 10);
+    var state = { page: isFinite(initialPage) && initialPage > 0 ? initialPage : 1, size: 60, total: 0, annotated: initialAnnotated, camera: query.get("camera") || "", classes: [], dataset: null, polling: 0 };
+    document.getElementById("filterAnnotated").value = String(state.annotated);
+
+    function datasetUrl() {
+      return withToken("/dataset/" + datasetId + "?annotated=" + state.annotated +
+        (state.camera ? ("&camera=" + encodeURIComponent(state.camera)) : "") +
+        (state.page > 1 ? ("&page=" + state.page) : ""));
+    }
+
+    function syncDatasetUrl() {
+      if (window.history && window.history.replaceState) window.history.replaceState(null, "", datasetUrl());
+    }
+
+    function loadDataset() {
+      return api("/api/datasets/" + datasetId).then(function (ds) {
+        state.dataset = ds;
+        state.classes = ds.classes || [];
+        document.getElementById("dsName").textContent = ds.name;
+        document.getElementById("dsMeta").textContent =
+          "图片 " + ds.imageCount + " · 已标注 " + ds.annotatedCount + " · 更新 " + fmtTime(ds.updatedAt);
+        document.getElementById("statImages").textContent = ds.imageCount;
+        document.getElementById("statAnnotated").textContent = ds.annotatedCount;
+        document.getElementById("statClasses").textContent = ds.classCount;
+        document.getElementById("statTool").textContent = TOOL_NAME[ds.defaultTool] || "定位";
+        renderClasses();
+      });
+    }
+
+    function renderClasses() {
+      var box = document.getElementById("classList");
+      box.innerHTML = "";
+      if (!state.classes.length) {
+        box.innerHTML = '<div class="hint">暂无类别，请在下方添加。</div>';
+        return;
+      }
+      state.classes.forEach(function (c, idx) {
+        var row = document.createElement("div");
+        row.className = "cls-row";
+        row.innerHTML =
+          '<span class="dot" style="background:' + (c.color || TOOL_COLOR[c.tool] || "#2c78ed") + '"></span>' +
+          '<input class="name" value="">' +
+          '<select><option value="locate">定位</option><option value="segment">分割</option><option value="classify">分类</option></select>' +
+          '<button title="删除">✕</button>';
+        row.querySelector("input").value = c.name;
+        row.querySelector("select").value = c.tool || "locate";
+        row.querySelector("input").oninput = function () { c.name = this.value; };
+        row.querySelector("select").onchange = function () { c.tool = this.value; };
+        row.querySelector("button").onclick = function () {
+          state.classes.splice(idx, 1);
+          renderClasses();
+        };
+        box.appendChild(row);
+      });
+    }
+
+    document.getElementById("btnAddClass").onclick = function () {
+      var name = document.getElementById("newClassName").value.trim();
+      var tool = document.getElementById("newClassTool").value;
+      if (!name) { toast("请输入类别名"); return; }
+      state.classes.push({ name: name, tool: tool, color: TOOL_COLOR[tool] });
+      document.getElementById("newClassName").value = "";
+      renderClasses();
+    };
+
+    document.getElementById("btnSaveClasses").onclick = function () {
+      var body = { classes: state.classes.map(function (c) {
+        return { name: (c.name || "").trim(), tool: c.tool || "locate", color: c.color || TOOL_COLOR[c.tool] || "" };
+      }).filter(function (c) { return c.name; }) };
+      api("/api/datasets/" + datasetId + "/classes", { method: "POST", body: body })
+        .then(function () { toast("类别已保存"); return loadDataset(); })
+        .catch(function (e) { toast(e.message); });
+    };
+
+    var thumbCachePromise = null;
+    var thumbObjectUrls = [];
+    var thumbObserver = "IntersectionObserver" in window ? new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        thumbObserver.unobserve(entry.target);
+        loadThumb(entry.target);
+      });
+    }, { rootMargin: "240px" }) : null;
+
+    function getThumbCache() {
+      if (!("caches" in window)) return Promise.resolve(null);
+      if (!thumbCachePromise) {
+        thumbCachePromise = caches.open("SeatBeltDatasetThumbsV1").catch(function () { return null; });
+      }
+      return thumbCachePromise;
+    }
+
+    function loadThumb(image) {
+      var url = image.getAttribute("data-thumb-url");
+      if (!url) return;
+      getThumbCache().then(function (cache) {
+        if (!cache) {
+          if (image.isConnected && image.getAttribute("data-thumb-url") === url) image.src = url;
+          return;
+        }
+        cache.match(url).then(function (cached) {
+          if (cached) return cached;
+          return fetch(url, { credentials: "same-origin" }).then(function (response) {
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            return cache.put(url, response.clone()).catch(function () {}).then(function () { return response; });
+          });
+        }).then(function (response) {
+          return response.blob();
+        }).then(function (blob) {
+          if (!image.isConnected || image.getAttribute("data-thumb-url") !== url) return;
+          var objectUrl = URL.createObjectURL(blob);
+          thumbObjectUrls.push(objectUrl);
+          image.src = objectUrl;
+        }).catch(function () {
+          if (image.isConnected && image.getAttribute("data-thumb-url") === url) image.src = url;
+        });
+      });
+    }
+
+    function queueThumb(image, url) {
+      image.setAttribute("data-thumb-url", url);
+      if (thumbObserver) thumbObserver.observe(image);
+      else loadThumb(image);
+    }
+
+    function clearThumbViews() {
+      if (thumbObserver) thumbObserver.disconnect();
+      thumbObjectUrls.forEach(function (url) { URL.revokeObjectURL(url); });
+      thumbObjectUrls = [];
+    }
+
+    function loadImages() {
+      syncDatasetUrl();
+      api("/api/datasets/" + datasetId + "/images?page=" + state.page + "&size=" + state.size + "&annotated=" + state.annotated +
+          "&camera=" + encodeURIComponent(state.camera || ""))
+        .then(function (data) {
+          state.total = data.total;
+          var grid = document.getElementById("imgGrid");
+          clearThumbViews();
+          grid.innerHTML = "";
+          if (!data.items || !data.items.length) {
+            grid.innerHTML = '<div class="empty">该数据集还没有图片，请先扫描导入。</div>';
+          } else {
+            data.items.forEach(function (img) {
+              var div = document.createElement("div");
+              div.className = "thumb";
+              var cls = img.classifyLabel || "";
+              var fname = "";
+              if (img.sourcePath) {
+                var parts = String(img.sourcePath).split(/[\\\/]/);
+                fname = parts[parts.length - 1] || "";
+              }
+              var color = "#2c78ed";
+              state.classes.forEach(function (c) {
+                if (c.name === cls) color = c.color || TOOL_COLOR[c.tool] || color;
+              });
+              div.innerHTML =
+                '<img loading="lazy" alt="">' +
+                '<span class="num">#' + img.id + '</span>' +
+                (img.annotated ? '<span class="badge" style="background:' + color + '"></span>' : '') +
+                (cls ? '<span class="cls"></span>' : '') +
+                '<span class="fname"></span>';
+              queueThumb(div.querySelector("img"), img.thumbUrl || ("/api/images/" + img.id + "/thumb"));
+              div.querySelector(".fname").textContent = fname;
+              if (cls) div.querySelector(".cls").textContent = cls;
+              div.title = (fname ? (fname + " · ") : "") + (img.width || 0) + "×" + (img.height || 0) +
+                (img.camera ? (" · " + img.camera) : "") +
+                (img.annotated ? " · 已标注" : " · 未标注");
+              div.onclick = function () {
+                location.href = withToken("/annotator?dataset=" + datasetId + "&image=" + img.id +
+                  "&annotated=" + state.annotated + "&page=" + state.page +
+                  (state.camera ? ("&camera=" + encodeURIComponent(state.camera)) : ""));
+              };
+              grid.appendChild(div);
+            });
+          }
+          var pages = Math.max(1, Math.ceil(state.total / state.size));
+          document.getElementById("pageInfo").textContent = state.page + " / " + pages;
+          document.getElementById("imgTotal").textContent = "共 " + state.total + " 张";
+        }).catch(function (e) { toast(e.message); });
+    }
+
+    document.getElementById("btnPrev").onclick = function () {
+      if (state.page > 1) { state.page--; loadImages(); }
+    };
+    document.getElementById("btnNext").onclick = function () {
+      var pages = Math.max(1, Math.ceil(state.total / state.size));
+      if (state.page < pages) { state.page++; loadImages(); }
+    };
+    document.getElementById("btnReloadImages").onclick = loadImages;
+    document.getElementById("filterAnnotated").onchange = function () {
+      state.annotated = parseInt(this.value, 10);
+      state.page = 1;
+      loadImages();
+    };
+
+    function loadCameras() {
+      return api("/api/cameras?dataset=" + datasetId).then(function (data) {
+        var sel = document.getElementById("filterCamera");
+        var list = (data && data.cameras) || [];
+        list.forEach(function (name) {
+          var opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          sel.appendChild(opt);
+        });
+        if (state.camera && !Array.prototype.some.call(sel.options, function (opt) { return opt.value === state.camera; })) {
+          var current = document.createElement("option");
+          current.value = state.camera;
+          current.textContent = state.camera;
+          sel.appendChild(current);
+        }
+        sel.value = state.camera || "";
+      }).catch(function () { /* 相机清单读取失败不阻断页面 */ });
+    }
+
+    document.getElementById("filterCamera").onchange = function () {
+      state.camera = this.value;
+      state.page = 1;
+      loadImages();
+    };
+
+    // ---- 后台任务 ----
+    function pollTask(taskId, label) {
+      clearInterval(state.polling);
+      state.polling = setInterval(function () {
+        api("/api/tasks/" + taskId).then(function (t) {
+          var pct = t.total > 0 ? Math.min(100, Math.round(t.done * 100 / t.total)) : 0;
+          document.getElementById("taskBar").style.width = pct + "%";
+          document.getElementById("taskText").textContent =
+            label + "：" + t.status + " · " + t.done + (t.total > 0 ? ("/" + t.total) : "") + (t.error ? (" · " + t.error) : "");
+          if (t.status === "done" || t.status === "failed") {
+            clearInterval(state.polling);
+            document.getElementById("taskBar").style.width = (t.status === "done" ? "100%" : "0") + "%";
+            if (t.status === "done") {
+              if (t.targetDir) document.getElementById("taskText").textContent =
+                label + "完成，输出目录：" + t.targetDir;
+              toast(label + "完成");
+            } else {
+              toast(label + "失败：" + (t.error || ""));
+            }
+            loadDataset();
+            loadImages();
+          }
+        }).catch(function (e) { clearInterval(state.polling); toast(e.message); });
+      }, 1200);
+    }
+
+    document.getElementById("btnScan").onclick = function () {
+      var body = {
+        rootFolder: document.getElementById("scanRoot").value.trim(),
+        dateFrom: document.getElementById("scanFrom").value,
+        dateTo: document.getElementById("scanTo").value
+      };
+      api("/api/datasets/" + datasetId + "/images/scan", { method: "POST", body: body })
+        .then(function (r) { toast("扫描任务已开始"); pollTask(r.id, "扫描导入"); })
+        .catch(function (e) { toast(e.message); });
+    };
+
+    document.getElementById("btnImportReport").onclick = function () {
+      var body = {
+        dateFrom: document.getElementById("reportFrom").value,
+        dateTo: document.getElementById("reportTo").value,
+        onlyNg: document.getElementById("reportOnlyNg").checked
+      };
+      api("/api/datasets/" + datasetId + "/images/import-report", { method: "POST", body: body })
+        .then(function (r) { toast("导入任务已开始"); pollTask(r.id, "导入检测图"); })
+        .catch(function (e) { toast(e.message); });
+    };
+
+    document.getElementById("btnExport").onclick = function () {
+      var body = { format: document.getElementById("exportFormat").value };
+      document.getElementById("taskBar").style.width = "0";
+      document.getElementById("taskText").textContent = "导出任务已提交…";
+      api("/api/datasets/" + datasetId + "/export", { method: "POST", body: body })
+        .then(function (r) { pollTask(r.id, "导出"); })
+        .catch(function (e) { toast(e.message); });
+    };
+
+    loadDataset().then(loadCameras).then(loadImages).catch(function (e) { toast(e.message); });
+  }
+
+  var page = document.body.getAttribute("data-page");
+  if (page === "index") initIndex();
+  else if (page === "dataset") initDataset();
+})();
+
+</script>
+</body>
+</html>

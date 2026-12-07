@@ -1,0 +1,2 @@
+[console_scripts]
+edgeintel-dataset-service = edgeintel_dataset_service.main:main

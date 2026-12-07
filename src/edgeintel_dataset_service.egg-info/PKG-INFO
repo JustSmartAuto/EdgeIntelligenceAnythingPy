@@ -1,0 +1,13 @@
+Metadata-Version: 2.4
+Name: edgeintel-dataset-service
+Version: 1.0.0
+Summary: EdgeIntelligence 训练数据集服务：数据集数据库、图片入库、标注编辑与导出
+Requires-Python: >=3.13
+License-File: LICENSE
+Requires-Dist: torch>=2.6
+Requires-Dist: numpy>=2
+Requires-Dist: pillow>=10
+Requires-Dist: pywebview>=5.4
+Requires-Dist: mysql-connector-python>=9
+Requires-Dist: paho-mqtt>=2
+Dynamic: license-file
