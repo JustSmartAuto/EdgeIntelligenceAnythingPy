@@ -36,7 +36,7 @@ uv run edgeintel-dataset-service          # 桌面窗口模式
 uv run edgeintel-dataset-service --serve  # 仅启动 HTTP 服务
 ```
 
-默认 Web 地址为 `http://127.0.0.1:18090`，MQTT 默认连接 `127.0.0.1:1883`。
+默认 Web 地址为 `http://127.0.0.1:19090`，MQTT 默认连接 `127.0.0.1:8907`。
 
 ## 数据交换格式
 

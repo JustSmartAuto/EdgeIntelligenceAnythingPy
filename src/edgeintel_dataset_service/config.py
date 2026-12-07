@@ -10,19 +10,19 @@ from .paths import default_config_path, default_db_path, default_export_root
 
 @dataclass
 class MariaDBConfig:
-    enabled: bool = False
+    enabled: bool = True
     host: str = "127.0.0.1"
-    port: int = 3306
-    user: str = "root"
-    password: str = ""
-    database: str = ""
+    port: int = 8306
+    user: str = "justsmart"
+    password: str = "justsmart"
+    database: str = "edgeintelligence"
 
 
 @dataclass
 class MqttConfig:
     enabled: bool = True
     host: str = "127.0.0.1"
-    port: int = 1883
+    port: int = 8907
     username: str = ""
     password: str = ""
     client_id_prefix: str = "edgeintelligence"
@@ -39,7 +39,7 @@ class MqttConfig:
 @dataclass
 class ServiceConfig:
     host: str = "127.0.0.1"
-    port: int = 18090
+    port: int = 19090
     allow_lan: bool = False
     token: str = ""
     database_name_prefix: str = "EdgeIntelligence"
