@@ -17,7 +17,7 @@ from .config import ServiceConfig
 from .database import DatasetStore, gzip_text, parse_json_body
 from .image_utils import make_display_image, make_thumb
 from .log_stream import get_hub
-from .paths import static_dir
+from .paths import bundle_dir, executable_dir, static_dir
 from .runtime import environment_info
 from . import tasks
 
@@ -166,7 +166,7 @@ def _make_handler(server: DatasetServer):
                     return self.route_api_get(parts[1:], query)
                 if Path(path).name in {
                     "index.html", "dataset.html", "annotator.html", "app.js", "claude-style.css",
-                    "xterm.js", "xterm.css", "xterm-addon-fit.js",
+                    "xterm.js", "xterm.css", "xterm-addon-fit.js", "solid-glass.css",
                 }:
                     return self.serve_static(Path(path).name)
                 self.bad("页面不存在", 404)
@@ -193,6 +193,12 @@ def _make_handler(server: DatasetServer):
         # ---- 静态 ----
         def serve_static(self, name: str):
             file_path = static_dir() / name
+            if not file_path.is_file() and name == "solid-glass.css":
+                for base in (executable_dir(), bundle_dir()):
+                    candidate = base / "assets" / name
+                    if candidate.is_file():
+                        file_path = candidate
+                        break
             if not file_path.exists() or not file_path.is_file():
                 return self.bad("静态文件不存在", 404)
             data = file_path.read_bytes()
