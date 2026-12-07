@@ -185,6 +185,13 @@ def main(argv: list[str] | None = None) -> int:
     if banner is not None:
         banner.report("正在加载配置…")
 
+    ipc = None
+    if not args.serve:
+        from .startup_ipc import start as start_banner_ipc
+
+        ipc = start_banner_ipc()
+        ipc.status("正在加载配置…")
+
     config = load_config(args.config or None)
     if args.port:
         config.port = args.port
@@ -198,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if banner is not None:
         banner.report("正在启动数据标注与推理服务…")
+    if ipc is not None:
+        ipc.status("正在启动数据标注与推理服务…")
     server = DatasetServer(config)
     try:
         server.start(block=False)
@@ -205,10 +214,14 @@ def main(argv: list[str] | None = None) -> int:
         log_error("服务启动失败", exc)
         if banner is not None:
             banner.close()
+        if ipc is not None:
+            ipc.close()
         return 1
 
     if banner is not None:
         banner.report("正在连接 MQTT 推理服务…")
+    if ipc is not None:
+        ipc.status("正在连接 MQTT 推理服务…")
     mqtt_service = MqttInferenceService(config, server.store)
     server.mqtt = mqtt_service
     try:
@@ -218,6 +231,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if banner is not None:
         banner.report("正在加载运行时环境…")
+    if ipc is not None:
+        ipc.status("正在加载运行时环境…")
     log_info(f"PyTorch: {torch_info()}")
     print(f"数据集服务已启动：{server.base_url}", flush=True)
     print(f"MQTT 推理主题：{', '.join(config.mqtt.topics.values())}", flush=True)
@@ -235,6 +250,8 @@ def main(argv: list[str] | None = None) -> int:
 
         if banner is not None:
             banner.report("正在打开主窗口…")
+        if ipc is not None:
+            ipc.status("正在打开主窗口…")
         window = webview.create_window(
             WINDOW_TITLE,
             server.base_url,
@@ -247,6 +264,8 @@ def main(argv: list[str] | None = None) -> int:
             threading.Thread(target=_set_window_icon, args=(WINDOW_TITLE,), daemon=True).start()
             if banner is not None:
                 banner.close()
+            if ipc is not None:
+                ipc.close()
 
         window.events.shown += on_shown
         webview.start()
@@ -265,6 +284,8 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if banner is not None:
             banner.close()
+        if ipc is not None:
+            ipc.close()
         mqtt_service.stop()
         server.stop()
 

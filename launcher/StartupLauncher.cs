@@ -82,6 +82,8 @@ namespace JustSmart.EdgeIntelLauncher
         private Process _child;
         private float _phase;
         private bool _started;
+        private volatile bool _shuttingDown;
+        private string _detail = DetailText;
 
         [DllImport("user32.dll")]
         private static extern bool IsWindowVisible(IntPtr hWnd);
@@ -167,6 +169,29 @@ namespace JustSmart.EdgeIntelLauncher
             _clock.Start();
             _timer.Start();
 
+            StartupBannerIpc.Start(
+                delegate(string text)
+                {
+                    if (string.IsNullOrWhiteSpace(text))
+                    {
+                        return;
+                    }
+                    try
+                    {
+                        BeginInvoke(new Action(delegate()
+                        {
+                            _detail = text;
+                            Invalidate();
+                        }));
+                    }
+                    catch
+                    {
+                        // 窗口已释放时忽略
+                    }
+                },
+                CloseFromWatcher,
+                delegate() { return _shuttingDown; });
+
             if (!_started)
             {
                 _started = true;
@@ -179,6 +204,7 @@ namespace JustSmart.EdgeIntelLauncher
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
+            _shuttingDown = true;
             _timer.Stop();
             _timer.Dispose();
             _titleFont.Dispose();
@@ -232,7 +258,7 @@ namespace JustSmart.EdgeIntelLauncher
                 format.LineAlignment = StringAlignment.Center;
                 g.DrawString(TitleText, _titleFont, ink, new RectangleF(16, 170, 372, 26), format);
                 g.DrawString(
-                    CopyrightText + "\n" + LicenseText + "\n" + DetailText,
+                    CopyrightText + "\n" + LicenseText + "\n" + _detail,
                     _bodyFont,
                     muted,
                     new RectangleF(30, 202, 344, 62),

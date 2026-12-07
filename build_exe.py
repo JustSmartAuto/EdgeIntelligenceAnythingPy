@@ -27,6 +27,7 @@ SRC = ROOT / "src"
 ENTRY = SRC / "edgeintel_dataset_service" / "app.py"
 STATIC = SRC / "edgeintel_dataset_service" / "static"
 LAUNCHER = ROOT / "launcher" / "StartupLauncher.cs"
+LAUNCHER_IPC = ROOT / "launcher" / "StartupBannerIpc.cs"
 ICON = ASSETS / "pytorch.ico"
 SPLASH_LOGO = ASSETS / "pytorch.jpg"
 PUBLISH = ROOT / "build" / "publish"
@@ -59,6 +60,8 @@ def build_launcher(name: str, app_exe: Path) -> Path:
     """把主程序内嵌进 .NET 4.8 启动横幅，生成自解压单文件 exe。"""
     if not LAUNCHER.exists():
         sys.exit(f"未找到启动横幅源码：{LAUNCHER}")
+    if not LAUNCHER_IPC.exists():
+        sys.exit(f"未找到横幅 IPC 源码：{LAUNCHER_IPC}")
     if not CSC.exists():
         sys.exit(f"未找到 .NET Framework 编译器：{CSC}")
     if not SPLASH_LOGO.exists():
@@ -75,8 +78,9 @@ def build_launcher(name: str, app_exe: Path) -> Path:
         f"/win32icon:{ICON}",
         f"/resource:{SPLASH_LOGO},pytorch.jpg",
         f"/resource:{app_exe},EdgeIntelligenceStudio.App.exe",
-        "/r:System.dll", "/r:System.Drawing.dll", "/r:System.Windows.Forms.dll",
+        "/r:System.dll", "/r:System.Core.dll", "/r:System.Drawing.dll", "/r:System.Windows.Forms.dll",
         str(LAUNCHER),
+        str(LAUNCHER_IPC),
     ]
     print(" ".join(cmd))
     subprocess.run(cmd, cwd=ROOT, check=True)
@@ -115,6 +119,7 @@ def main() -> None:
         "--hidden-import", "edgeintel_dataset_service",
         "--hidden-import", "edgeintel_dataset_service.main",
         "--hidden-import", "edgeintel_dataset_service.banner",
+        "--hidden-import", "edgeintel_dataset_service.startup_ipc",
         "--hidden-import", "edgeintel_dataset_service.server",
         "--hidden-import", "edgeintel_dataset_service.database",
         "--hidden-import", "edgeintel_dataset_service.tasks",
