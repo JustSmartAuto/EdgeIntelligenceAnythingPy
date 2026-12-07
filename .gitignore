@@ -24,10 +24,10 @@ assets/app_icon.ico
 .trae-html-share-packages/
 
 # 超过 10MB 的大文件（已由 .venv/ 和 build/ 忽略的除外）
-LocateAnythingPy/LocateAnything： Fast and High-Quality Vision-Language Grounding with Parallel Box Decoding (2026_11_21 15：41：35).html
-LocateAnythingPy/2605.27365v2.pdf
-LocateAnythingPy/arXiv-2605.27365v2.tar.gz
-SegmentAnythingPy/sam3-main.zip
-SegmentAnythingPy/arXiv-2511.16719v2.tar.gz
-SegmentAnythingPy/2511.16719v2.pdf
+application/LocateAnything/LocateAnything： Fast and High-Quality Vision-Language Grounding with Parallel Box Decoding (2026_11_21 15：41：35).html
+application/LocateAnything/2605.27365v2.pdf
+application/LocateAnything/arXiv-2605.27365v2.tar.gz
+application/SegmentAnything/sam3-main.zip
+application/SegmentAnything/arXiv-2511.16719v2.tar.gz
+application/SegmentAnything/2511.16719v2.pdf
 reference/craft-anything-main.zip
