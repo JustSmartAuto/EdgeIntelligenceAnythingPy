@@ -67,8 +67,8 @@ namespace JustSmart.EdgeIntelLauncher
 
         private const int CardWidth = 380;
         private const int CardHeight = 340;
-        private const int BrandSize = 256;
-        private const int BrandMargin = 16;
+        private const int BrandSize = 64;
+        private const int BrandMargin = 12;
         private const int ProgressLeft = 50;
         private const int ProgressRight = 330;
         private const int ProgressY = 284;
@@ -139,7 +139,7 @@ namespace JustSmart.EdgeIntelLauncher
             TopMost = true;
             BackColor = Color.White;
             DoubleBuffered = true;
-            ClientSize = new Size(12 + CardWidth + BrandMargin + BrandSize + BrandMargin, 12 + CardHeight + 12);
+            ClientSize = new Size(12 + CardWidth + 12, 12 + CardHeight + 12);
 
             _titleFont = new Font("Microsoft YaHei UI", 15f, FontStyle.Bold, GraphicsUnit.Point);
             _bodyFont = new Font("Microsoft YaHei UI", 11f, FontStyle.Regular, GraphicsUnit.Point);
@@ -257,7 +257,6 @@ namespace JustSmart.EdgeIntelLauncher
             }
 
             DrawLogo(g);
-            DrawBrand(g);
 
             using (StringFormat format = new StringFormat())
             using (SolidBrush ink = new SolidBrush(Ink))
@@ -295,6 +294,9 @@ namespace JustSmart.EdgeIntelLauncher
                 bar.EndCap = LineCap.Round;
                 g.DrawLine(bar, x, ProgressY, x + ProgressLength, ProgressY);
             }
+
+            // 公司 Logo 浮在右下角，最后绘制避免被进度条遮挡
+            DrawBrand(g);
         }
 
         private void DrawLogo(Graphics g)
