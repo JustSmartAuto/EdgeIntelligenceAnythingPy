@@ -54,7 +54,7 @@ namespace JustSmart.EdgeIntelLauncher
         private const string TitleText = "EdgeIntelligence边缘深度学习框架";
         private const string CopyrightText = "©2026 JustSmartAuto Guangzhou Inc.";
         private const string LicenseText = "MIT LICENSE";
-        private const string DetailText = "正在初始化，请稍候…";
+        private const string DetailText = "工作台正在初始化，请稍候…";
         private const string AppResource = "EdgeIntelligenceStudio.App.exe";
         private const string AppExeName = "EdgeIntelligenceStudio.exe";
         private const string AppProcessName = "EdgeIntelligenceStudio";
