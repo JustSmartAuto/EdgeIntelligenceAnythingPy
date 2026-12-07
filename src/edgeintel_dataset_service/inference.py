@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import base64
 import io
+import math
+import random
 import time
 from typing import Any, Optional
 
@@ -203,6 +205,92 @@ def run_classify(img: Image.Image, request: dict[str, Any]) -> tuple[list[dict[s
     return [shape], {"label": best_label, "score": score}
 
 
+BUILTIN_TEST_MARKER = "_test"
+
+
+def is_builtin_test_request(request: dict[str, Any]) -> bool:
+    """请求 description 中含 _test 时走内建测试用例，不依赖真实图像内容与模型。"""
+    description = request.get("description")
+    return isinstance(description, str) and BUILTIN_TEST_MARKER in description.lower()
+
+
+def _rotate_point(x: float, y: float, angle: float) -> tuple[float, float]:
+    cos_value = math.cos(angle)
+    sin_value = math.sin(angle)
+    return x * cos_value - y * sin_value, x * sin_value + y * cos_value
+
+
+def _random_rotated_box(width: int, height: int, rng: random.Random) -> list[list[float]]:
+    box_width = rng.uniform(0.12, 0.35) * width
+    box_height = rng.uniform(0.12, 0.35) * height
+    center_x = rng.uniform(box_width / 2.0, max(box_width / 2.0, width - box_width / 2.0))
+    center_y = rng.uniform(box_height / 2.0, max(box_height / 2.0, height - box_height / 2.0))
+    angle = rng.uniform(-math.pi / 6.0, math.pi / 6.0)
+    locals_ = [
+        (-box_width / 2.0, -box_height / 2.0),
+        (box_width / 2.0, -box_height / 2.0),
+        (box_width / 2.0, box_height / 2.0),
+        (-box_width / 2.0, box_height / 2.0),
+    ]
+    points: list[list[float]] = []
+    for lx, ly in locals_:
+        rx, ry = _rotate_point(lx, ly, angle)
+        px = min(max(center_x + rx, 0.0), float(width - 1))
+        py = min(max(center_y + ry, 0.0), float(height - 1))
+        points.append([round(px, 2), round(py, 2)])
+    return points
+
+
+def _random_polygon(width: int, height: int, rng: random.Random) -> list[list[float]]:
+    center_x = rng.uniform(0.25, 0.75) * width
+    center_y = rng.uniform(0.25, 0.75) * height
+    base_radius = rng.uniform(0.10, 0.22) * min(width, height)
+    count = rng.randint(5, 8)
+    start_angle = rng.uniform(0.0, math.pi * 2.0)
+    points: list[list[float]] = []
+    for index in range(count):
+        angle = start_angle + math.pi * 2.0 * index / float(count)
+        radius = base_radius * rng.uniform(0.6, 1.4)
+        px = min(max(center_x + radius * math.cos(angle), 0.0), float(width - 1))
+        py = min(max(center_y + radius * math.sin(angle), 0.0), float(height - 1))
+        points.append([round(px, 2), round(py, 2)])
+    return points
+
+
+def _builtin_test_shapes(task: str, request: dict[str, Any], width: int, height: int) -> list[dict[str, Any]]:
+    """内建测试用例：classify/locate 返回随机旋转矩形，segment 返回随机多边形。"""
+    rng = random.Random()
+    label = str(request.get("label") or request.get("prompt") or task + "_test")
+    shapes: list[dict[str, Any]] = []
+
+    if task == "segment":
+        count = rng.randint(1, 2)
+        for index in range(count):
+            shapes.append({
+                "label": label if count == 1 else f"{label}_{index + 1}",
+                "shapeType": "polygon",
+                "shape_type": "polygon",
+                "points": _random_polygon(width, height, rng),
+                "score": round(rng.uniform(0.80, 0.99), 4),
+                "groupId": None,
+                "description": "",
+            })
+        return shapes
+
+    count = 1 if task == "classify" else rng.randint(1, 4)
+    for index in range(count):
+        shapes.append({
+            "label": label if count == 1 else f"{label}_{index + 1}",
+            "shapeType": "rotation",
+            "shape_type": "rotation",
+            "points": _random_rotated_box(width, height, rng),
+            "score": round(rng.uniform(0.75, 0.99), 4),
+            "groupId": None,
+            "description": "",
+        })
+    return shapes
+
+
 def _annotate(img: Image.Image, shapes: list[dict[str, Any]]) -> bytes:
     canvas = img.copy()
     draw = ImageDraw.Draw(canvas)
@@ -239,7 +327,16 @@ def run_inference(task: str, request: dict[str, Any], default_return_image: bool
     error = ""
 
     img = decode_request_image(request)
-    if img is None:
+    if is_builtin_test_request(request) and task in {"segment", "classify", "locate"}:
+        # 内建测试用例：description 含 _test，直接返回随机标注，不要求可解码图像。
+        width = img.width if img is not None else max(1, int(request.get("imageWidth") or 640))
+        height = img.height if img is not None else max(1, int(request.get("imageHeight") or 480))
+        shapes = _builtin_test_shapes(task, request, width, height)
+        flags["engine"] = "builtin-test"
+        flags["isTest"] = True
+        flags["imageWidth"] = width
+        flags["imageHeight"] = height
+    elif img is None:
         status = "failed"
         error = "缺少可解码的 imageData（Base64）"
         flags["error"] = error
