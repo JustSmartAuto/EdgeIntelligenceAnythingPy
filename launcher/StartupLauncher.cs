@@ -89,6 +89,41 @@ namespace JustSmart.EdgeIntelLauncher
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
 
+        /// <summary>
+        /// 单文件 PyInstaller 会再派生一个子进程承载窗口，父进程的 MainWindowHandle 永远为 0，
+        /// 所以遍历进程，找到标题匹配的主窗口。
+        /// </summary>
+        private static IntPtr FindAppWindow()
+        {
+            foreach (Process process in Process.GetProcesses())
+            {
+                try
+                {
+                    IntPtr handle = process.MainWindowHandle;
+                    if (handle == IntPtr.Zero || !IsWindowVisible(handle))
+                    {
+                        continue;
+                    }
+                    string title = process.MainWindowTitle;
+                    if (!string.IsNullOrEmpty(title)
+                        && (title.StartsWith("JustSmart EdgeIntelligence", StringComparison.Ordinal)
+                            || title.IndexOf("边缘深度学习工作台", StringComparison.Ordinal) >= 0))
+                    {
+                        return handle;
+                    }
+                }
+                catch
+                {
+                    // 进程可能已退出或无权限读取
+                }
+                finally
+                {
+                    process.Dispose();
+                }
+            }
+            return IntPtr.Zero;
+        }
+
         public BannerForm(string[] args)
         {
             _args = args ?? new string[0];
@@ -283,11 +318,11 @@ namespace JustSmart.EdgeIntelLauncher
                     return;
                 }
 
+                DateTime started = DateTime.UtcNow;
                 while (!_child.HasExited)
                 {
-                    _child.Refresh();
-                    IntPtr handle = _child.MainWindowHandle;
-                    if (handle != IntPtr.Zero && IsWindowVisible(handle))
+                    IntPtr handle = FindAppWindow();
+                    if (handle != IntPtr.Zero)
                     {
                         try
                         {
@@ -300,7 +335,13 @@ namespace JustSmart.EdgeIntelLauncher
                         CloseFromWatcher();
                         return;
                     }
-                    Thread.Sleep(150);
+                    // 兜底：即使窗口检测失败，也不让横幅一直停留。
+                    if ((DateTime.UtcNow - started).TotalSeconds > 60)
+                    {
+                        CloseFromWatcher();
+                        return;
+                    }
+                    Thread.Sleep(300);
                 }
                 CloseFromWatcher();
             }
