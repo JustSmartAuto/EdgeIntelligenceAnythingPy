@@ -7,6 +7,11 @@ from typing import Any
 
 from .paths import default_config_path, default_db_path, default_export_root
 
+# 配置版本：每次默认值发生会影响行为的变更时递增。未版本化或低于此值的旧配置
+# 会在 load_config 时执行迁移，避免历史默认值被深度合并永久保留、导致新默认
+# （监听 0.0.0.0、默认启用 MariaDB 等）无法生效。
+CURRENT_CONFIG_VERSION = 2
+
 
 @dataclass
 class MariaDBConfig:
@@ -38,6 +43,7 @@ class MqttConfig:
 
 @dataclass
 class ServiceConfig:
+    config_version: int = CURRENT_CONFIG_VERSION
     host: str = "0.0.0.0"
     port: int = 19090
     allow_lan: bool = True
@@ -72,17 +78,40 @@ def _deep_update(base: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
     return base
 
 
+def _migrate(data: dict[str, Any], loaded_version: int | None) -> None:
+    """将旧版本/未版本化的配置迁移到当前默认值。
+
+    load_config 会把已存在的 config.json 深度合并到默认值之上，历史默认值会因此
+    被永久保留，导致新版本默认值无法生效（例如 host 停在 127.0.0.1、allow_lan
+    停在 False、mariadb.enabled 停在 False）。
+
+    这里仅重置那些默认值发生过行为变更、且旧配置一定是自动生成而非用户手改的字段
+    （host / allow_lan / mariadb 整块）；token、mqtt、camera_names、db_path 等
+    用户可能自定义的字段保持不动。已是当前版本的配置不做任何改动。
+    """
+    if loaded_version is not None and loaded_version >= CURRENT_CONFIG_VERSION:
+        return
+    fresh = asdict(ServiceConfig())
+    data["host"] = fresh["host"]
+    data["allow_lan"] = fresh["allow_lan"]
+    data["mariadb"] = fresh["mariadb"]
+    data["config_version"] = CURRENT_CONFIG_VERSION
+
+
 def load_config(path: str | Path | None = None) -> ServiceConfig:
     config_path = Path(path) if path else default_config_path()
     data = asdict(ServiceConfig())
+    loaded_version: int | None = None
     if config_path.exists():
         try:
             loaded = json.loads(config_path.read_text(encoding="utf-8-sig"))
             if isinstance(loaded, dict):
+                loaded_version = loaded.get("config_version")
                 _deep_update(data, loaded)
         except Exception:
             # 配置损坏不阻塞服务，使用默认值并由调用方记录日志
             pass
+    _migrate(data, loaded_version)
     mariadb = MariaDBConfig(**data.pop("mariadb", {}))
     mqtt = MqttConfig(**data.pop("mqtt", {}))
     config = ServiceConfig(**data, mariadb=mariadb, mqtt=mqtt)

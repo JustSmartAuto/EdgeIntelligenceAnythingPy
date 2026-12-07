@@ -69,8 +69,8 @@ wheels = [
 ]
 
 [[package]]
-name = "edgeintel-dataset-service"
-version = "1.0.0"
+name = "edgeintelligence"
+version = "26.12.7"
 source = { editable = "." }
 dependencies = [
     { name = "mysql-connector-python" },
