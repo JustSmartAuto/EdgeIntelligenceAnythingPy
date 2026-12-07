@@ -15,7 +15,7 @@ class MariaDBConfig:
     port: int = 8306
     user: str = "justsmart"
     password: str = "justsmart"
-    database: str = "edgeintelligence"
+    database: str = "edge_intelligence"
 
 
 @dataclass
@@ -38,9 +38,9 @@ class MqttConfig:
 
 @dataclass
 class ServiceConfig:
-    host: str = "127.0.0.1"
+    host: str = "0.0.0.0"
     port: int = 19090
-    allow_lan: bool = False
+    allow_lan: bool = True
     token: str = ""
     database_name_prefix: str = "EdgeIntelligence"
     db_path: str = ""

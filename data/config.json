@@ -1,7 +1,7 @@
 {
-  "host": "127.0.0.1",
+  "host": "0.0.0.0",
   "port": 18090,
-  "allow_lan": false,
+  "allow_lan": true,
   "token": "",
   "database_name_prefix": "EdgeIntelligence",
   "db_path": "",
@@ -11,12 +11,12 @@
   "max_blob_bytes": 12582912,
   "camera_names": [],
   "mariadb": {
-    "enabled": false,
+    "enabled": true,
     "host": "127.0.0.1",
-    "port": 3306,
-    "user": "root",
-    "password": "",
-    "database": "seatbelt_inspection"
+    "port": 8306,
+    "user": "justsmart",
+    "password": "justsmart",
+    "database": "edge_intelligence"
   },
   "mqtt": {
     "enabled": true,
