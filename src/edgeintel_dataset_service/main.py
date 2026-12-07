@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import os
 import signal
+import subprocess
 import sys
 import threading
 import time
@@ -24,15 +25,52 @@ def _ensure_stdio() -> None:
 
 
 def _hide_console() -> None:
-    """脱离 Windows 控制台：专用控制台窗口会立即关闭，日志改为输出到界面。"""
+    """脱离并隐藏 Windows 控制台，避免启动时出现 python.exe 黑框。"""
     if sys.platform != "win32":
         return
     try:
         import ctypes
 
-        ctypes.windll.kernel32.FreeConsole()
+        kernel32 = ctypes.windll.kernel32
+        user32 = ctypes.windll.user32
+        hwnd = kernel32.GetConsoleWindow()
+        if not hwnd:
+            return
+        detached = bool(kernel32.FreeConsole())
+        user32.ShowWindow(hwnd, 0)
+        log_info(f"控制台已关闭（hwnd={hwnd}, detached={detached}）")
+    except Exception as exc:  # noqa: BLE001
+        log_warning(f"关闭控制台失败：{exc}")
+
+
+def _relaunch_without_console(args: argparse.Namespace) -> bool:
+    """源码运行时若带控制台，改用 pythonw 重启，彻底避免黑框闪现。"""
+    if sys.platform != "win32" or getattr(sys, "frozen", False):
+        return False
+    if args.serve or args.console or os.environ.get("EDGEINTEL_NO_RELAUNCH") == "1":
+        return False
+    try:
+        import ctypes
+
+        if not ctypes.windll.kernel32.GetConsoleWindow():
+            return False
     except Exception:
-        pass
+        return False
+    pythonw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+    if not os.path.exists(pythonw):
+        return False
+    try:
+        env = dict(os.environ)
+        env["EDGEINTEL_NO_RELAUNCH"] = "1"
+        subprocess.Popen(
+            [pythonw, "-m", "edgeintel_dataset_service", *sys.argv[1:]],
+            env=env,
+            close_fds=True,
+            creationflags=0x00000008,  # DETACHED_PROCESS
+        )
+        return True
+    except Exception:
+        return False
 
 
 def _set_app_user_model_id() -> None:
@@ -133,6 +171,8 @@ def _start_banner(args: argparse.Namespace):
 def main(argv: list[str] | None = None) -> int:
     _ensure_stdio()
     args = parse_args(argv)
+    if _relaunch_without_console(args):
+        return 0
 
     from .log_stream import install as install_log_capture
 
