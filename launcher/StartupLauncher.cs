@@ -67,6 +67,8 @@ namespace JustSmart.EdgeIntelLauncher
 
         private const int CardWidth = 380;
         private const int CardHeight = 340;
+        private const int BrandSize = 256;
+        private const int BrandMargin = 16;
         private const int ProgressLeft = 50;
         private const int ProgressRight = 330;
         private const int ProgressY = 284;
@@ -77,6 +79,7 @@ namespace JustSmart.EdgeIntelLauncher
         private readonly Font _bodyFont;
         private readonly Font _smallFont;
         private readonly Image _logo;
+        private readonly Image _brand;
         private readonly System.Windows.Forms.Timer _timer;
         private readonly Stopwatch _clock = new Stopwatch();
         private Process _child;
@@ -136,12 +139,13 @@ namespace JustSmart.EdgeIntelLauncher
             TopMost = true;
             BackColor = Color.White;
             DoubleBuffered = true;
-            ClientSize = new Size(404, 364);
+            ClientSize = new Size(12 + CardWidth + BrandMargin + BrandSize + BrandMargin, 12 + CardHeight + 12);
 
             _titleFont = new Font("Microsoft YaHei UI", 15f, FontStyle.Bold, GraphicsUnit.Point);
             _bodyFont = new Font("Microsoft YaHei UI", 11f, FontStyle.Regular, GraphicsUnit.Point);
             _smallFont = new Font("Microsoft YaHei UI", 9f, FontStyle.Regular, GraphicsUnit.Point);
-            _logo = LoadLogo();
+            _logo = LoadImage("pytorch.jpg");
+            _brand = LoadImage("JustSmart.png");
 
             using (GraphicsPath path = RoundedPath(new Rectangle(0, 0, ClientSize.Width, ClientSize.Height), 18))
             {
@@ -214,6 +218,10 @@ namespace JustSmart.EdgeIntelLauncher
             {
                 _logo.Dispose();
             }
+            if (_brand != null)
+            {
+                _brand.Dispose();
+            }
             base.OnFormClosed(e);
         }
 
@@ -249,6 +257,7 @@ namespace JustSmart.EdgeIntelLauncher
             }
 
             DrawLogo(g);
+            DrawBrand(g);
 
             using (StringFormat format = new StringFormat())
             using (SolidBrush ink = new SolidBrush(Ink))
@@ -267,7 +276,7 @@ namespace JustSmart.EdgeIntelLauncher
                     "已用 " + (int)_clock.Elapsed.TotalSeconds + " s",
                     _smallFont,
                     muted,
-                    new RectangleF(0, 306, ClientSize.Width, 20),
+                    new RectangleF(12, 306, CardWidth, 20),
                     format);
             }
 
@@ -295,7 +304,7 @@ namespace JustSmart.EdgeIntelLauncher
                 float scale = Math.Min(120f / _logo.Width, 120f / _logo.Height);
                 int width = (int)Math.Round(_logo.Width * scale);
                 int height = (int)Math.Round(_logo.Height * scale);
-                g.DrawImage(_logo, new Rectangle((ClientSize.Width - width) / 2, 100 - height / 2, width, height));
+                g.DrawImage(_logo, new Rectangle(12 + (CardWidth - width) / 2, 100 - height / 2, width, height));
                 return;
             }
 
@@ -468,12 +477,27 @@ namespace JustSmart.EdgeIntelLauncher
             return "\"" + value.Replace("\"", "\\\"") + "\"";
         }
 
-        private static Image LoadLogo()
+        private void DrawBrand(Graphics g)
+        {
+            if (_brand == null)
+            {
+                return;
+            }
+            Rectangle rect = new Rectangle(
+                ClientSize.Width - BrandMargin - BrandSize,
+                ClientSize.Height - BrandMargin - BrandSize,
+                BrandSize,
+                BrandSize);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.DrawImage(_brand, rect);
+        }
+
+        private static Image LoadImage(string resourceName)
         {
             try
             {
                 Assembly assembly = Assembly.GetExecutingAssembly();
-                using (Stream stream = assembly.GetManifestResourceStream("pytorch.jpg"))
+                using (Stream stream = assembly.GetManifestResourceStream(resourceName))
                 {
                     if (stream == null)
                     {

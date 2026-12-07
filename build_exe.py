@@ -77,6 +77,7 @@ def build_launcher(name: str, app_exe: Path) -> Path:
         f"/out:{output}",
         f"/win32icon:{ICON}",
         f"/resource:{SPLASH_LOGO},pytorch.jpg",
+        f"/resource:{ASSETS / 'JustSmart.png'},JustSmart.png",
         f"/resource:{app_exe},EdgeIntelligenceStudio.App.exe",
         "/r:System.dll", "/r:System.Core.dll", "/r:System.Drawing.dll", "/r:System.Windows.Forms.dll",
         str(LAUNCHER),
