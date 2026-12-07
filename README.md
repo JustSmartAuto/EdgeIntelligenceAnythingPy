@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | 数据标注 | `src/edgeintel_dataset_service` | 本地 HTTP / 桌面服务：扫描图片入库、分类/检测/分割标注、数据集管理与统计，导出 X-AnyLabeling、YOLO、COCO 格式 |
 | 模型训练 | `TrainingWeb/`、`ClassifyAnythingPy/` | 浏览器内使用 TensorFlow.js 训练分类、定位、分割模型并导出 `model.json`；PyTorch 微调 ViT 图像分类模型 |
-| 模型推理服务 | `src/edgeintel_dataset_service` | MQTT 订阅 `segment` / `classify` / `locate` 请求并同步返回结果，同时提供 HTTP 接口；定位与分割可分别接入 LocateAnything、SAM 3 |
+| 模型推理服务 | `src/edgeintel_dataset_service` | MQTT 订阅 `segment` / `classify` / `locate` 请求并同步返回结果，同时提供 HTTP 接口；定位与分割可分别接入 LocateAnything、SAM 3；未接入模型时由「人工处理」队列兜底 |
 
 ```text
 图片 / 相机
@@ -46,6 +46,32 @@ uv run edgeintel-dataset-service --serve  # 仅启动 HTTP 服务
 - `imageData` 支持 AVIF 格式图片，可在保证画质的同时显著减小体积。
 - 每次交换数据都必须携带 `imageData`，即使接收方只关心标注信息。
 - 为节省带宽，`imageData` 可以使用一张全白的 AVIF 图片作为占位图，此时只交换标注，不传输真实图像内容。
+
+## 人工处理（无模型时的推理兜底）
+
+模型尚未训练或接入时，推理服务可切换到人工处理模式：MQTT 请求不直接返回自动结果，而是进入工作台「推理管理器 → 人工处理」标签页的队列，由操作员在倒计时内完成标注并回执。
+
+```text
+VisionPro 工具块 / 产线设备
+   ↓ MQTT 请求（imageData + task + label + description）
+人工处理队列（默认 60s 倒计时，按 imageHash 匹配）
+   ↓ 操作员在右侧标注编辑器完成 edit-region 标注
+MQTT 回执（shapes: rotation / polygon / rectangle）
+   ↓
+VisionPro 翻译为 Record / PanDuan / BLXM
+```
+
+- 左侧队列展示 classify / locate / segment 请求、标签、描述、主题与实时剩余时间；超时自动回执 `flags.status=failed`，设备侧按 NG 处理。
+- 标注编辑器复用数据标注页面（X-AnyLabeling 格式），支持旋转矩形、多边形、分类标签；分类任务未画框时自动以整图矩形回执。
+- 提交后按请求的 `imageHash` 发布结果，同时把图片与人工标注归档到「人工处理标注」数据集，可直接用于后续训练和导出。
+- `description` 中包含 `_test` 的请求继续走内建自动测试，便于联调 MQTT 链路。
+- 配置项位于 `data/config.json`：
+
+  ```json
+  "human": { "enabled": true, "timeout_ms": 60000, "dataset_name": "人工处理标注" }
+  ```
+
+  接入模型后把 `human.enabled` 改为 `false`，请求即回到自动推理分支，无需修改上下游。
 
 ## TensorFlow.js 本地训练与推理
 
@@ -199,6 +225,7 @@ EdgeIntelligenceAnythingPy/
 │   └── edgeintel_dataset_service/   # 数据标注与模型推理服务
 │       ├── server.py                # HTTP 服务与 API
 │       ├── mqtt_service.py          # MQTT 推理服务
+│       ├── human_service.py         # 人工处理队列与标注回执
 │       ├── inference.py             # 分割 / 分类 / 定位推理
 │       ├── database.py              # 数据集与标注存储
 │       ├── tasks.py                 # 导出 X-AnyLabeling / YOLO / COCO

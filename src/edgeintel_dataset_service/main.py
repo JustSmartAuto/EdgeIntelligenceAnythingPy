@@ -224,6 +224,8 @@ def main(argv: list[str] | None = None) -> int:
         ipc.status("正在连接 MQTT 推理服务…")
     mqtt_service = MqttInferenceService(config, server.store)
     server.mqtt = mqtt_service
+    server.human.set_publisher(mqtt_service.publish_response)
+    mqtt_service.human = server.human
     try:
         mqtt_service.start()
     except Exception as exc:  # noqa: BLE001

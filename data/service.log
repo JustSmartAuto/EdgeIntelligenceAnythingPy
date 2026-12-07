@@ -30,3 +30,23 @@
 2026-12-07 11:51:14,273 INFO 数据集服务已启动：http://10.126.126.1:19095
 2026-12-07 11:51:17,704 WARNING MariaDB 连接失败，回退 SQLite：2003 (HY000): Can't connect to MySQL server on '127.0.0.1:8306' (10061)
 2026-12-07 11:51:29,798 INFO 数据集服务已启动：http://10.126.126.1:19095
+2026-12-07 14:41:20,942 INFO 数据集服务已启动：http://127.0.0.1:19191
+2026-12-07 14:41:20,984 INFO 人工处理任务 #1 入队：task=locate topic=/justsmart/edgeintelligence/locate/raw timeout=60000ms
+2026-12-07 14:41:21,261 INFO 人工处理任务 #1 已提交：shapes=1 label= elapsed=64ms
+2026-12-07 14:41:21,275 INFO 人工处理任务 #2 入队：task=classify topic=/justsmart/edgeintelligence/classify/raw timeout=60000ms
+2026-12-07 14:41:21,353 INFO 人工处理任务 #2 已提交：shapes=1 label=OK elapsed=3ms
+2026-12-07 14:41:21,354 INFO 人工处理任务 #3 入队：task=segment topic=/justsmart/edgeintelligence/segment/raw timeout=60000ms
+2026-12-07 14:41:21,369 WARNING 人工处理任务 #3 超时未处理，已回执失败
+2026-12-07 14:41:30,103 INFO 人工处理任务 #1 入队：task=locate topic=/justsmart/edgeintelligence/locate/raw timeout=60000ms
+2026-12-07 14:41:55,906 INFO 数据集服务已启动：http://127.0.0.1:19192
+2026-12-07 14:41:56,338 INFO 人工处理任务 #1 入队：task=locate topic=/justsmart/edgeintelligence/locate/raw timeout=60000ms
+2026-12-07 14:41:56,339 INFO 人工处理任务 #2 入队：task=segment topic=/justsmart/edgeintelligence/segment/raw timeout=60000ms
+2026-12-07 14:42:56,803 WARNING 人工处理任务 #1 超时未处理，已回执失败
+2026-12-07 14:42:56,821 WARNING 人工处理任务 #2 超时未处理，已回执失败
+2026-12-07 14:52:13,846 INFO 数据集服务已启动：http://127.0.0.1:19191
+2026-12-07 14:52:13,889 INFO 人工处理任务 #1 入队：task=locate topic=/justsmart/edgeintelligence/locate/raw timeout=60000ms
+2026-12-07 14:52:14,100 INFO 人工处理任务 #1 已提交：shapes=1 label= elapsed=65ms
+2026-12-07 14:52:14,116 INFO 人工处理任务 #2 入队：task=classify topic=/justsmart/edgeintelligence/classify/raw timeout=60000ms
+2026-12-07 14:52:14,238 INFO 人工处理任务 #2 已提交：shapes=1 label=OK elapsed=3ms
+2026-12-07 14:52:14,240 INFO 人工处理任务 #3 入队：task=segment topic=/justsmart/edgeintelligence/segment/raw timeout=60000ms
+2026-12-07 14:52:14,259 WARNING 人工处理任务 #3 超时未处理，已回执失败

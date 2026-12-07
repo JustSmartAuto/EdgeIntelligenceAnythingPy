@@ -114,6 +114,7 @@
           <a class="button secondary" href="#classify">图像分类</a>
           <a class="button secondary" href="#locate">目标定位</a>
           <a class="button secondary" href="#segment">图像与视频分割</a>
+          <a class="button secondary" href="#human">人工处理</a>
         </div>
       </section>
 
@@ -172,6 +173,26 @@
           <div class="step"><h3>多种提示方式</h3><p>使用文本、点、边界框、掩码或图像示例。</p></div>
           <div class="step"><h3>开放词汇分割</h3><p>分割短语所描述概念的全部目标实例。</p></div>
           <div class="step"><h3>图像与视频统一处理</h3><p>支持视频目标跟踪和交互式结果修正。</p></div>
+        </div>
+      </section>
+
+      <section class="project" id="human">
+        <div>
+          <div class="number">04 / HUMAN-IN-THE-LOOP</div>
+          <h2>人工处理 · 推理兜底</h2>
+          <p>模型尚未接入时，MQTT 请求进入工作台的「人工处理」队列：操作员在倒计时内完成标注，结果实时回执产线设备，同时沉淀为后续训练数据。接入模型后切回自动推理，上下游无需改动。</p>
+          <div class="tags">
+            <span class="tag">60s 倒计时</span>
+            <span class="tag">edit-region</span>
+            <span class="tag">MQTT 回执</span>
+            <span class="tag">训练数据归档</span>
+          </div>
+          <a class="project-link" href="README.md#人工处理无模型时的推理兜底">查看人工处理说明 →</a>
+        </div>
+        <div class="steps">
+          <div class="step"><h3>请求入队</h3><p>classify / locate / segment 请求按 imageHash 排队，左侧实时显示剩余时间。</p></div>
+          <div class="step"><h3>人工标注</h3><p>复用 X-AnyLabeling 编辑器完成旋转矩形、多边形或分类标注。</p></div>
+          <div class="step"><h3>回执与沉淀</h3><p>按原主题发布 shapes，VisionPro 翻译为 Record / PanDuan / BLXM；标注自动归档数据集。</p></div>
         </div>
       </section>
 

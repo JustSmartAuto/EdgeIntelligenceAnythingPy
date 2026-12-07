@@ -497,6 +497,16 @@ WHERE i.id=:id
                 inserted = bool(getattr(cur, "rowcount", 0))
             return int(cur.lastrowid or 0) if inserted else 0
 
+    def find_image_by_sha(self, dataset_id: int, sha: str) -> Optional[dict[str, Any]]:
+        with self.lock:
+            self._open_locked()
+            rows = self._execute(
+                "SELECT id,dataset_id,sha256 FROM training_image WHERE dataset_id=:d AND sha256=:h LIMIT 1",
+                {"d": dataset_id, "h": sha},
+                fetch=True,
+            )
+            return rows[0] if rows else None
+
     def delete_image(self, dataset_id: int, image_id: int) -> bool:
         with self.lock:
             self._open_locked()

@@ -44,6 +44,15 @@ class MqttConfig:
 
 
 @dataclass
+class HumanConfig:
+    """人工处理队列：未接入模型时由操作员在倒计时内完成标注并回执 MQTT。"""
+
+    enabled: bool = True
+    timeout_ms: int = 60000
+    dataset_name: str = "人工处理标注"
+
+
+@dataclass
 class ServiceConfig:
     config_version: int = CURRENT_CONFIG_VERSION
     host: str = "0.0.0.0"
@@ -59,6 +68,7 @@ class ServiceConfig:
     camera_names: list[str] = field(default_factory=list)
     mariadb: MariaDBConfig = field(default_factory=MariaDBConfig)
     mqtt: MqttConfig = field(default_factory=MqttConfig)
+    human: HumanConfig = field(default_factory=HumanConfig)
 
     def resolved_db_path(self) -> Path:
         if self.db_path:
@@ -124,7 +134,8 @@ def load_config(path: str | Path | None = None) -> ServiceConfig:
     _migrate(data, loaded_version)
     mariadb = MariaDBConfig(**data.pop("mariadb", {}))
     mqtt = MqttConfig(**data.pop("mqtt", {}))
-    config = ServiceConfig(**data, mariadb=mariadb, mqtt=mqtt)
+    human = HumanConfig(**data.pop("human", {}))
+    config = ServiceConfig(**data, mariadb=mariadb, mqtt=mqtt, human=human)
     if not config.mariadb.database:
         config.mariadb.database = config.database_name_prefix
     save_config(config, config_path)

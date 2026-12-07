@@ -2430,7 +2430,7 @@ function bootEditor(cvEl){
 
 
   // ================= 数据集标注宿主集成（追加） =================
-  const HOST = { datasetId: 0, imageId: 0, token: "", datasetName: "", ids: [], imageTotal: 0, reportSrc: "", error: "", camera: "", annotated: -1, page: 1 };
+  const HOST = { datasetId: 0, imageId: 0, token: "", datasetName: "", ids: [], imageTotal: 0, reportSrc: "", error: "", camera: "", annotated: -1, page: 1, humanId: 0, humanTask: null, humanDeadline: 0, humanTimer: 0 };
   state.currentTool = "locate";
   state.currentClass = "";
   state.classifyLabel = "";
@@ -2546,6 +2546,25 @@ function bootEditor(cvEl){
     if (!state.hostClasses.length){
       cls.innerHTML = '<span style="color:#a49a86">该数据集暂无类别</span>';
     }
+    if (HOST.humanId){
+      const task = HOST.humanTask || {};
+      const remain = Math.max(0, (HOST.humanDeadline || 0) - Date.now()) / 1000;
+      const infoHuman = document.getElementById("hostInfo");
+      infoHuman.innerHTML =
+        "<div>人工处理任务 #" + HOST.humanId + "</div>" +
+        "<div>" + toolLabel(state.currentTool) + " · " + escapeHtml(task.label || "无标签") + "</div>" +
+        "<div>" + (task.description ? escapeHtml(task.description) : "（无描述）") + "</div>" +
+        "<div style='font-weight:600;color:" + (remain <= 10 ? "#c0504d" : "#b46a12") + "'>剩余 " + remain.toFixed(1) + " 秒</div>" +
+        "<div>形状 " + state.regions.length + " · 分类 " + (state.classifyLabel ? escapeHtml(state.classifyLabel) : "—") + "</div>" +
+        (HOST.error ? ("<div style='color:#c0504d'>" + escapeHtml(HOST.error) + "</div>") : "");
+      const prevBtn = document.getElementById("hostPrev");
+      const nextBtn = document.getElementById("hostNext");
+      const backLink = document.getElementById("hostBack");
+      if (prevBtn) prevBtn.style.display = "none";
+      if (nextBtn) nextBtn.style.display = "none";
+      if (backLink) backLink.style.display = "none";
+      return;
+    }
     const idx = HOST.ids.indexOf(HOST.imageId);
     const pos = idx >= 0 ? (idx + 1) : "-";
     const info = document.getElementById("hostInfo");
@@ -2626,6 +2645,32 @@ function bootEditor(cvEl){
     }).catch(e => notify(e.message));
   }
 
+  function loadHumanTask(id){
+    HOST.humanId = id;
+    HOST.error = "";
+    return hostFetchJson("/api/human/tasks/" + id).then(t => {
+      HOST.humanTask = t;
+      HOST.humanDeadline = t.deadline || 0;
+      state.datasetName = "人工处理任务 #" + id;
+      state.currentTool = t.task || "locate";
+      state.currentClass = t.label || "";
+      state.classifyLabel = (t.task === "classify") ? (t.label || t.classifyLabel || "") : (t.classifyLabel || "");
+      state.hostClasses = t.label ? [{ name: t.label, tool: t.task, color: toolColor(t.task) }] : [];
+      renderHost();
+      let initial = null;
+      if (t.annotationJson){
+        try { initial = JSON.parse(t.annotationJson); } catch (e) { initial = null; }
+      }
+      return loadImageBytes("/api/human/tasks/" + id + "/image", "human_" + id, initial);
+    }).then(() => {
+      const saveBtn = document.getElementById("hostSave");
+      if (saveBtn) saveBtn.textContent = "提交 (S)";
+      renderHost();
+      notify("已载入人工处理任务 #" + id + "，请在倒计时结束前提交");
+      if (!HOST.humanTimer) HOST.humanTimer = setInterval(renderHost, 500);
+    }).catch(e => notify("人工任务加载失败：" + e.message));
+  }
+
   function navImage(delta){
     if (!HOST.ids.length) return;
     let idx = HOST.ids.indexOf(HOST.imageId);
@@ -2635,6 +2680,23 @@ function bootEditor(cvEl){
   }
 
   function saveHostAnnotation(){
+    if (HOST.humanId){
+      if (!state.imgLoaded){ notify("图片尚未加载完成"); return; }
+      imageBase64().then(b64 => {
+        if (!b64){ notify("无法获取图片数据"); return; }
+        const json = buildAnyLabelingJson(b64);
+        return hostFetchJson("/api/human/tasks/" + HOST.humanId + "/annotate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ xanyJson: json, classifyLabel: state.classifyLabel || "" })
+        }).then(r => {
+          notify("已提交：" + (r.shapeCount || 0) + " 个形状" + (state.classifyLabel ? (" · 分类 " + state.classifyLabel) : "") + "，MQTT 已回执");
+          if (HOST.humanTask) HOST.humanTask.status = "done";
+          renderHost();
+        });
+      }).catch(e => notify("提交失败：" + e.message));
+      return;
+    }
     if (!HOST.imageId){ notify("没有可保存的图片"); return; }
     if (!state.imgLoaded){ notify("图片尚未加载完成"); return; }
     imageBase64().then(b64 => {
@@ -2670,6 +2732,7 @@ function bootEditor(cvEl){
     HOST.datasetId = parseInt(qs.get("dataset") || "0", 10) || 0;
     HOST.imageId = parseInt(qs.get("image") || "0", 10) || 0;
     HOST.reportSrc = qs.get("src") || "";
+    HOST.humanId = parseInt(qs.get("human") || "0", 10) || 0;
     HOST.camera = qs.get("camera") || "";
     const annotated = parseInt(qs.get("annotated"), 10);
     HOST.annotated = annotated === 0 || annotated === 1 ? annotated : -1;
@@ -2689,6 +2752,9 @@ function bootEditor(cvEl){
 
     doneDs.then(() => {
       renderHost();
+      if (HOST.humanId){
+        return loadHumanTask(HOST.humanId);
+      }
       if (HOST.imageId){
         return loadImageById(HOST.imageId);
       }

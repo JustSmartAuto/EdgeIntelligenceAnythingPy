@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from .app_log import log_error, log_info
 from .config import ServiceConfig
 from .database import DatasetStore, gzip_text, parse_json_body
+from .human_service import HumanTaskQueue
 from .image_utils import make_display_image, make_thumb
 from .log_stream import get_hub
 from .paths import bundle_dir, executable_dir, static_dir
@@ -63,6 +64,7 @@ class DatasetServer:
         self._httpd: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
         self.mqtt: Any = None
+        self.human = HumanTaskQueue(config, self.store)
 
     def _build_base_url(self) -> str:
         host = "127.0.0.1"
@@ -74,6 +76,7 @@ class DatasetServer:
         return f"http://{host}:{self.config.port}"
 
     def start(self, block: bool = False) -> None:
+        self.human.start()
         handler = _make_handler(self)
         base_port = int(self.config.port)
         hosts = ["0.0.0.0", "127.0.0.1"] if self.config.allow_lan else ["127.0.0.1"]
@@ -111,6 +114,7 @@ class DatasetServer:
             self._thread.start()
 
     def stop(self) -> None:
+        self.human.stop()
         if self._httpd is not None:
             self._httpd.shutdown()
             self._httpd.server_close()
@@ -309,7 +313,24 @@ def _make_handler(server: DatasetServer):
                     status["recordCount"] = store.count_inference_records()
                 except Exception:
                     status["recordCount"] = 0
+                try:
+                    status["humanPending"] = server.human.pending_count()
+                    status["humanEnabled"] = bool(server.human.enabled)
+                except Exception:
+                    status["humanPending"] = 0
                 return self.send_json(200, status)
+            if seg == ["human", "tasks"]:
+                return self.send_json(200, server.human.list_tasks())
+            if len(seg) == 3 and seg[:2] == ["human", "tasks"]:
+                task = server.human.get_task(int(seg[2]))
+                if not task:
+                    return self.bad("人工处理任务不存在", 404)
+                return self.send_json(200, task)
+            if len(seg) == 4 and seg[:2] == ["human", "tasks"] and seg[3] == "image":
+                image = server.human.get_image(int(seg[2]))
+                if not image:
+                    return self.bad("人工处理任务不存在", 404)
+                return self.send_bytes(200, image[1], image[0])
             if seg == ["datasets"]:
                 return self.send_json(200, {"datasets": [dataset_dto(r) for r in store.list_datasets()]})
             if seg == ["cameras"]:
@@ -397,6 +418,8 @@ def _make_handler(server: DatasetServer):
                     return self.bad(f"创建失败：名称可能已存在（{exc}）")
             if seg == ["annotations"] and method == "POST":
                 return self.save_annotation()
+            if len(seg) == 4 and seg[:2] == ["human", "tasks"] and seg[3] == "annotate" and method == "POST":
+                return self.save_human_annotation(int(seg[2]))
             if len(seg) == 2 and seg[0] == "annotations" and method == "DELETE":
                 store.delete_annotation(int(seg[1]))
                 return self.send_json(200, {"ok": True, "id": int(seg[1]), "message": "标注已清空"})
@@ -464,6 +487,19 @@ def _make_handler(server: DatasetServer):
                 classify = xany["flags"].get("classify") or ""
             store.save_annotation(image_id, dataset_id, gzip_text(json.dumps(xany, ensure_ascii=False, separators=(",", ":"))), shape_count, classify, "web")
             self.send_json(200, {"ok": True, "imageId": image_id, "shapeCount": shape_count, "classifyLabel": classify})
+
+        def save_human_annotation(self, task_id: int):
+            body = self.body_json()
+            xany = body.get("xanyJson")
+            if isinstance(xany, str):
+                try:
+                    xany = json.loads(xany)
+                except Exception:
+                    return self.bad("标注 JSON 不是合法 JSON")
+            if not isinstance(xany, dict):
+                return self.bad("缺少标注 JSON")
+            result = server.human.annotate(task_id, xany, str(body.get("classifyLabel") or ""))
+            return self.send_json(200 if result.get("ok") else 409, result)
 
         def start_scan(self, dataset_id: int):
             store = server.store

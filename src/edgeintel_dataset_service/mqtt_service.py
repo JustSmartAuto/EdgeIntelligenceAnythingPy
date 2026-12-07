@@ -12,7 +12,7 @@ from . import __version__
 from .app_log import log_error, log_info, log_warning
 from .config import ServiceConfig
 from .database import DatasetStore
-from .inference import run_inference
+from .inference import is_builtin_test_request, run_inference
 
 WRAPPER_ID_KEY = "_mqtt_id"
 
@@ -33,6 +33,8 @@ class MqttInferenceService:
         self._connected = False
         self._last_error = ""
         self._client_id = f"{mqtt_config.client_id_prefix}-{uuid.uuid4().hex[:8]}"
+        # 人工处理队列由 main 注入；enabled 时除 _test 请求外都转人工标注。
+        self.human: Any = None
 
     # ------------- 生命周期 -------------
 
@@ -124,6 +126,10 @@ class MqttInferenceService:
 
     # ------------- 业务处理 -------------
 
+    def publish_response(self, topic: str, request_id: str, response: dict[str, Any]) -> dict[str, Any]:
+        """供人工处理队列在标注完成/超时后回执，复用统一的发布逻辑。"""
+        return self._respond(topic, request_id, response, None)
+
     def _handle_safely(self, topic: str, payload: bytes, publish: Optional[Callable[[str, str, int], Any]]) -> None:
         try:
             self.handle_message(topic, payload, publish)
@@ -169,6 +175,14 @@ class MqttInferenceService:
         if task not in {"segment", "classify", "locate"}:
             return self._respond(topic, request_id, self._error_response(
                 str(body.get("imageHash") or ""), f"无法识别任务，topic={topic}"), publish)
+
+        if self.human is not None and self.human.enabled and not is_builtin_test_request(body):
+            # 暂未接入模型：真实请求进入人工处理队列，由操作员在倒计时内标注后回执。
+            submitted = self.human.submit(task, topic, request_id, body)
+            if submitted is None:
+                return self._respond(topic, request_id, self._error_response(
+                    str(body.get("imageHash") or ""), "人工处理请求缺少可解码的 imageData"), publish)
+            return None
 
         response = run_inference(task, body, self.config.mqtt.return_image_data)
         response["flags"]["topic"] = topic
