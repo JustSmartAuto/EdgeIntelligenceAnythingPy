@@ -7,11 +7,8 @@ import sys
 import time
 import webbrowser
 
-from .app_log import log_error, log_info
+from .app_log import log_error, log_info, log_warning
 from .config import load_config
-from .mqtt_service import MqttInferenceService
-from .runtime import torch_info
-from .server import DatasetServer
 
 
 def _ensure_stdio() -> None:
@@ -37,9 +34,29 @@ def _wait_forever() -> None:
         time.sleep(0.5)
 
 
+def _start_banner(args: argparse.Namespace):
+    """主窗口显示前的启动横幅；--serve 模式或 Tk 不可用时跳过。"""
+    if args.serve:
+        return None
+    try:
+        from .banner import StartupBanner
+
+        banner = StartupBanner()
+        banner.start()
+        return banner
+    except Exception as exc:  # noqa: BLE001
+        log_warning(f"启动横幅不可用：{exc}")
+        return None
+
+
 def main(argv: list[str] | None = None) -> int:
     _ensure_stdio()
     args = parse_args(argv)
+
+    banner = _start_banner(args)
+    if banner is not None:
+        banner.report("正在加载配置…")
+
     config = load_config(args.config or None)
     if args.port:
         config.port = args.port
@@ -47,13 +64,23 @@ def main(argv: list[str] | None = None) -> int:
         config.host = args.host
         config.allow_lan = args.host == "0.0.0.0"
 
+    from .mqtt_service import MqttInferenceService
+    from .runtime import torch_info
+    from .server import DatasetServer
+
+    if banner is not None:
+        banner.report("正在启动数据标注与推理服务…")
     server = DatasetServer(config)
     try:
         server.start(block=False)
     except Exception as exc:  # noqa: BLE001
         log_error("服务启动失败", exc)
+        if banner is not None:
+            banner.close()
         return 1
 
+    if banner is not None:
+        banner.report("正在连接 MQTT 推理服务…")
     mqtt_service = MqttInferenceService(config, server.store)
     server.mqtt = mqtt_service
     try:
@@ -61,6 +88,8 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:  # noqa: BLE001
         log_error("MQTT 推理服务启动异常，HTTP 服务继续运行", exc)
 
+    if banner is not None:
+        banner.report("正在加载运行时环境…")
     log_info(f"PyTorch: {torch_info()}")
     print(f"数据集服务已启动：{server.base_url}", flush=True)
     print(f"MQTT 推理主题：{', '.join(config.mqtt.topics.values())}", flush=True)
@@ -76,6 +105,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         import webview  # type: ignore
 
+        if banner is not None:
+            banner.report("正在打开主窗口…")
         window = webview.create_window(
             "Edge Intelligence 数据集服务",
             server.base_url,
@@ -83,10 +114,13 @@ def main(argv: list[str] | None = None) -> int:
             height=900,
             min_size=(1024, 700),
         )
+        window.events.shown += lambda: banner.close() if banner is not None else None
         webview.start()
         return 0
     except Exception as exc:  # noqa: BLE001
         log_error("桌面窗口启动失败，回退纯服务模式", exc)
+        if banner is not None:
+            banner.close()
         print(f"桌面窗口不可用，已回退 HTTP 服务：{server.base_url}", flush=True)
         try:
             webbrowser.open(server.base_url)
@@ -95,6 +129,8 @@ def main(argv: list[str] | None = None) -> int:
         _wait_forever()
         return 0
     finally:
+        if banner is not None:
+            banner.close()
         mqtt_service.stop()
         server.stop()
 

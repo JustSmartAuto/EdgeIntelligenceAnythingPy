@@ -65,6 +65,7 @@ def main() -> None:
         "--collect-all", "paho",
         "--hidden-import", "edgeintel_dataset_service",
         "--hidden-import", "edgeintel_dataset_service.main",
+        "--hidden-import", "edgeintel_dataset_service.banner",
         "--hidden-import", "edgeintel_dataset_service.server",
         "--hidden-import", "edgeintel_dataset_service.database",
         "--hidden-import", "edgeintel_dataset_service.tasks",

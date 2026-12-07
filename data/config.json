@@ -3,6 +3,7 @@
   "port": 18090,
   "allow_lan": false,
   "token": "",
+  "database_name_prefix": "EdgeIntelligence",
   "db_path": "",
   "export_root": "",
   "image_scan_root": "",
@@ -16,5 +17,21 @@
     "user": "root",
     "password": "",
     "database": "seatbelt_inspection"
+  },
+  "mqtt": {
+    "enabled": true,
+    "host": "127.0.0.1",
+    "port": 1883,
+    "username": "",
+    "password": "",
+    "client_id_prefix": "edgeintelligence",
+    "qos": 1,
+    "keepalive": 30,
+    "return_image_data": false,
+    "topics": {
+      "segment": "/justsmart/edgeintelligence/segment/raw",
+      "classify": "/justsmart/edgeintelligence/classify/raw",
+      "locate": "/justsmart/edgeintelligence/locate/raw"
+    }
   }
 }

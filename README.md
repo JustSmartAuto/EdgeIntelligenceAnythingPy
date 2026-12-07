@@ -38,6 +38,15 @@ uv run edgeintel-dataset-service --serve  # 仅启动 HTTP 服务
 
 默认 Web 地址为 `http://127.0.0.1:18090`，MQTT 默认连接 `127.0.0.1:1883`。
 
+## 数据交换格式
+
+标注、训练与推理之间的数据交换统一采用 **X-AnyLabeling** JSON 格式：
+
+- 图片只通过 `imageData` 字段传递（Base64 编码），不使用 `imagePath`；导出时 `imagePath` 恒为空字符串。
+- `imageData` 支持 AVIF 格式图片，可在保证画质的同时显著减小体积。
+- 每次交换数据都必须携带 `imageData`，即使接收方只关心标注信息。
+- 为节省带宽，`imageData` 可以使用一张全白的 AVIF 图片作为占位图，此时只交换标注，不传输真实图像内容。
+
 ## TensorFlow.js 本地训练与推理
 
 `TrainingWeb/index.html` 提供离线浏览器训练与推理，支持图像分类、目标定位和前景分割。分类按子目录读取图片；定位和分割读取图片及 JSON 标注。训练后导出 `model.json`、`weights.bin` 和 `train_config.json`，再在推理页同时导入这三个文件。
