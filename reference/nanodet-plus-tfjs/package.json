@@ -1,0 +1,23 @@
+{
+  "name": "nanodet-plus-tfjs",
+  "version": "0.1.0",
+  "description": "NanoDet-Plus 织带缺陷 OK/NG 图像级分类 - TensorFlow.js 平台复刻",
+  "main": "predict.js",
+  "scripts": {
+    "train": "node train.js",
+    "train:webgpu": "node train-webgpu.js",
+    "predict": "node predict.js",
+    "signature": "node signature.js",
+    "lint": "node --check train.js && node --check train-webgpu.js && node --check predict.js && node --check signature.js && node --check src/dataset.js && node --check src/model.js && node --check src/io.js && node --check browser/train-browser.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-webgpu": "^4.22.0",
+    "jpeg-js": "^0.4.4",
+    "puppeteer-core": "^26.0.0"
+  }
+}
