@@ -1,0 +1,120 @@
+<!doctype html><html><head><meta charset="utf-8"><title>real</title></head><body>
+<script src="/tf.js"></script><script src="/tf-backend-webgpu.js"></script>
+<script src="/nanodet.js"></script>
+<script>
+// 复现真实训练：4 图 batch + 增强 + 完整损失 + sep 归一化
+window.runReal = async function (cfg, steps, useAug) {
+  await tf.setBackend('webgpu'); await tf.ready();
+  const size = cfg.inputSize, C = cfg.numClasses, regMax = cfg.head.regMax;
+  const N = 52*52+26*26+13*13+7*7, outCh = C + 4*(regMax+1), regCh = 4*(regMax+1);
+  const priors = [];
+  for (const stride of cfg.head.strides) { const n = Math.ceil(size/stride); for (let y=0;y<n;y++) for (let x=0;x<n;x++) priors.push([(x+0.5)*stride,(y+0.5)*stride,stride,stride]); }
+  const loadImg = async (idx) => {
+    const resp = await fetch('/img/'+idx); const blob = await resp.blob(); const bmp = await createImageBitmap(blob);
+    const canvas = document.createElement('canvas'); canvas.width=size; canvas.height=size;
+    const ctx = canvas.getContext('2d',{willReadFrequently:true}); ctx.drawImage(bmp,0,0,size,size);
+    const rgba = ctx.getImageData(0,0,size,size).data; const rgb = new Float32Array(size*size*3);
+    for (let i=0,j=0;i<rgba.length;i+=4,j+=3){ rgb[j]=(rgba[i]-128)/128; rgb[j+1]=(rgba[i+1]-128)/128; rgb[j+2]=(rgba[i+2]-128)/128; }
+    return rgb;
+  };
+  function mulberry32(seed){ let t=seed>>>0; return function(){ t+=0x6d2b79f5; let r=t; r=Math.imul(r^(r>>>15),r|1); r^=r+Math.imul(r^(r>>>7),r|61); return ((r^(r>>>14))>>>0)/4294967296; }; }
+  function augmentRaw(raw,size,augment,rng){
+    const out=new Float32Array(raw.length);
+    const flipH=!!(augment&&augment.horizontalFlip&&rng()<0.5), flipV=!!(augment&&augment.verticalFlip&&rng()<0.5);
+    let brightness=1,contrast=1;
+    if(augment){ if(augment.brightness>0)brightness=1+(rng()*2-1)*augment.brightness; if(augment.contrast&&augment.contrast[1]>augment.contrast[0])contrast=augment.contrast[0]+rng()*(augment.contrast[1]-augment.contrast[0]); }
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){ const tx=flipH?size-1-x:x,ty=flipV?size-1-y:y; const si=(y*size+x)*3,di=(ty*size+tx)*3;
+      for(let c=0;c<3;c++){ let v=raw[si+c]; v=(v-1.0)*contrast+1.0; v*=brightness; out[di+c]=Math.max(-1,Math.min(1,v)); } }
+    return {data:out,flipH,flipV};
+  }
+  const prep = (gts) => {
+    const labels=new Int32Array(N).fill(C), iouScores=new Float32Array(N), bboxTargets=new Float32Array(N*4);
+    for (const g of gts){ const gw=g.x2-g.x1,gh=g.y2-g.y1; const valid=[];
+      for(let i=0;i<N;i++){ const s=priors[i][2],cx=priors[i][0],cy=priors[i][1]; if(s>Math.max(gw,gh)*2.0)continue; if(cx<g.x1||cx>g.x2||cy<g.y1||cy>g.y2)continue; const dl=(cx-g.x1)/s,dt=(cy-g.y1)/s,dr=(g.x2-cx)/s,db=(g.y2-cy)/s; if(Math.max(dl,dt,dr,db)>regMax)continue; valid.push(i); }
+      // 完全复刻 train-browser 的 assignTargets（含 dynamicK）
+      const vBoxes=valid.map(i=>{const s=priors[i][2];return [priors[i][0]-s/2,priors[i][1]-s/2,priors[i][0]+s/2,priors[i][1]+s/2];});
+      const ious=vBoxes.map(vb=>{const A=vb,B=[g.x1,g.y1,g.x2,g.y2];const ix1=Math.max(A[0],B[0]),iy1=Math.max(A[1],B[1]),ix2=Math.min(A[2],B[2]),iy2=Math.min(A[3],B[3]);const iw=Math.max(0,ix2-ix1),ih=Math.max(0,iy2-iy1),inter=iw*ih;const aa=Math.max(0,A[2]-A[0])*Math.max(0,A[3]-A[1]),ab=Math.max(0,B[2]-B[0])*Math.max(0,B[3]-B[1]);const u=aa+ab-inter;return u>0?inter/u:0;});
+      const sorted=ious.slice().sort((a,b)=>b-a);const kk=Math.min(13,sorted.length);const sum=sorted.slice(0,kk).reduce((s,v)=>s+v,0);
+      const dk=Math.max(9,Math.floor(sum));
+      const order=valid.map((pi,a)=>({pi,cost:3.0*(-Math.log(ious[a]+1e-7))})).sort((x,y)=>x.cost-y.cost);
+      let asg=0;
+      for(let t=0;t<order.length&&asg<dk;t++){const pi=order[t].pi;const iv=ious[valid.indexOf(pi)];if(iv<0.02)continue;labels[pi]=g.label;iouScores[pi]=0.8;bboxTargets[pi*4]=g.x1;bboxTargets[pi*4+1]=g.y1;bboxTargets[pi*4+2]=g.x2;bboxTargets[pi*4+3]=g.y2;asg++;}
+    }
+    return {labels,iouScores,bboxTargets};
+  };
+  const B=4; const imgs=[], tgts=[];
+  const rng=mulberry32(cfg.seed+1);
+  for(let k=0;k<B;k++){
+    const raw=await loadImg(k);
+    let data=raw, flipH=false, flipV=false;
+    if(useAug){ const a=augmentRaw(raw,size,cfg.augment,rng); data=a.data; flipH=a.flipH; flipV=a.flipV; }
+    imgs.push(data);
+    const g=window.__gtsAll[k].map(b=>({label:b.label,x1:(b.cx-b.w/2)*size,y1:(b.cy-b.h/2)*size,x2:(b.cx+b.w/2)*size,y2:(b.cy+b.h/2)*size}));
+    if(flipH) g.forEach(o=>{const t=o.x1;o.x1=size-o.x2;o.x2=size-t;});
+    if(flipV) g.forEach(o=>{const t=o.y1;o.y1=size-o.y2;o.y2=size-t;});
+    tgts.push(prep(g));
+  }
+  const { model }=window.__nanodet.buildNanoDetPlus(cfg,{forTraining:false,variant:'split'});
+  const opt=tf.train.adam(0.0015); const log=[];
+  const priorsT=tf.tensor2d(priors,[N,4],'float32');
+  const project=tf.linspace(0,regMax,regMax+1).reshape([1,1,1,regMax+1]);
+  const labelsT=tf.tensor2d(tgts.flatMap(t=>Array.from(t.labels)),[B,N],'int32');
+  const iouT=tf.tensor2d(tgts.flatMap(t=>Array.from(t.iouScores)),[B,N],'float32');
+  const bboxT=tf.tensor2d(tgts.flatMap(t=>Array.from(t.bboxTargets)),[B,N*4],'float32').reshape([B,N,4]);
+  const xs=new Float32Array(B*size*size*3); imgs.forEach((im,k)=>xs.set(im,k*size*size*3));
+  const xt=tf.tensor4d(xs,[B,size,size,3]);
+  for(let step=0;step<=steps;step++){
+    if(step%10===0){
+      const p=model.predict(xt); const a=await (Array.isArray(p)?p[0]:p).array();
+      let ps=0,pn=0,bs=0,bn=0;
+      for(let b=0;b<B;b++)for(let i=0;i<N;i++){ if(tgts[b].labels[i]<C){ps+=1/(1+Math.exp(-a[b][i][tgts[b].labels[i]]));pn++;} else {for(let c=0;c<C;c++){bs+=1/(1+Math.exp(-a[b][i][c]));bn++;}} }
+      log.push({step,pos:+(ps/pn).toFixed(4),bg:+(bs/bn).toFixed(4)}); p.dispose();
+    }
+    const lg=tf.variableGrads(()=>{
+      const p=model.apply(xt,{training:true}); const arr=Array.isArray(p)?p[0]:p;
+      const pr=arr.rank===3?arr.slice([0,0,0],[B,N,outCh]).reshape([B,N,outCh]):arr;
+      const clsPred=pr.slice([0,0,0],[B,N,C]); const regPred=pr.slice([0,0,C],[B,N,regCh]);
+      const posMask=tf.cast(tf.less(labelsT,C),'float32'); const numPosT=posMask.sum().maximum(1);
+      const ps=tf.sigmoid(clsPred); const onehot=tf.oneHot(labelsT,C).cast('float32'); const eps=1e-7;
+      const logP=tf.log(ps.add(eps)), log1mp=tf.log(tf.sub(1,ps).add(eps));
+      const predAtLabel=ps.mul(onehot).sum(2); const scaleFactor=iouT.sub(predAtLabel).abs().pow(2);
+      const posChan=logP.mul(iouT.reshape([B,N,1])).add(log1mp.mul(tf.sub(1,iouT).reshape([B,N,1]))).neg().mul(onehot).sum(2);
+      const qflPos=posChan.mul(scaleFactor).mul(posMask);
+      const qflNeg=log1mp.neg().mul(ps.pow(2)).sum(2).mul(tf.sub(1,posMask));
+      const numNegT=tf.sub(1,posMask).sum().mul(C).maximum(1);
+      const lossQfl=qflNeg.sum().div(numNegT).add(qflPos.sum().div(numPosT)).mul(cfg.head.lossQflWeight);
+      const regSoftmax=tf.softmax(regPred.reshape([B,N,4,regMax+1]),3);
+      const disPred=regSoftmax.mul(project).sum(3);
+      const disPredScaled=disPred.mul(priorsT.slice([0,2],[N,1]).reshape([1,N,1]));
+      const pts=priorsT.slice([0,0],[N,2]).reshape([1,N,2]);
+      const decoded=tf.concat([pts.sub(disPredScaled.slice([0,0,0],[B,N,2])),pts.add(disPredScaled.slice([0,0,2],[B,N,2]))],2);
+      const distTarget=tf.concat([pts.sub(bboxT.slice([0,0,0],[B,N,2])),bboxT.slice([0,0,2],[B,N,2]).sub(pts)],2).div(priorsT.slice([0,2],[N,1]).reshape([1,N,1])).clipByValue(0,regMax-0.1);
+      const left=distTarget.floor().cast('int32'), right=left.add(1).cast('int32');
+      const wL=tf.cast(right,'float32').sub(distTarget), wR=distTarget.sub(tf.cast(left,'float32'));
+      const ohL=tf.oneHot(left.reshape([-1]),regMax+1).cast('float32').reshape([B,N,4,regMax+1]);
+      const ohR=tf.oneHot(right.reshape([-1]),regMax+1).cast('float32').reshape([B,N,4,regMax+1]);
+      const logSm=tf.log(regSoftmax.add(1e-9));
+      const dfl=logSm.mul(ohL).sum(3).neg().mul(wL).add(logSm.mul(ohR).sum(3).neg().mul(wR)).sum(2).mul(posMask).sum().div(numPosT.mul(4).maximum(1)).mul(0.25);
+      const clsSig=tf.sigmoid(clsPred); const wPer=clsSig.max(2).reshape([B,N,1]).mul(posMask.reshape([B,N,1]));
+      const lt=tf.maximum(decoded.slice([0,0,0],[B,N,2]),bboxT.slice([0,0,0],[B,N,2]));
+      const rb=tf.minimum(decoded.slice([0,0,2],[B,N,2]),bboxT.slice([0,0,2],[B,N,2]));
+      const wh=rb.sub(lt).clipByValue(0,Infinity); const M=B*N;
+      const overlap=wh.slice([0,0,0],[B,N,1]).reshape([M]).mul(wh.slice([0,0,1],[B,N,1]).reshape([M]));
+      const ap=decoded.slice([0,0,2],[B,N,1]).sub(decoded.slice([0,0,0],[B,N,1])).reshape([M]).mul(decoded.slice([0,0,3],[B,N,1]).sub(decoded.slice([0,0,1],[B,N,1])).reshape([M]));
+      const ag=bboxT.slice([0,0,2],[B,N,1]).sub(bboxT.slice([0,0,0],[B,N,1])).reshape([M]).mul(bboxT.slice([0,0,3],[B,N,1]).sub(bboxT.slice([0,0,1],[B,N,1])).reshape([M]));
+      const union=ap.add(ag).sub(overlap).maximum(1e-6); const ious=overlap.div(union);
+      const eLt=tf.minimum(decoded.slice([0,0,0],[B,N,2]),bboxT.slice([0,0,0],[B,N,2]));
+      const eRb=tf.maximum(decoded.slice([0,0,2],[B,N,2]),bboxT.slice([0,0,2],[B,N,2]));
+      const eWh=eRb.sub(eLt).clipByValue(0,Infinity);
+      const eArea=eWh.slice([0,0,0],[B,N,1]).reshape([M]).mul(eWh.slice([0,0,1],[B,N,1]).reshape([M])).maximum(1e-6);
+      const gAll=tf.ones([M]).sub(ious.sub(eArea.sub(union).div(eArea))).reshape([B,N]);
+      const lossBbox=gAll.mul(wPer.reshape([B,N])).sum().div(wPer.sum().maximum(1)).mul(2.0);
+      return lossQfl.add(lossBbox).add(dfl);
+    });
+    const clipped={};
+    for(const k in lg.grads){ const g=lg.grads[k]; clipped[k]=tf.clipByValue(g,-10,10); g.dispose(); }
+    opt.applyGradients(clipped); Object.values(clipped).forEach(g=>g.dispose()); lg.value.dispose();
+  }
+  return {log};
+};
+</script></body></html>

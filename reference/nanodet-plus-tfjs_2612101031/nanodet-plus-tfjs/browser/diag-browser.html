@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><title>diag</title></head><body>
+<script src="/tf.js"></script><script src="/tf-backend-webgpu.js"></script>
+<script src="/nanodet.js"></script>
+<script>
+(async()=>{
+  await tf.setBackend('webgpu'); await tf.ready();
+  const res = await fetch('/api/model');
+  const m = await res.json();
+  const model = await tf.loadLayersModel(tf.io.fromMemory(m.modelTopology, m.weightSpecs, m.weights));
+  const priors = window.__priors;
+  // 两张图
+  const out=[];
+  for (const url of ['/img/0','/img/1']) {
+    const resp=await fetch(url); const blob=await resp.blob();
+    const bmp=await createImageBitmap(blob);
+    const c=document.createElement('canvas'); c.width=416; c.height=416;
+    const ctx=c.getContext('2d',{willReadFrequently:true}); ctx.drawImage(bmp,0,0,416,416);
+    const rgba=ctx.getImageData(0,0,416,416).data;
+    const rgb=new Float32Array(416*416*3);
+    for(let i=0,j=0;i<rgba.length;i+=4,j+=3){ rgb[j]=(rgba[i]-128)/128; rgb[j+1]=(rgba[i+1]-128)/128; rgb[j+2]=(rgba[i+2]-128)/128; }
+    const xt=tf.tensor4d(rgb,[1,416,416,3]);
+    const p=model.predict(xt);
+    const arr=Array.isArray(p)?p[0]:p;
+    const a=await arr.array();
+    let sum=0; for(let i=0;i<a[0].length;i++)for(let j=0;j<4;j++) sum+=a[0][i][j];
+    out.push(sum);
+    xt.dispose();
+  }
+  document.title='DONE';
+  window.__result = `图1和=${out[0].toFixed(3)} 图2和=${out[1].toFixed(3)} 差=${Math.abs(out[0]-out[1]).toFixed(3)}`;
+  console.log(window.__result);
+})();
+</script></body></html>

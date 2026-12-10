@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8"><title>cls-ovr</title></head><body>
+<script src="/tf.js"></script><script src="/tf-backend-webgpu.js"></script>
+<script src="/nanodet.js"></script>
+<script>
+// 分类过拟合实验：固定一张训练图，只用分类损失（正样本 BCE 目标=1，负样本 BCE 目标=0），
+// 观察 GT 位置分数能否拉高。用于区分「分类头结构/初始化问题」与「损失/梯度问题」。
+window.runClsOvr = async function (cfg, variant, steps) {
+  await tf.setBackend('webgpu'); await tf.ready();
+  const size = cfg.inputSize, C = cfg.numClasses, regMax = cfg.head.regMax;
+  const N = 52 * 52 + 26 * 26 + 13 * 13 + 7 * 7;
+  const outCh = C + 4 * (regMax + 1);
+
+  // 读取第 0 张训练图
+  const resp = await fetch('/img/0');
+  const blob = await resp.blob();
+  const bmp = await createImageBitmap(blob);
+  const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0, size, size);
+  const rgba = ctx.getImageData(0, 0, size, size).data;
+  const rgb = new Float32Array(size * size * 3);
+  for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+    rgb[j] = (rgba[i] - 128) / 128; rgb[j + 1] = (rgba[i + 1] - 128) / 128; rgb[j + 2] = (rgba[i + 2] - 128) / 128;
+  }
+  const xt = tf.tensor4d(rgb, [1, size, size, 3]);
+
+  // 先验框（中心 (x+0.5)*stride）
+  const priors = [];
+  for (const stride of cfg.head.strides) {
+    const n = Math.ceil(size / stride);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) priors.push([(x + 0.5) * stride, (y + 0.5) * stride, stride, stride]);
+  }
+
+  // GT（归一化坐标 -> 像素）
+  const gts = window.__gts0.map(b => ({
+    label: b.label,
+    x1: (b.cx - b.w / 2) * size, y1: (b.cy - b.h / 2) * size,
+    x2: (b.cx + b.w / 2) * size, y2: (b.cy + b.h / 2) * size,
+  }));
+
+  // 静态分配：中心落入 GT 且四边距离/stride <= regMax 的候选
+  const labels = new Int32Array(N).fill(C);
+  for (const g of gts) {
+    const gw = g.x2 - g.x1, gh = g.y2 - g.y1;
+    for (let i = 0; i < N; i++) {
+      const s = priors[i][2], cx = priors[i][0], cy = priors[i][1];
+      if (s > Math.max(gw, gh) * 2.0) continue;
+      if (cx < g.x1 || cx > g.x2 || cy < g.y1 || cy > g.y2) continue;
+      const dl = (cx - g.x1) / s, dt = (cy - g.y1) / s, dr = (g.x2 - cx) / s, db = (g.y2 - cy) / s;
+      if (Math.max(dl, dt, dr, db) > regMax) continue;
+      labels[i] = g.label;
+    }
+  }
+  let numPos = 0;
+  for (let i = 0; i < N; i++) if (labels[i] < C) numPos++;
+  const labelsT = tf.tensor2d(labels, [1, N], 'int32');
+  const posMask = tf.cast(tf.less(labelsT, C), 'float32');
+  const onehot = tf.oneHot(labelsT, C).cast('float32');
+  const numPosT = posMask.sum().maximum(1);
+  const numNegT = tf.sub(1, posMask).sum().mul(C).maximum(1);
+
+  // 构建模型
+  const { model } = window.__nanodet.buildNanoDetPlus(cfg, { forTraining: false, variant });
+
+  const opt = tf.train.adam(0.01);
+  const log = [];
+  for (let step = 0; step <= steps; step++) {
+    if (step % 5 === 0) {
+      const p = model.predict(xt);
+      const arr = Array.isArray(p) ? p[0] : p;
+      const a = await arr.array();
+      let posSum = 0, posN = 0, bgSum = 0, bgN = 0;
+      for (let i = 0; i < N; i++) {
+        if (labels[i] < C) { posSum += 1 / (1 + Math.exp(-a[0][i][labels[i]])); posN++; }
+        else { for (let c = 0; c < C; c++) { bgSum += 1 / (1 + Math.exp(-a[0][i][c])); bgN++; } }
+      }
+      log.push({ step, pos: +(posSum / posN).toFixed(4), bg: +(bgSum / bgN).toFixed(4) });
+      p.dispose();
+    }
+    const lg = tf.variableGrads(() => {
+      const p = model.apply(xt, { training: true });
+      const arr = Array.isArray(p) ? p[0] : p;
+      const pr = arr.rank === 3 ? arr.slice([0, 0, 0], [1, N, outCh]).reshape([1, N, outCh]) : arr;
+      const clsPred = pr.slice([0, 0, 0], [1, N, C]);
+      const ps = tf.sigmoid(clsPred);
+      const eps = 1e-7;
+      const logP = tf.log(ps.add(eps)), log1mp = tf.log(tf.sub(1, ps).add(eps));
+      const bcePos = logP.mul(onehot).sum(2).neg().mul(posMask);
+      const neg = log1mp.neg().mul(tf.sub(1, posMask).reshape([1, N, 1]));
+      return bcePos.sum().div(numPosT).add(neg.sum().div(numNegT));
+    });
+    opt.applyGradients(lg.grads);
+    Object.values(lg.grads).forEach(g => g.dispose());
+    lg.value.dispose();
+  }
+  return { log, numPos };
+};
+</script></body></html>

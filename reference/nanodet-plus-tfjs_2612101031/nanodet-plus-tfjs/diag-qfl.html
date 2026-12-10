@@ -1,0 +1,93 @@
+<!doctype html><html><head><meta charset="utf-8"><title>qfl</title></head><body>
+<script src="/tf.js"></script><script src="/tf-backend-webgpu.js"></script>
+<script src="/nanodet.js"></script>
+<script>
+// 对比分类损失形式：
+//  qfl     : scaleFactor=|s-p|^2, target=s（当前）
+//  bce1    : BCE 目标=1
+//  bces    : BCE 目标=s（固定 0.8，无 scaleFactor）
+window.runQfl = async function (cfg, variant, steps, mode) {
+  await tf.setBackend('webgpu'); await tf.ready();
+  const size = cfg.inputSize, C = cfg.numClasses, regMax = cfg.head.regMax;
+  const N = 52 * 52 + 26 * 26 + 13 * 13 + 7 * 7;
+  const outCh = C + 4 * (regMax + 1);
+  const priors = [];
+  for (const stride of cfg.head.strides) {
+    const n = Math.ceil(size / stride);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) priors.push([(x + 0.5) * stride, (y + 0.5) * stride, stride, stride]);
+  }
+  const resp = await fetch('/img/0');
+  const blob = await resp.blob(); const bmp = await createImageBitmap(blob);
+  const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0, size, size);
+  const rgba = ctx.getImageData(0, 0, size, size).data;
+  const rgb = new Float32Array(size * size * 3);
+  for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) { rgb[j] = (rgba[i] - 128) / 128; rgb[j + 1] = (rgba[i + 1] - 128) / 128; rgb[j + 2] = (rgba[i + 2] - 128) / 128; }
+  const xt = tf.tensor4d(rgb, [1, size, size, 3]);
+  const gts = window.__gts0.map(b => ({ label: b.label, x1: (b.cx - b.w / 2) * size, y1: (b.cy - b.h / 2) * size, x2: (b.cx + b.w / 2) * size, y2: (b.cy + b.h / 2) * size }));
+  const labels = new Int32Array(N).fill(C), iouScores = new Float32Array(N);
+  for (const g of gts) {
+    const gw = g.x2 - g.x1, gh = g.y2 - g.y1; const valid = [];
+    for (let i = 0; i < N; i++) {
+      const s = priors[i][2], cx = priors[i][0], cy = priors[i][1];
+      if (s > Math.max(gw, gh) * 2.0) continue;
+      if (cx < g.x1 || cx > g.x2 || cy < g.y1 || cy > g.y2) continue;
+      const dl = (cx - g.x1) / s, dt = (cy - g.y1) / s, dr = (g.x2 - cx) / s, db = (g.y2 - cy) / s;
+      if (Math.max(dl, dt, dr, db) > regMax) continue;
+      valid.push(i);
+    }
+    valid.sort((a, b) => { const da = Math.abs(priors[a][0] - (g.x1 + g.x2) / 2) + Math.abs(priors[a][1] - (g.y1 + g.y2) / 2); const db = Math.abs(priors[b][0] - (g.x1 + g.x2) / 2) + Math.abs(priors[b][1] - (g.y1 + g.y2) / 2); return da - db; });
+    for (let t = 0; t < Math.min(9, valid.length); t++) { const i = valid[t]; labels[i] = g.label; iouScores[i] = 0.8; }
+  }
+  const { model } = window.__nanodet.buildNanoDetPlus(cfg, { forTraining: false, variant });
+  const opt = tf.train.adam(0.0015);
+  const log = [];
+  const labelsT = tf.tensor2d(labels, [1, N], 'int32');
+  const iouT = tf.tensor2d(iouScores, [1, N], 'float32');
+  const posMask = tf.cast(tf.less(labelsT, C), 'float32');
+  const numPosT = posMask.sum().maximum(1);
+  const onehot = tf.oneHot(labelsT, C).cast('float32');
+  for (let step = 0; step <= steps; step++) {
+    if (step % 5 === 0) {
+      const p = model.predict(xt); const arr = Array.isArray(p) ? p[0] : p; const a = await arr.array();
+      let posSum = 0, posN = 0, bgSum = 0, bgN = 0;
+      for (let i = 0; i < N; i++) {
+        if (labels[i] < C) { posSum += 1 / (1 + Math.exp(-a[0][i][labels[i]])); posN++; }
+        else { for (let c = 0; c < C; c++) { bgSum += 1 / (1 + Math.exp(-a[0][i][c])); bgN++; } }
+      }
+      log.push({ step, pos: +(posSum / posN).toFixed(4), bg: +(bgSum / bgN).toFixed(4) });
+      p.dispose();
+    }
+    const lg = tf.variableGrads(() => {
+      const p = model.apply(xt, { training: true });
+      const arr = Array.isArray(p) ? p[0] : p;
+      const pr = arr.rank === 3 ? arr.slice([0, 0, 0], [1, N, outCh]).reshape([1, N, outCh]) : arr;
+      const clsPred = pr.slice([0, 0, 0], [1, N, C]);
+      const ps = tf.sigmoid(clsPred);
+      const eps = 1e-7;
+      const logP = tf.log(ps.add(eps)), log1mp = tf.log(tf.sub(1, ps).add(eps));
+      let posChan;
+      if (mode === 'bce1') {
+        posChan = logP.mul(onehot).sum(2).neg();
+      } else if (mode === 'bces') {
+        posChan = logP.mul(iouT.reshape([1, N, 1])).add(log1mp.mul(tf.sub(1, iouT).reshape([1, N, 1]))).neg().mul(onehot).sum(2);
+      } else {
+        const predAtLabel = ps.mul(onehot).sum(2);
+        const scaleFactor = iouT.sub(predAtLabel).abs().pow(2);
+        posChan = logP.mul(iouT.reshape([1, N, 1])).add(log1mp.mul(tf.sub(1, iouT).reshape([1, N, 1]))).neg().mul(onehot).sum(2).mul(scaleFactor);
+      }
+      const qflNeg = log1mp.neg().mul(ps.pow(2)).sum(2).mul(tf.sub(1, posMask));
+      if (mode === 'sepNorm') {
+        // 正/负样本分别归一（diag-clsovr 用的方式）
+        const numNegT = tf.sub(1, posMask).sum().mul(C).maximum(1);
+        return posChan.mul(posMask).sum().div(numPosT).add(qflNeg.sum().div(numNegT)).mul(cfg.head.lossQflWeight);
+      }
+      return qflNeg.add(posChan.mul(posMask)).sum().div(numPosT).mul(cfg.head.lossQflWeight);
+    });
+    opt.applyGradients(lg.grads);
+    Object.values(lg.grads).forEach(g => g.dispose());
+    lg.value.dispose();
+  }
+  return { log };
+};
+</script></body></html>

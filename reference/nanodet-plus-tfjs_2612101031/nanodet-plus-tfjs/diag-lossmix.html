@@ -1,0 +1,152 @@
+<!doctype html><html><head><meta charset="utf-8"><title>lossmix</title></head><body>
+<script src="/tf.js"></script><script src="/tf-backend-webgpu.js"></script>
+<script src="/nanodet.js"></script>
+<script>
+// 完整损失（QFL+DFL+GIoU）下，对比不同 variant 的分类分数收敛。
+// 同时打印各分项量级，确认回归项是否压制分类。
+window.runLossMix = async function (cfg, variant, steps, qflWeight) {
+  await tf.setBackend('webgpu'); await tf.ready();
+  const size = cfg.inputSize, C = cfg.numClasses, regMax = cfg.head.regMax;
+  const N = 52 * 52 + 26 * 26 + 13 * 13 + 7 * 7;
+  const outCh = C + 4 * (regMax + 1);
+  const regCh = 4 * (regMax + 1);
+
+  const priors = [];
+  for (const stride of cfg.head.strides) {
+    const n = Math.ceil(size / stride);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) priors.push([(x + 0.5) * stride, (y + 0.5) * stride, stride, stride]);
+  }
+  const resp = await fetch('/img/0');
+  const blob = await resp.blob();
+  const bmp = await createImageBitmap(blob);
+  const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0, size, size);
+  const rgba = ctx.getImageData(0, 0, size, size).data;
+  const rgb = new Float32Array(size * size * 3);
+  for (let i = 0, j = 0; i < rgba.length; i += 4, j += 3) {
+    rgb[j] = (rgba[i] - 128) / 128; rgb[j + 1] = (rgba[i + 1] - 128) / 128; rgb[j + 2] = (rgba[i + 2] - 128) / 128;
+  }
+  const xt = tf.tensor4d(rgb, [1, size, size, 3]);
+
+  const gts = window.__gts0.map(b => ({
+    label: b.label,
+    x1: (b.cx - b.w / 2) * size, y1: (b.cy - b.h / 2) * size,
+    x2: (b.cx + b.w / 2) * size, y2: (b.cy + b.h / 2) * size,
+  }));
+  const labels = new Int32Array(N).fill(C);
+  const iouScores = new Float32Array(N);
+  const bboxTargets = new Float32Array(N * 4);
+  for (const g of gts) {
+    const gw = g.x2 - g.x1, gh = g.y2 - g.y1;
+    const valid = [];
+    for (let i = 0; i < N; i++) {
+      const s = priors[i][2], cx = priors[i][0], cy = priors[i][1];
+      if (s > Math.max(gw, gh) * 2.0) continue;
+      if (cx < g.x1 || cx > g.x2 || cy < g.y1 || cy > g.y2) continue;
+      const dl = (cx - g.x1) / s, dt = (cy - g.y1) / s, dr = (g.x2 - cx) / s, db = (g.y2 - cy) / s;
+      if (Math.max(dl, dt, dr, db) > regMax) continue;
+      valid.push(i);
+    }
+    valid.sort((a, b) => {
+      const da = Math.abs(priors[a][0] - (g.x1 + g.x2) / 2) + Math.abs(priors[a][1] - (g.y1 + g.y2) / 2);
+      const db = Math.abs(priors[b][0] - (g.x1 + g.x2) / 2) + Math.abs(priors[b][1] - (g.y1 + g.y2) / 2);
+      return da - db;
+    });
+    for (let t = 0; t < Math.min(9, valid.length); t++) {
+      const i = valid[t];
+      labels[i] = g.label; iouScores[i] = 0.8;
+      bboxTargets[i * 4] = g.x1; bboxTargets[i * 4 + 1] = g.y1; bboxTargets[i * 4 + 2] = g.x2; bboxTargets[i * 4 + 3] = g.y2;
+    }
+  }
+  let numPos = 0;
+  for (let i = 0; i < N; i++) if (labels[i] < C) numPos++;
+
+  const { model } = window.__nanodet.buildNanoDetPlus(cfg, { forTraining: false, variant });
+  const opt = tf.train.adam(0.0015);
+  const log = [];
+  const priorsT = tf.tensor2d(priors, [N, 4], 'float32');
+  const project = tf.linspace(0, regMax, regMax + 1).reshape([1, 1, 1, regMax + 1]);
+  const labelsT = tf.tensor2d(labels, [1, N], 'int32');
+  const iouT = tf.tensor2d(iouScores, [1, N], 'float32');
+  const bboxT = tf.tensor2d(bboxTargets, [1, N * 4], 'float32').reshape([1, N, 4]);
+
+  for (let step = 0; step <= steps; step++) {
+    if (step % 5 === 0) {
+      const p = model.predict(xt);
+      const arr = Array.isArray(p) ? p[0] : p;
+      const a = await arr.array();
+      let posSum = 0, posN = 0, bgSum = 0, bgN = 0;
+      for (let i = 0; i < N; i++) {
+        if (labels[i] < C) { posSum += 1 / (1 + Math.exp(-a[0][i][labels[i]])); posN++; }
+        else { for (let c = 0; c < C; c++) { bgSum += 1 / (1 + Math.exp(-a[0][i][c])); bgN++; } }
+      }
+      log.push({ step, pos: +(posSum / posN).toFixed(4), bg: +(bgSum / bgN).toFixed(4) });
+      p.dispose();
+    }
+    const lg = tf.variableGrads(() => {
+      const p = model.apply(xt, { training: true });
+      const arr = Array.isArray(p) ? p[0] : p;
+      const pr = arr.rank === 3 ? arr.slice([0, 0, 0], [1, N, outCh]).reshape([1, N, outCh]) : arr;
+      const clsPred = pr.slice([0, 0, 0], [1, N, C]);
+      const regPred = pr.slice([0, 0, C], [1, N, regCh]);
+      const posMask = tf.cast(tf.less(labelsT, C), 'float32');
+      const numPosT = posMask.sum().maximum(1);
+      const numNegT = tf.sub(1, posMask).sum().mul(C).maximum(1);
+      const ps = tf.sigmoid(clsPred);
+      const onehot = tf.oneHot(labelsT, C).cast('float32');
+      const eps = 1e-7;
+      const logP = tf.log(ps.add(eps)), log1mp = tf.log(tf.sub(1, ps).add(eps));
+      const predAtLabel = ps.mul(onehot).sum(2);
+      const scaleFactor = iouT.sub(predAtLabel).abs().pow(2);
+      const posChan = logP.mul(iouT.reshape([1, N, 1])).add(log1mp.mul(tf.sub(1, iouT).reshape([1, N, 1]))).neg().mul(onehot).sum(2);
+      const qflPos = posChan.mul(scaleFactor).mul(posMask);
+      const qflNeg = log1mp.neg().mul(ps.pow(2)).sum(2).mul(tf.sub(1, posMask));
+      const lossQfl = qflNeg.sum().div(numNegT).add(qflPos.sum().div(numPosT)).mul(qflWeight);
+
+      const regSoftmax = tf.softmax(regPred.reshape([1, N, 4, regMax + 1]), 3);
+      const disPred = regSoftmax.mul(project).sum(3);
+      const disPredScaled = disPred.mul(priorsT.slice([0, 2], [N, 1]).reshape([1, N, 1]));
+      const pts = priorsT.slice([0, 0], [N, 2]).reshape([1, N, 2]);
+      const decoded = tf.concat([pts.sub(disPredScaled.slice([0, 0, 0], [1, N, 2])), pts.add(disPredScaled.slice([0, 0, 2], [1, N, 2]))], 2);
+      const distTarget = tf.concat([pts.sub(bboxT.slice([0, 0, 0], [1, N, 2])), bboxT.slice([0, 0, 2], [1, N, 2]).sub(pts)], 2)
+        .div(priorsT.slice([0, 2], [N, 1]).reshape([1, N, 1])).clipByValue(0, regMax - 0.1);
+      const left = distTarget.floor().cast('int32');
+      const right = left.add(1).cast('int32');
+      const wL = tf.cast(right, 'float32').sub(distTarget);
+      const wR = distTarget.sub(tf.cast(left, 'float32'));
+      const ohL = tf.oneHot(left.reshape([-1]), regMax + 1).cast('float32').reshape([1, N, 4, regMax + 1]);
+      const ohR = tf.oneHot(right.reshape([-1]), regMax + 1).cast('float32').reshape([1, N, 4, regMax + 1]);
+      const logSm = tf.log(regSoftmax.add(1e-9));
+      const dfl = logSm.mul(ohL).sum(3).neg().mul(wL).add(logSm.mul(ohR).sum(3).neg().mul(wR)).sum(2).mul(posMask).sum().div(numPosT.mul(4).maximum(1)).mul(0.25);
+      const clsSig = tf.sigmoid(clsPred);
+      const wPer = clsSig.max(2).reshape([1, N, 1]).mul(posMask.reshape([1, N, 1]));
+      // GIoU
+      const B = 1;
+      const lt = tf.maximum(decoded.slice([0, 0, 0], [B, N, 2]), bboxT.slice([0, 0, 0], [B, N, 2]));
+      const rb = tf.minimum(decoded.slice([0, 0, 2], [B, N, 2]), bboxT.slice([0, 0, 2], [B, N, 2]));
+      const wh = rb.sub(lt).clipByValue(0, Infinity);
+      const M = B * N;
+      const overlap = wh.slice([0, 0, 0], [B, N, 1]).reshape([M]).mul(wh.slice([0, 0, 1], [B, N, 1]).reshape([M]));
+      const ap = decoded.slice([0, 0, 2], [B, N, 1]).sub(decoded.slice([0, 0, 0], [B, N, 1])).reshape([M]).mul(decoded.slice([0, 0, 3], [B, N, 1]).sub(decoded.slice([0, 0, 1], [B, N, 1])).reshape([M]));
+      const ag = bboxT.slice([0, 0, 2], [B, N, 1]).sub(bboxT.slice([0, 0, 0], [B, N, 1])).reshape([M]).mul(bboxT.slice([0, 0, 3], [B, N, 1]).sub(bboxT.slice([0, 0, 1], [B, N, 1])).reshape([M]));
+      const union = ap.add(ag).sub(overlap).maximum(1e-6);
+      const ious = overlap.div(union);
+      const eLt = tf.minimum(decoded.slice([0, 0, 0], [B, N, 2]), bboxT.slice([0, 0, 0], [B, N, 2]));
+      const eRb = tf.maximum(decoded.slice([0, 0, 2], [B, N, 2]), bboxT.slice([0, 0, 2], [B, N, 2]));
+      const eWh = eRb.sub(eLt).clipByValue(0, Infinity);
+      const eArea = eWh.slice([0, 0, 0], [B, N, 1]).reshape([M]).mul(eWh.slice([0, 0, 1], [B, N, 1]).reshape([M])).maximum(1e-6);
+      const gAll = tf.ones([M]).sub(ious.sub(eArea.sub(union).div(eArea))).reshape([B, N]);
+      const lossBbox = gAll.mul(wPer.reshape([B, N])).sum().div(wPer.sum().maximum(1)).mul(2.0);
+      const total = lossQfl.add(lossBbox).add(dfl);
+      return total;
+    });
+    opt.applyGradients(lg.grads);
+    Object.values(lg.grads).forEach(g => g.dispose());
+    const totalVal = lg.value.dataSync()[0];
+    lg.value.dispose();
+    if (step % 10 === 0) log.push({ step, total: +totalVal.toFixed(4) });
+  }
+  return { log, numPos };
+};
+</script></body></html>
