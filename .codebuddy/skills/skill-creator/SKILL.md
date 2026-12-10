@@ -25,7 +25,7 @@ This skill helps you create new SKILLs for the workspace.
 
 A valid SKILL requires:
 
-1. **Directory**: `.trae/skills/<skill-name>/`
+1. **Directory**: `.codebuddy/skills/<skill-name>/`
 2. **File**: `SKILL.md` inside the directory
 
 ## SKILL.md Format
@@ -57,7 +57,7 @@ description: "<concise description covering: (1) what the skill does, (2) when t
    - **MUST emphasize when to invoke it** (trigger conditions/scenarios)
    - Example format: "Does X. Invoke when Y happens or user asks for Z."
    - **Language**: Use English by default unless user specifies another language
-3. Create directory: `.trae/skills/<skill-name>/`
+3. Create directory: `.codebuddy/skills/<skill-name>/`
 4. Create `SKILL.md` with proper frontmatter and content
 5. Validate the structure is correct
 
@@ -66,10 +66,10 @@ description: "<concise description covering: (1) what the skill does, (2) when t
 To create a "code-reviewer" skill:
 
 ```bash
-mkdir -p .trae/skills/code-reviewer
+mkdir -p .codebuddy/skills/code-reviewer
 ```
 
-Then create `.trae/skills/code-reviewer/SKILL.md`:
+Then create `.codebuddy/skills/code-reviewer/SKILL.md`:
 
 ```markdown
 ---
