@@ -362,6 +362,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
     <div class="ds-list" id="dsList"></div>
     <div class="side-foot">
       <button class="btn primary block" id="btnCreate">＋ 新建数据集</button>
+      <button class="btn block" id="btnBuiltin" style="margin-top:8px">导入内置示例数据集</button>
     </div>
   </aside>
 
@@ -961,6 +962,18 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
   function closeModal() { $("modal").classList.remove("open"); }
 
   $("btnCreate").addEventListener("click", function () { openModal(null); });
+  $("btnBuiltin").addEventListener("click", function () {
+    var btn = this;
+    if (!confirm("将导入三个内置示例数据集（分类 / 检测 / 分割），用于快速测试训练与推理。已存在时不会重复生成。继续？")) return;
+    btn.disabled = true;
+    api("/api/datasets/builtin", { method: "POST", body: {} }).then(function (r) {
+      var list = (r && r.datasets) || [];
+      toast("已就绪：" + list.map(function (d) { return d.name + "（" + d.images + " 图）"; }).join("，"));
+      return loadDatasets(true);
+    }).catch(function (e) {
+      toast("生成失败：" + e.message);
+    }).then(function () { btn.disabled = false; });
+  });
   $("btnCancel").addEventListener("click", closeModal);
   $("modal").addEventListener("click", function (e) { if (e.target === $("modal")) closeModal(); });
   $("btnRefreshList").addEventListener("click", function () { loadDatasets(true); });

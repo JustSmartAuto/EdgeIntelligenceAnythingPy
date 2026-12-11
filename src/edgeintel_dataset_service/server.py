@@ -423,6 +423,15 @@ def _make_handler(server: DatasetServer):
             if len(seg) == 2 and seg[0] == "annotations" and method == "DELETE":
                 store.delete_annotation(int(seg[1]))
                 return self.send_json(200, {"ok": True, "id": int(seg[1]), "message": "标注已清空"})
+            if seg == ["datasets", "builtin"] and method == "POST":
+                from . import builtin_datasets
+
+                body = self.body_json()
+                try:
+                    result = builtin_datasets.seed(store, force=bool(body.get("force")))
+                    return self.send_json(200, {"ok": True, "datasets": result, "message": "内置示例数据集已就绪"})
+                except Exception as exc:  # noqa: BLE001
+                    return self.bad(f"生成内置示例数据集失败：{exc}")
             if len(seg) >= 2 and seg[0] == "datasets":
                 dataset_id = int(seg[1])
                 if len(seg) == 2 and method == "PUT":

@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import threading
 import time
 import zipfile
@@ -151,15 +152,20 @@ def _ext_of(mime: str, source_path: str) -> str:
     }.get((mime or "").lower(), ".jpg")
 
 
+def _safe_dir_name(name: str) -> str:
+    cleaned = re.sub(r'[\\/:*?"<>|]+', "_", str(name or "").strip())
+    return cleaned or "未分类"
+
+
 def _export_xany(store: DatasetStore, images: list[dict[str, Any]], target: Path, task_id: int) -> None:
     sub = target / "xanylabeling"
     sub.mkdir(parents=True, exist_ok=True)
     done = 0
     for idx, img in enumerate(images, 1):
-        json_text, _, _ = store.get_annotation_json(int(img["id"]))
+        json_text, _, classify_label = store.get_annotation_json(int(img["id"]))
         if json_text:
             try:
-                data, _ = store.get_image_data(int(img["id"]))
+                data, mime = store.get_image_data(int(img["id"]))
                 obj = json.loads(json_text)
                 if data:
                     import base64
@@ -168,9 +174,20 @@ def _export_xany(store: DatasetStore, images: list[dict[str, Any]], target: Path
                     obj["imageHeight"] = img.get("height")
                     obj["imageWidth"] = img.get("width")
                 obj["imagePath"] = ""
-                (sub / f"{_file_stem(idx)}.json").write_text(
-                    json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8"
-                )
+                stem = _file_stem(idx)
+                # 分类数据集：按类别写入子目录（TrainingWeb 分类按父目录取类别名）
+                if classify_label:
+                    cls_dir = sub / _safe_dir_name(classify_label)
+                    cls_dir.mkdir(parents=True, exist_ok=True)
+                    if data:
+                        (cls_dir / (stem + _ext_of(mime, img.get("source_path") or ""))).write_bytes(data)
+                    (cls_dir / f"{stem}.json").write_text(
+                        json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8"
+                    )
+                else:
+                    (sub / f"{stem}.json").write_text(
+                        json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8"
+                    )
             except Exception as exc:  # noqa: BLE001
                 log_error(f"导出 X-Any 失败 image={img.get('id')}", exc)
         done += 1
