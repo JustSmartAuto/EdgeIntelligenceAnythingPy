@@ -21,7 +21,7 @@
   "mqtt": {
     "enabled": true,
     "host": "127.0.0.1",
-    "port": 1883,
+    "port": 8907,
     "username": "",
     "password": "",
     "client_id_prefix": "edgeintelligence",

@@ -258,25 +258,35 @@ namespace JustSmart.EdgeIntelLauncher
 
             DrawLogo(g);
 
-            using (StringFormat format = new StringFormat())
+            using (StringFormat titleFormat = new StringFormat())
+            using (StringFormat bodyFormat = new StringFormat())
             using (SolidBrush ink = new SolidBrush(Ink))
             using (SolidBrush muted = new SolidBrush(Muted))
             {
-                format.Alignment = StringAlignment.Center;
-                format.LineAlignment = StringAlignment.Center;
-                g.DrawString(TitleText, _titleFont, ink, new RectangleF(16, 170, 372, 26), format);
+                // 标题保持单行：高 DPI 下字体按点数放大，超宽时用省略号收尾，避免溢出卡片
+                titleFormat.Alignment = StringAlignment.Center;
+                titleFormat.LineAlignment = StringAlignment.Center;
+                titleFormat.FormatFlags = StringFormatFlags.NoWrap;
+                titleFormat.Trimming = StringTrimming.EllipsisCharacter;
+
+                // 正文允许换行；过长的状态文案用省略号收尾，限制在卡片内
+                bodyFormat.Alignment = StringAlignment.Center;
+                bodyFormat.LineAlignment = StringAlignment.Center;
+                bodyFormat.Trimming = StringTrimming.EllipsisCharacter;
+
+                g.DrawString(TitleText, _titleFont, ink, new RectangleF(16, 170, 372, 26), titleFormat);
                 g.DrawString(
                     CopyrightText + "\n" + LicenseText + "\n" + _detail,
                     _bodyFont,
                     muted,
-                    new RectangleF(30, 202, 344, 62),
-                    format);
+                    new RectangleF(30, 202, 344, 66),
+                    bodyFormat);
                 g.DrawString(
                     "已用 " + (int)_clock.Elapsed.TotalSeconds + " s",
                     _smallFont,
                     muted,
                     new RectangleF(12, 306, CardWidth, 20),
-                    format);
+                    titleFormat);
             }
 
             using (Pen track = new Pen(TrackColor, 6f))
@@ -288,12 +298,21 @@ namespace JustSmart.EdgeIntelLauncher
 
             float travel = ProgressRight - ProgressLeft + ProgressLength;
             float x = ProgressLeft - ProgressLength + _phase * travel;
+            // 将滑块裁剪在轨道范围内：线帽为圆形，两端各需留出半个笔宽(3px)，
+            // 否则滑块到达终点时会越过轨道并画出卡片/窗口边界。
+            GraphicsState clipState = g.Save();
+            g.SetClip(new RectangleF(
+                ProgressLeft - 3f,
+                ProgressY - 8f,
+                ProgressRight - ProgressLeft + 6f,
+                16f));
             using (Pen bar = new Pen(AccentColor, 6f))
             {
                 bar.StartCap = LineCap.Round;
                 bar.EndCap = LineCap.Round;
                 g.DrawLine(bar, x, ProgressY, x + ProgressLength, ProgressY);
             }
+            g.Restore(clipState);
 
             // 公司 Logo 浮在右下角，最后绘制避免被进度条遮挡
             DrawBrand(g);
