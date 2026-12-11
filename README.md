@@ -77,7 +77,9 @@ VisionPro 翻译为 Record / PanDuan / BLXM
 
 `TrainingWeb/index.html` 提供离线浏览器训练与推理，支持图像分类、目标定位和前景分割。分类按子目录读取图片；定位和分割读取图片及 JSON 标注。训练后导出 `model.json`、`weights.bin` 和 `train_config.json`，再在推理页同时导入这三个文件。
 
-直接用 Chrome 或 Edge 打开页面即可，无需安装 Python 依赖或启动服务器。训练和推理均在本地执行，不会上传图片；推荐使用 WebGL 后端。
+分类训练可选两种模型结构：轻量 CNN，或移植自 `reference/vit-mnist-tfjs` 的 **ViT（Vision Transformer）**。ViT 采用 `PatchEmbed → CLS+位置编码 → N×TransformerBlock → Linear`，训练使用 AdamW（解耦权重衰减）+ 余弦退火学习率 + 标签平滑 + 全局梯度裁剪，可选随机旋转/平移增强；层数、嵌入维度、Patch 大小、注意力头数、Dropout 等参数均可在训练页调整。导出的 ViT 模型在推理页会自动识别 `train_config.json` 中的 `arch: "vit"` 并做 softmax 输出。
+
+直接用 Chrome 或 Edge 打开页面即可，无需安装 Python 依赖或启动服务器。训练和推理均在本地执行，不会上传图片；训练页默认使用 WebGL 后端，也可切换到 WebGPU（Chrome/Edge 113+，不可用时自动回退 WebGL）。
 
 ## ClassifyAnythingPy
 
