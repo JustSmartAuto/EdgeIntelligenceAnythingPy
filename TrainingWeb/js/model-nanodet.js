@@ -40,7 +40,7 @@
       // 顶层镜像字段，供分配器/损失直接读取
       regMax: 7, topk: 13, iouFactor: 3.0, minK: 9, assignIouThr: 0.1,
       lossQflWeight: 0.5, lossDflWeight: 0.25, lossBboxWeight: 3.0, qflBeta: 2.0,
-      weightDecay: 0.0001, warmupSteps: 30,
+      weightDecay: 0.0001, warmupSteps: 30, dynamicAssign: true, dynamicWarmupEpochs: 1, useEMA: true, emaDecay: 0.999, dynamicIouThr: 0.3,
       augment: { horizontalFlip: true, verticalFlip: false, brightness: 0.08, contrast: [0.85, 1.15] },
       scoreThr: 0.35, nmsIouThr: 0.6, maxResults: 100
     };
@@ -170,6 +170,109 @@
       gtsList.push(gts);
     }
     return { xs: TF.tensor4d(flat, [B, size, size, 3]), gtsList: gtsList };
+  }
+
+  // 动态分配（对齐 Python DynamicSoftLabelAssigner）：用当前预测框 IoU 选择正样本并生成软标签
+  function assignTargetsDynamic(priors, gtsList, predBoxesArr, cfg) {
+    var N = priors.length, C = cfg.numClasses, topk = cfg.topk, iouFactor = cfg.iouFactor;
+    var B = gtsList.length;
+    var labels = new Int32Array(B * N).fill(C);
+    var iouScores = new Float32Array(B * N);
+    var bboxTargets = new Float32Array(B * N * 4);
+    var iouThr = cfg.dynamicIouThr == null ? 0.3 : cfg.dynamicIouThr;
+    for (var bi = 0; bi < B; bi++) {
+      var gts = gtsList[bi];
+      if (!gts.length) continue;
+      var pBoxes = predBoxesArr[Math.min(bi, predBoxesArr.length - 1)];
+      if (!pBoxes) continue;
+      var valid = [];
+      for (var i = 0; i < N; i++) {
+        var cx = priors[i][0], cy = priors[i][1];
+        for (var gi = 0; gi < gts.length; gi++) {
+          var g0 = gts[gi];
+          if (cx >= g0.x1 && cx <= g0.x2 && cy >= g0.y1 && cy <= g0.y2) { valid.push(i); break; }
+        }
+      }
+      if (!valid.length) continue;
+      var ious = valid.map(function (pi) {
+        return gts.map(function (g) { return computeIoU(pBoxes[pi], [g.x1, g.y1, g.x2, g.y2]); });
+      });
+      var dynamicKs = [];
+      for (var g = 0; g < gts.length; g++) {
+        var col = ious.map(function (r) { return r[g]; }).sort(function (a, b) { return b - a; });
+        var k = Math.min(topk, col.length), sum = 0;
+        for (var q = 0; q < k; q++) sum += col[q];
+        dynamicKs.push(Math.max(cfg.minK || 1, Math.floor(sum)));
+      }
+      var matched = {};
+      for (var gg = 0; gg < gts.length; gg++) {
+        var order = valid.map(function (pi, a) {
+          return { pi: pi, cost: iouFactor * (-Math.log(ious[a][gg] + 1e-7)) };
+        }).sort(function (x, y) { return x.cost - y.cost; });
+        for (var t = 0; t < Math.min(dynamicKs[gg], order.length); t++) {
+          var pi = order[t].pi;
+          var iou = ious[valid.indexOf(pi)][gg];
+          if (iou < iouThr) continue;
+          var prev = matched[pi];
+          if (!prev || iou > prev.iou) matched[pi] = { gt: gg, iou: iou };
+        }
+      }
+      Object.keys(matched).forEach(function (key) {
+        var pi2 = parseInt(key, 10), m = matched[key], g2 = gts[m.gt];
+        labels[bi * N + pi2] = g2.label;
+        iouScores[bi * N + pi2] = m.iou;
+        bboxTargets[(bi * N + pi2) * 4 + 0] = g2.x1;
+        bboxTargets[(bi * N + pi2) * 4 + 1] = g2.y1;
+        bboxTargets[(bi * N + pi2) * 4 + 2] = g2.x2;
+        bboxTargets[(bi * N + pi2) * 4 + 3] = g2.y2;
+      });
+    }
+    return { labels: labels, iouScores: iouScores, bboxTargets: bboxTargets, numPriors: N, numClasses: C, batchSize: B };
+  }
+
+  // 张量解码：preds -> 角点框 [B,N,4]（仅用于动态分配，不参与反传）
+  function decodeBoxesTF(preds, priors, cfg) {
+    return TF.tidy(function () {
+      var B = preds.shape[0], N = preds.shape[1];
+      var C = cfg.numClasses, regMax = cfg.regMax, regCh = 4 * (regMax + 1);
+      var regPred = preds.slice([0, 0, C], [B, N, regCh]);
+      var priorsT = TF.tensor2d(priors, [N, 4], "float32").reshape([1, N, 4]);
+      var regSoftmax = TF.softmax(regPred.reshape([B, N, 4, regMax + 1]), 3);
+      var project = TF.linspace(0, regMax, regMax + 1).reshape([1, 1, 1, regMax + 1]);
+      var dis = regSoftmax.mul(project).sum(3).mul(priorsT.slice([0, 0, 2], [1, N, 1]));
+      var pts = priorsT.slice([0, 0, 0], [1, N, 2]);
+      var x1 = pts.sub(dis.slice([0, 0, 0], [B, N, 1]));
+      var y1 = pts.sub(dis.slice([0, 0, 1], [B, N, 1]));
+      var x2 = pts.add(dis.slice([0, 0, 2], [B, N, 1]));
+      var y2 = pts.add(dis.slice([0, 0, 3], [B, N, 1]));
+      return TF.concat([x1, y1, x2, y2], 2);
+    });
+  }
+
+  // EMA：权重指数滑动平均
+  function initEMA(model) {
+    return model.weights.map(function (w) { return TF.variable(w.read().clone()); });
+  }
+
+  function updateEMA(emaVars, model, decay) {
+    for (var i = 0; i < emaVars.length; i++) {
+      var cur = model.weights[i].read();
+      var next = emaVars[i].mul(decay).add(cur.mul(1 - decay));
+      emaVars[i].assign(next);
+      next.dispose();
+    }
+  }
+
+  function applyWeights(model, values) {
+    for (var i = 0; i < model.weights.length; i++) {
+      var val = values[i];
+      var t = (val && typeof val.read === "function") ? val.read() : val;
+      model.weights[i].write(t);
+    }
+  }
+
+  function snapshotWeights(model) {
+    return model.weights.map(function (w) { return w.read().clone(); });
   }
 
   function giouLossNoTidy(pred, target) {
@@ -364,6 +467,10 @@
     var augment = opts.augment === undefined ? cfg.augment : opts.augment;
     var step = 0;
     var best = -1, badEpochs = 0;
+    var useDynamic = cfg.dynamicAssign !== false;
+    var dynamicWarmupEpochs = cfg.dynamicWarmupEpochs == null ? 1 : cfg.dynamicWarmupEpochs;
+    var emaVars = cfg.useEMA === false ? null : initEMA(model);
+    var emaDecay = cfg.emaDecay || 0.999;
 
     for (var ep = startEpoch; ep < startEpoch + epochs; ep++) {
       var rng = mulberry32((opts.seed || 1234) + ep);
@@ -375,11 +482,27 @@
       for (var bi = 0; bi < order.length; bi += batch) {
         if (opts.isStop && opts.isStop()) {
           cb.onLog && cb.onLog("已暂停：完成 " + (ep - startEpoch) + " 个 epoch");
+          if (emaVars) { emaVars.forEach(function (v) { v.dispose(); }); emaVars = null; }
           return { paused: true, history: history };
         }
         var chunk = order.slice(bi, bi + batch);
         var made = makeBatch(chunk, size, augment, rng);
-        var targets = assignTargets(priors, made.gtsList, cfg);
+        var targets;
+        if (useDynamic && (ep - startEpoch) >= dynamicWarmupEpochs) {
+          var raw = model.predict(made.xs);
+          if (Array.isArray(raw)) raw = raw[0];
+          var boxesT = decodeBoxesTF(raw, priors, cfg);
+          var predBoxesArr = boxesT.arraySync();
+          raw.dispose(); boxesT.dispose();
+          targets = assignTargetsDynamic(priors, made.gtsList, predBoxesArr, cfg);
+          var posCount = 0;
+          for (var ti = 0; ti < targets.labels.length; ti++) if (targets.labels[ti] < cfg.numClasses) posCount++;
+          if (posCount === 0 && made.gtsList.some(function (g) { return g.length > 0; })) {
+            targets = assignTargets(priors, made.gtsList, cfg);
+          }
+        } else {
+          targets = assignTargets(priors, made.gtsList, cfg);
+        }
         var lr = baseLr * (step < warmup ? (step + 1) / warmup : (1 + Math.cos(Math.PI * (step / totalSteps))) / 2);
         optimizer.learningRate = lr;
 
@@ -411,6 +534,7 @@
             w.write(shrunk); shrunk.dispose();
           }
         }
+        if (emaVars) updateEMA(emaVars, model, emaDecay);
         var lv = lg.value.dataSync()[0];
         lossSum += lv * chunk.length;
         lg.value.dispose();
@@ -421,7 +545,15 @@
         if (batches % 2 === 0) await TF.nextFrame();
       }
 
-      var val = await evaluate(model, valSamples, { threshold: cfg.scoreThr });
+      var val;
+      if (emaVars) {
+        var backup = snapshotWeights(model);
+        applyWeights(model, emaVars);
+        try { val = await evaluate(model, valSamples, { threshold: cfg.scoreThr }); }
+        finally { applyWeights(model, backup); backup.forEach(function (t) { t.dispose(); }); }
+      } else {
+        val = await evaluate(model, valSamples, { threshold: cfg.scoreThr });
+      }
       var rec = { epoch: ep + 1, loss: batches ? lossSum / (batches * batch) : 0, valMAP50: val.mAP50 };
       history.push(rec);
       cb.onEpoch && cb.onEpoch(rec, val);
@@ -434,6 +566,11 @@
         }
       }
       await TF.nextFrame();
+    }
+    if (emaVars) {
+      applyWeights(model, emaVars);
+      emaVars.forEach(function (v) { v.dispose(); });
+      cb.onLog && cb.onLog("EMA 权重已写回模型，导出使用平滑权重");
     }
     cb.onFinish && cb.onFinish(history);
     return { paused: false, history: history };
