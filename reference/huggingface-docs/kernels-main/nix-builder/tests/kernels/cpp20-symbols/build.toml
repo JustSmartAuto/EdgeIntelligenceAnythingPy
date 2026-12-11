@@ -1,0 +1,20 @@
+[general]
+name = "cpp20-symbols"
+version = 1
+edition = 6
+license = "Apache-2.0"
+backends = ["cpu"]
+
+[general.hub]
+repo-id = "kernels-test/cpp20-symbols"
+
+[torch]
+src = [
+    "torch-ext/torch_binding.cpp",
+    "torch-ext/torch_binding.h",
+]
+
+[kernel.cpp20_symbols_cpu]
+language = "cpp-cpu"
+depends = ["torch"]
+src = ["cpu/cpu.cpp"]

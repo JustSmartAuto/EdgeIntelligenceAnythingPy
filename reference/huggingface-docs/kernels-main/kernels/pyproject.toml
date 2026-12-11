@@ -1,0 +1,118 @@
+[project]
+name = "kernels"
+version = "0.20.0.dev0"
+description = "Download compute kernels"
+authors = [
+  { name = "Daniel de Kok", email = "daniel@huggingface.co" },
+  { name = "David Holtz", email = "david@huggingface.co" },
+]
+license = { text = "Apache-2.0" }
+readme = "README.md"
+requires-python = ">= 3.10"
+dependencies = [
+  "huggingface-hub>=1.32.0",
+  "packaging>=20.0",
+  "pyyaml>=6",
+  "tomli>=2.0; python_version<'3.11'",
+  "typing-extensions>=4.0; python_version<'3.11'",
+  "tomlkit>=0.13.3",
+]
+
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[dependency-groups]
+dev = [
+  "mktestdocs>=0.2.5",
+  "mypy>=1.15.0",
+  "pre-commit",
+  "pytest>=8",
+  # Whatever version is compatible with pytest.
+  "pytest-benchmark",
+  "pytest-cov>=5",
+  "torch>=2.5",
+  "apache-tvm-ffi>=0.1.9,<0.2.0",
+  "types-pyyaml",
+  "types-tabulate",
+]
+
+[project.optional-dependencies]
+benchmark = [
+  "numpy>=2.0.2",
+  "tabulate>=0.9.0",
+  "torch",
+]
+sigstore = ["sigstore>=4,<5"]
+torch = ["torch"]
+curated = [
+  "nvidia-cutlass-dsl",
+  "einops",
+  "apache-tvm-ffi>=0.1.9,<0.2.0",
+]
+curated-xpu = [
+  "einops",
+  "apache-tvm-ffi>=0.1.9,<0.2.0",
+]
+docs = [
+  "hf-doc-builder",
+]
+
+[project.scripts]
+kernels = "kernels._internals.cli:main"
+
+[project.entry-points."egg_info.writers"]
+"kernels.lock" = "kernels._internals.locking:write_egg_lockfile"
+
+[tool.maturin]
+module-name = "kernels._rust"
+python-source = "src"
+bindings = 'pyo3'
+features = ["pyo3/extension-module"]
+
+[tool.ruff]
+# If the version is changed, apply the change in the Nix overlay
+# as well.
+required-version = "==0.15.10"
+exclude = [
+  ".eggs",
+  ".git",
+  ".git-rewrite",
+  ".hg",
+  ".mypy_cache",
+  ".nox",
+  ".pants.d",
+  ".pytype",
+  ".ruff_cache",
+  ".svn",
+  ".tox",
+  ".venv",
+  ".venv*",
+  "__pypackages__",
+  "_build",
+  "build",
+  "dist",
+  "venv",
+]
+line-length = 119
+# Ignored rules:
+# "E501" -> line length violation
+lint.ignore = ["E501"]
+lint.select = ["E", "F", "I", "W"]
+
+[tool.ruff.format]
+
+[tool.coverage.run]
+source = ["kernels"]
+branch = false
+relative_files = true
+omit = [
+  "*/benchmarks/*",
+  "*/benchmark.py",
+  "*/cli/*",
+  "*/_windows.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true

@@ -1,0 +1,22 @@
+name: Build PR Documentation
+
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "kernels/**"
+      - ".github/workflows/build_pr_documentation.yaml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: huggingface/doc-builder/.github/workflows/build_pr_documentation.yml@911ed7872ad44fe0e1e6f03c232fbf4ab42c5957 # main
+    with:
+      commit_sha: ${{ github.event.pull_request.head.sha }}
+      pr_number: ${{ github.event.number }}
+      package_path: kernels/kernels/
+      package: kernels
+      version_tag_suffix: "kernels/src/"

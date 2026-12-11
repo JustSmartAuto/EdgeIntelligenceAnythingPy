@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+
+# Expand to build variant directories.
+RELU_PATH=$(echo relu-kernel/torch*)
+RELU_TORCH_STABLE_ABI_PATH=$(echo relu-torch-stable-abi-kernel/torch*)
+RELU_TVM_FFI_PATH=$(echo relu-tvm-ffi-kernel/tvm-ffi*)
+CUTLASS_PATH=$(echo cutlass-gemm-kernel/torch*)
+CUTLASS_TVM_FFI_PATH=$(echo cutlass-gemm-tvm-ffi-kernel/tvm-ffi*)
+RELU_TRITON_PATH=$(echo relu-triton-kernel/torch*)
+SILU_MUL_PATH=$(echo silu-and-mul-kernel/torch*)
+RELU_CPU_PATH=$(echo relu-kernel-cpu/torch*)
+RELU_ZIP_PATH=$(echo relu-zip-kernel/torch*)
+CPP20_SYMBOLS_PATH=$(echo cpp20-symbols-kernel/torch*)
+
+LOCAL_KERNELS="kernels-test/relu=${RELU_PATH}:kernels-test/relu-torch-stable-abi=${RELU_TORCH_STABLE_ABI_PATH}:kernels-test/relu-tvm-ffi=${RELU_TVM_FFI_PATH}:kernels-test/cutlass-gemm=${CUTLASS_PATH}:kernels-test/cutlass-gemm-tvm-ffi=${CUTLASS_TVM_FFI_PATH}:kernels-test/relu-zip=${RELU_ZIP_PATH}" \
+  .venv/bin/pytest relu_tests relu_tvm_ffi_tests relu_zip_tests cutlass_gemm_tests cutlass_gemm_tvm_ffi_tests
+
+LOCAL_KERNELS="kernels-test/relu-triton=${RELU_TRITON_PATH}" \
+  .venv/bin/pytest relu_triton_tests
+
+# We only care about importing, the kernel is trivial.
+LOCAL_KERNELS="kernels-test/silu-and-mul=${SILU_MUL_PATH}" \
+  .venv/bin/python -c "import kernels; kernels.get_kernel('kernels-test/silu-and-mul', version=1)"
+
+LOCAL_KERNELS="kernels-test/relu=${RELU_CPU_PATH}" \
+   CUDA_VISIBLE_DEVICES="" \
+  .venv/bin/pytest relu_tests
+
+LOCAL_KERNELS="kernels-test/cpp20-symbols=${CPP20_SYMBOLS_PATH}" \
+   CUDA_VISIBLE_DEVICES="" \
+  .venv/bin/pytest cpp20_symbols_tests

@@ -1,0 +1,102 @@
+- sections:
+    - local: index
+      title: Kernels
+    - local: why_kernels
+      title: Why kernels?
+    - local: installation
+      title: Installation
+  title: Get started
+- sections:
+    - local: basic-usage
+      title: Quickstart
+    - local: layers
+      title: Use layers
+    - local: locking
+      title: Lock kernel versions
+    - local: env
+      title: Environment variables
+    - local: integrating-kernels
+      title: Projects using kernels
+    - local: migration
+      title: Migrate from older versions
+    - local: security
+      title: Kernels security
+    - local: faq
+      title: FAQ
+  title: Use kernels
+- sections:
+    - local: api/kernels
+      title: Kernels
+    - local: api/layers
+      title: Layers
+  title: Python API
+- sections:
+    - local: cli
+      title: Overview
+    - local: cli-cache
+      title: kernels cache ls
+    - local: cli-info
+      title: kernels info
+    - local: cli-describe-api
+      title: kernels describe-api
+    - local: cli-variants
+      title: kernels variants
+    - local: cli-versions
+      title: kernels versions (deprecated)
+    - local: cli-lock
+      title: kernels lock
+    - local: cli-download
+      title: kernels download
+    - local: cli-benchmark
+      title: kernels benchmark
+    - local: cli-verify-signature
+      title: kernels verify-signature
+  title: kernels CLI
+- sections:
+    - local: builder/writing-kernels
+      title: Write kernels
+    - local: builder/build
+      title: Build with Nix
+    - local: builder/local-dev
+      title: Develop locally
+    - local: builder/ide-setup
+      title: Set up your IDE
+    - local: builder/metal
+      title: Set up for Metal kernels
+    - local: builder/agents-guide
+      title: Develop kernels with agents
+    - local: builder/security
+      title: Secure your kernels
+    - local: builder/github-actions
+      title: GitHub Actions & HF Jobs
+  title: Build kernels
+- sections:
+    - local: builder-cli
+      title: CLI reference for kernel-builder
+    - local: cli-skills
+      title: Install agent skills
+  title: kernel-builder CLI
+- sections:
+    - local: builder/triton-autotune
+      title: Ship Triton autotune configurations
+  title: Advanced practices
+- sections:
+    - local: kernel-requirements
+      title: Kernel requirements
+    - local: builder/build-variants
+      title: Build variants
+  title: Kernel specifications
+- sections:
+    - local: builder/why-nix
+      title: Why Nix?
+    - local: builder/design-overview
+      title: Architecture overview
+    - local: builder/design-nix-builder
+      title: Nix builder design
+  title: Concepts & design
+- sections:
+    - local: talks
+      title: Talks
+    - local: blog
+      title: Blog posts
+  title: Resources

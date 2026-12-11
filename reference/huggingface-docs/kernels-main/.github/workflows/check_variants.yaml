@@ -1,0 +1,47 @@
+name: "Check build variants"
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened] # trigger on PRs
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  build:
+    permissions:
+      contents: read
+    name: Check build variants
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Generate variants JSON
+        run: nix eval --raw .#lib.allBuildVariantsJSON | nix run nixpkgs#jq 'walk(if type == "array" then sort else . end)' > nix-builder/build-variants.json
+      - name: Check if variants JSON is up-to-date
+        run: |
+          if git diff --exit-code nix-builder/build-variants.json; then
+            echo "✅ variants.json is up-to-date"
+          else
+            echo "🛑 regenerate variants.json: nix eval --raw .#lib.allBuildVariantsJSON | nix run nixpkgs#jq 'walk(if type == "array" then sort else . end)' > nix-builder/build-variants.json"
+            exit 1
+          fi
+      - name: Generate variants Markdown
+        run: nix run nixpkgs#python3 nix-builder/scripts/gen_variants_markdown.py
+      - name: Check if variants Markdown is up-to-date
+        run: |
+          if git diff --exit-code docs/source/builder/build-variants.md; then
+            echo "✅ docs/source/buidler/build-variants.md is up-to-date"
+          else
+            echo "🛑 regenerate docs/build-variants: nix run nixpkgs#python3 nix-builder/scripts/gen_variants_markdown.py"
+            exit 1
+          fi

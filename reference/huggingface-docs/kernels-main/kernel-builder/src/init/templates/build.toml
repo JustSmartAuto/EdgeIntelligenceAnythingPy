@@ -1,0 +1,68 @@
+[general]
+name = "{{ kernel_name }}"
+license = "{{ license }}"
+backends = [
+{% for backend in backends %}
+  "{{ backend }}",
+{% endfor %}
+]
+version = 1
+edition = 6
+
+[general.hub]
+repo-id = "{{ repo_id }}"
+
+[torch]
+src = [
+  "torch-ext/torch_binding.cpp",
+  "torch-ext/torch_binding.h",
+]
+{% if has_cuda %}
+
+[kernel.{{ kernel_name_normalized }}]
+language = "cpp-cuda"
+depends = ["torch"]
+src = ["{{ kernel_name_normalized }}_cuda/{{ kernel_name_normalized }}.cu"]
+{% endif %}
+{% if has_metal %}
+
+[kernel.{{ kernel_name_normalized }}_metal]
+language = "cpp-metal"
+depends = ["torch"]
+src = [
+  "{{ kernel_name_normalized }}_metal/{{ kernel_name_normalized }}.mm",
+  "{{ kernel_name_normalized }}_metal/{{ kernel_name_normalized }}.metal",
+]
+{% endif %}
+{% if has_rocm %}
+
+[kernel.{{ kernel_name_normalized }}_rocm]
+language = "cpp-rocm"
+depends = ["torch"]
+rocm-archs = [
+  "gfx906",
+  "gfx908",
+  "gfx90a",
+  "gfx940",
+  "gfx941",
+  "gfx942",
+  "gfx1030",
+  "gfx1100",
+  "gfx1101",
+]
+src = ["{{ kernel_name_normalized }}_cuda/{{ kernel_name_normalized }}.cu"]
+{% endif %}
+{% if has_xpu %}
+
+[kernel.{{ kernel_name_normalized }}_xpu]
+language = "cpp-xpu"
+depends = ["torch"]
+src = ["{{ kernel_name_normalized }}_xpu/{{ kernel_name_normalized }}.cpp"]
+{% endif %}
+{% if has_cpu %}
+
+[kernel.{{ kernel_name_normalized }}_cpu]
+language = "cpp-cpu"
+depends = ["torch"]
+src = ["{{ kernel_name_normalized }}_cpu/{{ kernel_name_normalized }}_cpu.cpp"]
+{% endif %}

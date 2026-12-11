@@ -1,0 +1,39 @@
+name: "Check PR author is vouched"
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+
+permissions: {}
+
+jobs:
+  check:
+    permissions:
+      contents: read
+      pull-requests: write
+    name: Check PR author
+    runs-on: ubuntu-latest
+    steps:
+      # When a maintainer reopens a PR that was auto-closed, don't run the
+      # vouch check again (it would just re-close it). Reopens by the PR author
+      # or other non-maintainers still get checked.
+      - name: Skip if a maintainer reopened the PR
+        id: maintainer
+        if: github.event.action == 'reopened'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+        run: |
+          PERM=$(gh api "repos/${REPO}/collaborators/${ACTOR}/permission" --jq '.permission')
+          echo "Actor ${ACTOR} reopened the PR with permission: ${PERM}"
+          if [ "$PERM" = "admin" ] || [ "$PERM" = "write" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: mitchellh/vouch/action/check-pr@d66fa29a64600490892131ad87597c30c91fcac4 # v1.5.0
+        if: steps.maintainer.outputs.skip != 'true'
+        with:
+          pr-number: ${{ github.event.pull_request.number }}
+          auto-close: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
