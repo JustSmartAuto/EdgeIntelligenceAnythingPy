@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NanoSAM / MobileSAM · TensorFlow.js</title>
+<style>
+  :root { --ok: #2e7d32; --bad: #c62828; --accent: #1565c0; --warn: #ef6c00; }
+  body { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; margin: 0; background: #f5f6f8; color: #222; }
+  header { background: #1565c0; color: #fff; padding: 14px 24px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header p { margin: 4px 0 0; font-size: 13px; opacity: .85; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .card { background: #fff; border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size: 15px; margin: 0 0 10px; color: #333; }
+  .stage { position: relative; line-height: 0; border-radius: 8px; overflow: hidden; background: #111; }
+  #stage-canvas { width: 100%; height: auto; cursor: crosshair; touch-action: none; }
+  .status-row { display: flex; gap: 10px; align-items: center; font-size: 13px; margin-bottom: 10px; flex-wrap: wrap; }
+  #backend { background: #e3f2fd; color: #1565c0; padding: 2px 10px; border-radius: 12px; font-weight: 600; }
+  #status.ok { color: var(--ok); }
+  #status.bad { color: var(--bad); }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 7px 14px; font-size: 13px; cursor: pointer; }
+  button:disabled { background: #bbb; cursor: not-allowed; }
+  button.ghost { background: #eceff1; color: #333; }
+  .hint { font-size: 12px; color: #888; margin: 8px 0 0; }
+  table.metrics { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.metrics td { padding: 4px 0; vertical-align: top; }
+  table.metrics td:first-child { color: #666; width: 46%; }
+  table.metrics td:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .good { color: var(--ok); }
+  .mid { color: var(--warn); }
+  .bad { color: var(--bad); }
+  .mask-row { display: flex; gap: 8px; align-items: center; font-size: 12.5px; margin: 4px 0; }
+  .mask-row .bar { flex: 1; height: 10px; background: #eceff1; border-radius: 5px; overflow: hidden; }
+  .mask-row .bar > i { display: block; height: 100%; background: #90a4ae; }
+  .mask-row.best .bar > i { background: var(--ok); }
+  .sep { height: 1px; background: #eee; margin: 10px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NanoSAM / MobileSAM · 提示式分割</h1>
+  <p>TensorFlow.js 移植 · TinyViT(1024) + PromptEncoder + MaskDecoder · 权重来自 nvidia-docs/nanosam-main/assets/mobile_sam.pt（9.8M 参数，不含未使用的 ImageNet 分类头）</p>
+</header>
+<main>
+  <section class="card">
+    <div class="status-row">
+      <span id="status">初始化中...</span>
+      <span id="backend">-</span>
+      <span id="timing"></span>
+    </div>
+    <div class="stage"><canvas id="stage-canvas"></canvas></div>
+    <p style="margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap">
+      <button id="btn-clear" class="ghost">清空提示</button>
+      <button id="btn-box" class="ghost">用参考框分割</button>
+      <button id="btn-align">与 PyTorch 参考对齐</button>
+    </p>
+    <p class="hint">左键单击=正样本点，Shift+左键=负样本点，按下拖动=框选提示。编码只做一次，之后每次提示只跑解码器。</p>
+  </section>
+
+  <section class="card">
+    <h2>推理指标</h2>
+    <table class="metrics" id="metrics">
+      <tr><td>编码耗时</td><td id="m-enc">-</td></tr>
+      <tr><td>解码耗时</td><td id="m-dec">-</td></tr>
+      <tr><td>特征图尺寸</td><td id="m-feat">-</td></tr>
+      <tr><td>得分 (3 masks)</td><td id="m-scores">-</td></tr>
+      <tr><td>前景面积占比</td><td id="m-area">-</td></tr>
+    </table>
+    <div id="mask-bars"></div>
+    <div class="sep"></div>
+    <h2>与 PyTorch 参考对齐</h2>
+    <table class="metrics" id="align">
+      <tr><td>特征图 max|Δ|</td><td id="a-feat">-</td></tr>
+      <tr><td>特征图 mean|Δ|</td><td id="a-feat-mean">-</td></tr>
+      <tr><td>低分 mask max|Δ|</td><td id="a-low">-</td></tr>
+      <tr><td>解码器隔离 max|Δ|</td><td id="a-dec">-</td></tr>
+      <tr><td>得分 Δ</td><td id="a-scores">-</td></tr>
+      <tr><td>掩码 IoU</td><td id="a-iou">-</td></tr>
+    </table>
+    <p class="hint" id="align-hint">点击「与 PyTorch 参考对齐」后会与 scripts/export_reference.py 的产物逐项比较。</p>
+  </section>
+</main>
+<script src="/tf.js"></script>
+<script src="/tf-backend-webgpu.js"></script>
+<script src="/src/ops.js"></script>
+<script src="/src/weights.js"></script>
+<script src="/src/tinyvit.js"></script>
+<script src="/src/prompt-encoder.js"></script>
+<script src="/src/mask-decoder.js"></script>
+<script src="/src/sam.js"></script>
+<script src="/demo.js"></script>
+</body>
+</html>

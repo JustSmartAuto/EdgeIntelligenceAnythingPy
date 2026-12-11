@@ -1,0 +1,21 @@
+{
+  "name": "nanosam-tfjs",
+  "version": "0.1.0",
+  "description": "NanoSAM / MobileSAM 提示式分割 - TensorFlow.js (WebGPU) 移植",
+  "main": "predict.js",
+  "scripts": {
+    "predict": "node predict.js",
+    "demo": "node serve-demo.js",
+    "verify": "node verify-browser.js",
+    "lint": "node --check config.js && node --check predict.js && node --check serve-demo.js && node --check verify-browser.js && node --check src/ops.js && node --check src/weights.js && node --check src/image.js && node --check src/tinyvit.js && node --check src/prompt-encoder.js && node --check src/mask-decoder.js && node --check src/sam.js && node --check browser/demo.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-webgpu": "^4.22.0",
+    "puppeteer-core": "^26.0.0"
+  }
+}

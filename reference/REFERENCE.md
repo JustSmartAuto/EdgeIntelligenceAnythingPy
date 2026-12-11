@@ -17,11 +17,12 @@
 | `tfjs-master/` | TF.js 源码 | tensorflow/tfjs（Apache-2.0） | 38.9 MB | 3 561 | WebGL / WebGPU 后端实现参考 |
 | `huggingface-docs/` | 算法库源码 | Transformers / Diffusers / timm / Kernels | 165.4 MB | 11 159 | PyTorch 侧模型与算子参考 |
 | `nvidia-docs/` | 边缘部署参考 | NVIDIA-AI-IOT/nanosam（Apache-2.0） | 46.6 MB | 57 | Jetson + TensorRT 实时分割方案 |
+| `nanosam-tfjs/` | TF.js 移植 | 本项目内部（Apache-2.0，权重源自 MobileSAM） | 47.1 MB | 27 | NanoSAM/MobileSAM 提示式分割的浏览器端实现 |
 | `solid-glass-main/` | UI 设计系统 | deeplethe/solid-glass（MIT） | 2.8 MB | 771 | 工作台玻璃拟态视觉语言 |
 | `craft-anything-main/` | 独立桌面应用 | storytold/craft-anything（MIT OR Apache-2.0） | 29.4 MB | 1 534 | AI 辅助软件分析/重建的工程结构参考 |
 | `cognex-vidi-icons/` | 图标素材 | Cognex ViDi Training UI（专有） | 0.4 MB | 55 | 图标与交互素材的视觉参考 |
 
-总体积约 **1.27 GB**，其中约 **939 MB** 是三个 TF.js 工程的 `node_modules/`（已被根 `.gitignore` 忽略）。
+总体积约 **1.32 GB**，其中约 **939 MB** 是四个 TF.js 工程的 `node_modules/`（已被根 `.gitignore` 忽略）。
 
 ---
 
@@ -127,14 +128,29 @@ TensorFlow.js 官方 monorepo，包含 core、layers、converter、data、vis �
 - 关键位置：`nanosam-main/nanosam/`、`nanosam-main/examples/`、`nanosam-main/docker/`、`nanosam-main/README.md`
 - 与主工程关系：作为「分割模型边缘化部署」的参考路线（TensorRT + Jetson），当前主工程的分割训练仍是浏览器内 U-Net-lite，推理服务使用经典 CV 兜底。
 
-## 8. solid-glass-main — UI 设计系统
+## 8. nanosam-tfjs — NanoSAM/MobileSAM 的 TensorFlow.js 移植
+
+把 `nvidia-docs/nanosam-main` 的提示式分割移植到 TF.js（WebGPU 优先，WebGL/CPU 回退），直接加载该工程自带的 `assets/mobile_sam.pt`（TinyViT + PromptEncoder + MaskDecoder，导出 979.7 万参数 / 37.4 MB）。
+
+- 目录：[nanosam-tfjs/](nanosam-tfjs/)，许可证 Apache-2.0（权重源自 MobileSAM）
+- 入口：
+  - [README.md](nanosam-tfjs/README.md)：流程、结构映射、数值对齐结果与踩坑记录
+  - [scripts/convert_weights.py](nanosam-tfjs/scripts/convert_weights.py)：PyTorch state_dict → `weights.bin` + `manifest.json`（BatchNorm 折叠）
+  - [scripts/export_reference.py](nanosam-tfjs/scripts/export_reference.py)：PyTorch 参考输出（特征/mask/得分/掩码）
+  - [src/tinyvit.js](nanosam-tfjs/src/tinyvit.js)、[src/mask-decoder.js](nanosam-tfjs/src/mask-decoder.js)：编码器与解码器
+  - [predict.js](nanosam-tfjs/predict.js)、[verify-browser.js](nanosam-tfjs/verify-browser.js)：Puppeteer 编排的推理与交互验证
+- 对齐结果（同一输入，示例图 dogs.jpg + 参考框）：特征 max\|Δ\| `3.8e-6`、低分辨率 mask logits max\|Δ\| `5.8e-4`、得分差 `0`、上采样后掩码 IoU `0.975`。
+- 与主工程关系：**尚未接入**主工程，作为「分割模型浏览器端推理」的可运行参考；主工程当前的分割仍用 U-Net-lite。
+- 注意：追求与 PyTorch 一致时踩到的几个坑（stride=2 的补边语义、`attention_biases` 实际未生效、`ConvTranspose2d` 的 bias、NHWC 展平顺序、`tf.tidy` 回收缓存的权重）都写在 README 里，改结构前建议先读。
+
+## 9. solid-glass-main — UI 设计系统
 
 shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看是实心、近看有材质」的克制玻璃质感。
 
 - 上游：<https://github.com/deeplethe/solid-glass>，MIT
 - 与主工程关系：主工程没有引入 React 组件，只在 [../assets/solid-glass.css](../assets/solid-glass.css)（7.3 KB）中借用其配色、边框、阴影与层次语言；工作台与标注页的视觉基调来源于此。
 
-## 9. craft-anything-main — 独立 AI 逆向工程应用
+## 10. craft-anything-main — 独立 AI 逆向工程应用
 
 纯 Rust 实现的桌面应用 / CLI / MCP 服务：通过真实检查工具分析网站、桌面应用、手机应用和游戏，再由编码代理重建并逐项比对。
 
@@ -142,7 +158,7 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 - 关键位置：`crates/`（L0-L6 分层）、`apps/`、`docs/extending.md`、`AGENTS.md`
 - 与主工程关系：**无代码依赖**，仅作为「工具型 AI 应用」的工程结构、分层与自动化接口设计参考。目录内 `AGENTS.md` 是该仓库的代理规则，不适用于本仓库。
 
-## 10. cognex-vidi-icons — Cognex ViDi UI 图标素材
+## 11. cognex-vidi-icons — Cognex ViDi UI 图标素材
 
 从 Cognex ViDi Training UI 的 WPF 程序集与插件中提取的图标、SVG 与位图资源。
 
@@ -177,6 +193,7 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 | `tfjs-master` | Apache-2.0 | 保留版权与 NOTICE |
 | `huggingface-docs/*` | Apache-2.0 | 保留版权与 NOTICE |
 | `nvidia-docs/nanosam-main` | Apache-2.0 | 模型权重另有 NVIDIA 条款时需单独确认 |
+| `nanosam-tfjs` | Apache-2.0 | 权重 `models/weights.bin` 转自 MobileSAM，保留其版权与 NOTICE |
 | `solid-glass-main` | MIT | 保留版权声明 |
 | `craft-anything-main` | MIT OR Apache-2.0 | 二选一，保留对应声明 |
 | `cognex-vidi-icons` | 专有，无许可证 | 禁止外发与产品内使用 |
@@ -184,6 +201,7 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 ## 体积与版本库维护
 
 - 三个 TF.js 工程各含约 313 MB `node_modules/`，已被根 [.gitignore](../.gitignore) 的 `node_modules/` 规则忽略，不会入库。
+- `nanosam-tfjs` 入库 37.4 MB 的 `models/weights.bin`（转换产物，可用 `scripts/convert_weights.py` 重建）与约 9.3 MB 的 PyTorch 参考输出；调试用的 `models/reference/dbg*_*.f32` 已在本地 `.gitignore` 中排除。
 - `reference/` 下已有约 **17 459** 个文件被主仓库跟踪；新增大型源码快照会显著增大仓库体积，导入前建议先确认是否只保留关键子目录。
 - `nanodet-plus-tfjs_2612101031/nanodet-plus-tfjs` 与 `vit-mnist-tfjs_2612111155/vit-mnist-tfjs` 内含独立 `.git` 目录（前者约 84 MB），主仓库不会跟踪其历史；如需更新，按原仓库方式拉取后整体替换快照。
 - 当前 `reference/.gitignore` 为空文件，没有实际忽略规则；如希望参考工程完全不入库，需要在此补充规则（会与现有已跟踪文件冲突，需先 `git rm --cached`）。
