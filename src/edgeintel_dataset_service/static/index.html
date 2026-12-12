@@ -252,6 +252,17 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .small-btn:hover{border-color:var(--accent);color:var(--accent)}
 .notice{background:#f8fafc;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:11px 14px;font-size:12.5px;color:var(--muted);line-height:1.7}
 
+/* ================= 训练管理器（内嵌 TrainingWeb） ================= */
+.train-shell{height:100%;display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.train-bar{
+  flex:0 0 auto;display:flex;align-items:center;gap:12px;
+  padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);
+  font-size:12px;color:var(--muted);
+}
+.train-bar .spacer{flex:1 1 auto}
+.train-bar a.small-btn{text-decoration:none;color:var(--muted)}
+#trainingFrame{flex:1 1 auto;width:100%;height:100%;border:0;min-height:0;background:#fff}
+
 /* ================= 日志 ================= */
 .log-page{height:100%;display:flex;flex-direction:column;min-height:0;background:#0f1419}
 .log-toolbar{
@@ -473,39 +484,14 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 
 <!-- ================= 训练管理器 ================= -->
 <section class="view single" id="view-training">
-  <div class="page">
-    <div class="page-inner">
-      <div class="page-head">
-        <h2>训练管理器</h2>
-        <p>从标注数据集出发，选择训练方式并跟踪训练产物。</p>
-      </div>
-      <div class="cards">
-        <div class="card">
-          <div class="card-top">
-            <span class="card-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 19V5m0 14h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 15l3.2-4 2.8 2.4L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            <h3>浏览器训练（TensorFlow.js）</h3>
-          </div>
-          <p>选择导出的数据集目录，在 Chrome / Edge 中本地训练分类、定位或分割模型；分割还可用 NanoSAM 提示式生成掩码并导出标注。训练后导出模型文件用于推理页。</p>
-          <div class="row"><span class="chip info mono">TrainingWeb/index.html</span><span class="chip">浏览器直接打开</span></div>
-        </div>
-        <div class="card">
-          <div class="card-top">
-            <span class="card-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.5 20 8v8l-8 4.5L4 16V8l8-4.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M4 8l8 4.5L20 8" stroke="currentColor" stroke-width="1.5"/></svg></span>
-            <h3>ViT 微调（PyTorch）</h3>
-          </div>
-          <p>使用 ClassifyAnythingPy 对 google/vit-base-patch16-224 微调，按类别子目录读取图片并输出到 outputs/vit-finetuned。</p>
-          <div class="row"><span class="chip info mono">poetry run python src/classification_utils/fine_tuning_vit.py</span></div>
-        </div>
-      </div>
-      <div class="section-title">训练任务</div>
-      <div class="empty-box">
-        <b>暂无训练任务</b>
-        训练任务由训练页或外部脚本执行。请先在数据集管理器中完成标注并导出数据集。
-        <div class="row" style="justify-content:center;margin-top:14px">
-          <button class="btn primary" data-goto="datasets">前往数据集管理器</button>
-        </div>
-      </div>
+  <div class="train-shell">
+    <div class="train-bar">
+      <span>TensorFlow.js 训练与推理 · 全部在本地浏览器内核执行，图片不上传</span>
+      <span class="spacer"></span>
+      <button class="small-btn" id="btnTrainingReload">刷新</button>
+      <a class="small-btn" href="/training/index.html" target="_blank" rel="noopener">在新窗口打开</a>
     </div>
+    <iframe id="trainingFrame" title="TensorFlow.js 训练与推理"></iframe>
   </div>
 </section>
 
@@ -714,6 +700,14 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
   }
 
   // ================= 模块切换 =================
+  var trainingLoaded = false;
+  function ensureTraining() {
+    var frame = $("trainingFrame");
+    if (!frame || trainingLoaded) return;
+    frame.src = "/training/index.html";
+    trainingLoaded = true;
+  }
+
   function activateTab(name) {
     if (!$("view-" + name)) name = "datasets";
     document.querySelectorAll(".tab").forEach(function (btn) {
@@ -737,6 +731,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
       loadHuman();
       state.humanTimer = setInterval(loadHuman, 1000);
       state.humanTick = setInterval(tickHumanCountdowns, 200);
+    } else if (name === "training") {
+      ensureTraining();
     } else if (name === "settings") {
       loadHealth();
     } else if (name === "logs") {
@@ -750,6 +746,13 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
   });
   document.querySelectorAll("[data-goto]").forEach(function (btn) {
     btn.addEventListener("click", function () { activateTab(btn.getAttribute("data-goto")); });
+  });
+
+  $("btnTrainingReload").addEventListener("click", function () {
+    var frame = $("trainingFrame");
+    if (!frame) return;
+    trainingLoaded = true;
+    frame.src = "/training/index.html?t=" + Date.now();
   });
 
   // ================= 服务状态 =================

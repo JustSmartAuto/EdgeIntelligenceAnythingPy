@@ -95,7 +95,7 @@ VisionPro 翻译为 Record / PanDuan / BLXM
 
 分割训练支持两种方式：默认训练轻量 **U-Net-lite**；也可切换到移植自 `reference/nanosam-tfjs` 的 **NanoSAM（MobileSAM ViT-T）提示式分割**，加载 `TrainingWeb/models/nanosam/` 自带权重（约 37 MB）后，在图片上点选正/负点或拖拽画框生成掩码，并导出 X-AnyLabeling 多边形标注 JSON 或二值掩码 PNG，再把标注与图片交给 U-Net-lite 训练。图像编码只需一次，后续提示仅运行解码器。
 
-直接用 Chrome 或 Edge 打开页面即可，无需安装 Python 依赖或启动服务器。训练和推理均在本地执行，不会上传图片；训练页默认使用 WebGL 后端，也可切换到 WebGPU（Chrome/Edge 113+，不可用时自动回退 WebGL）。NanoSAM 的“加载内置权重”通过 fetch 读取，需以 HTTP 方式打开页面（例如 `python -m http.server`）；以 `file://` 打开时请在页面中手动选择 `manifest.json` 与 `weights.bin`。
+工作台「训练管理器」已通过 `/training/` 内嵌该页面，启动后无需另外打开浏览器。也可以直接用 Chrome 或 Edge 打开 `TrainingWeb/index.html`，无需安装 Python 依赖或启动服务器。训练和推理均在本地执行，不会上传图片；训练页默认使用 WebGL 后端，也可切换到 WebGPU（Chrome/Edge 113+，不可用时自动回退 WebGL）。NanoSAM 的“加载内置权重”通过 fetch 读取，需以 HTTP 方式打开页面（例如 `python -m http.server`）；以 `file://` 打开时请在页面中手动选择 `manifest.json` 与 `weights.bin`。
 
 ## ClassifyAnythingPy
 

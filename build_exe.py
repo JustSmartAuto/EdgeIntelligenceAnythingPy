@@ -26,6 +26,7 @@ ASSETS = ROOT / "assets"
 SRC = ROOT / "src"
 ENTRY = SRC / "edgeintel_dataset_service" / "app.py"
 STATIC = SRC / "edgeintel_dataset_service" / "static"
+TRAINING_WEB = ROOT / "TrainingWeb"
 LAUNCHER = ROOT / "launcher" / "StartupLauncher.cs"
 LAUNCHER_IPC = ROOT / "launcher" / "StartupBannerIpc.cs"
 ICON = ASSETS / "pytorch.ico"
@@ -95,6 +96,8 @@ def main() -> None:
         sys.exit(f"未找到图标文件：{ICON}")
     if not ENTRY.exists():
         sys.exit(f"未找到入口文件：{ENTRY}")
+    if not TRAINING_WEB.exists():
+        sys.exit(f"未找到训练页目录：{TRAINING_WEB}")
 
     stamp = datetime.now().strftime("%Y%m%d%H%M%S")
     name = f"{APP_NAME}_{stamp}"
@@ -112,6 +115,7 @@ def main() -> None:
         "--paths", str(SRC),
         "--add-data", f"{ASSETS};assets",
         "--add-data", f"{STATIC};static",
+        "--add-data", f"{TRAINING_WEB};TrainingWeb",
         "--collect-all", "torch",
         "--collect-all", "PIL",
         "--collect-all", "webview",

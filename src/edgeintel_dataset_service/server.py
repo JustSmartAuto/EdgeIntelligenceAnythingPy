@@ -18,7 +18,7 @@ from .database import DatasetStore, gzip_text, parse_json_body
 from .human_service import HumanTaskQueue
 from .image_utils import make_display_image, make_thumb
 from .log_stream import get_hub
-from .paths import bundle_dir, executable_dir, static_dir
+from .paths import bundle_dir, executable_dir, static_dir, training_web_dir
 from .runtime import environment_info
 from . import tasks
 
@@ -195,6 +195,8 @@ def _make_handler(server: DatasetServer):
                     return self.serve_static("dataset.html")
                 if parts[0] == "annotator":
                     return self.serve_static("annotator.html")
+                if parts[0] == "training":
+                    return self.serve_training(parts[1:])
                 if parts[0] in {"assets", "webui"}:
                     return self.serve_static(parts[-1])
                 if len(parts) >= 2 and parts[0] == "api":
@@ -236,6 +238,26 @@ def _make_handler(server: DatasetServer):
                         break
             if not file_path.exists() or not file_path.is_file():
                 return self.bad("静态文件不存在", 404)
+            data = file_path.read_bytes()
+            mime, _ = mimetypes.guess_type(str(file_path))
+            self.send_bytes(200, mime or "application/octet-stream", data)
+
+        def serve_training(self, seg: list[str]):
+            """服务工程根目录的 TrainingWeb，供训练管理器 iframe 直接内嵌。"""
+            root = training_web_dir()
+            if root is None:
+                return self.bad("未找到 TrainingWeb 目录", 404)
+            rel = "/".join(seg) if seg else "index.html"
+            root_resolved = root.resolve()
+            file_path = (root / rel).resolve()
+            try:
+                file_path.relative_to(root_resolved)
+            except ValueError:
+                return self.bad("非法的训练页路径", 400)
+            if file_path.is_dir():
+                file_path = file_path / "index.html"
+            if not file_path.is_file():
+                return self.bad("训练页文件不存在", 404)
             data = file_path.read_bytes()
             mime, _ = mimetypes.guess_type(str(file_path))
             self.send_bytes(200, mime or "application/octet-stream", data)

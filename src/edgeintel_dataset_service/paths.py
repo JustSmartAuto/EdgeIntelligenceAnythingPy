@@ -45,6 +45,15 @@ def static_dir() -> Path:
     return bundle_dir() / "static"
 
 
+def training_web_dir() -> Path | None:
+    """TrainingWeb 静态目录：PyInstaller 解包目录、exe 同级或源码工程根目录。"""
+    for base in (bundle_dir(), executable_dir()):
+        candidate = base / "TrainingWeb"
+        if (candidate / "index.html").is_file():
+            return candidate
+    return None
+
+
 def default_config_path() -> Path:
     return writable_data_dir() / "config.json"
 
