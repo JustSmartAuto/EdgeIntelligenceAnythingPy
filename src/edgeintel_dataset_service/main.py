@@ -222,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
         banner.report("正在连接 MQTT 推理服务…")
     if ipc is not None:
         ipc.status("正在连接 MQTT 推理服务…")
-    mqtt_service = MqttInferenceService(config, server.store)
+    mqtt_service = MqttInferenceService(config, server.store, server.spaces)
     server.mqtt = mqtt_service
     server.human.set_publisher(mqtt_service.publish_response)
     mqtt_service.human = server.human

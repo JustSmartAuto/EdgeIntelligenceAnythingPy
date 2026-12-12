@@ -18,9 +18,10 @@ WRAPPER_ID_KEY = "_mqtt_id"
 
 
 class MqttInferenceService:
-    def __init__(self, config: ServiceConfig, store: DatasetStore):
+    def __init__(self, config: ServiceConfig, store: DatasetStore, spaces: Any = None):
         self.config = config
         self.store = store
+        self.spaces = spaces
         mqtt_config = config.mqtt
         self._topics: dict[str, str] = {
             "segment": (mqtt_config.topics or {}).get("segment", "/justsmart/edgeintelligence/segment/raw"),
@@ -33,6 +34,7 @@ class MqttInferenceService:
         self._connected = False
         self._last_error = ""
         self._client_id = f"{mqtt_config.client_id_prefix}-{uuid.uuid4().hex[:8]}"
+        self._subscribed: set[str] = set()
         # 人工处理队列由 main 注入；enabled 时除 _test 请求外都转人工标注。
         self.human: Any = None
 
@@ -83,8 +85,30 @@ class MqttInferenceService:
         self._connected = False
         self._executor.shutdown(wait=False)
 
+    def _all_topics(self) -> set[str]:
+        topics = set(self._topics.values())
+        if self.spaces is not None:
+            topics.update(self.spaces.topics())
+        return topics
+
+    def refresh_space_subscriptions(self) -> None:
+        """Space 启用/停用后同步订阅，避免重启 MQTT 客户端。"""
+        client = self._client
+        if client is None or not self._connected:
+            return
+        try:
+            wanted = self._all_topics()
+            for topic in self._subscribed - wanted:
+                client.unsubscribe(topic)
+            for topic in wanted - self._subscribed:
+                client.subscribe(topic, qos=int(self.config.mqtt.qos))
+            self._subscribed = wanted
+            log_info("MQTT 已同步推理主题：" + ", ".join(sorted(wanted)))
+        except Exception as exc:  # noqa: BLE001
+            log_error("MQTT 同步 Space 主题失败", exc)
+
     def status(self) -> dict[str, Any]:
-        return {
+        result = {
             "enabled": bool(self.config.mqtt.enabled),
             "connected": self._connected,
             "host": self.config.mqtt.host,
@@ -96,6 +120,10 @@ class MqttInferenceService:
             "recordTable": self.store.inference_table(),
             "lastError": self._last_error,
         }
+        if self.spaces is not None:
+            result["spaceTopics"] = sorted(self.spaces.topics())
+            result["spaces"] = self.spaces.summary()
+        return result
 
     # ------------- paho 回调 -------------
 
@@ -108,14 +136,17 @@ class MqttInferenceService:
                 return
             self._connected = True
             self._last_error = ""
-            for topic in self._topics.values():
+            topics = self._all_topics()
+            for topic in topics:
                 client.subscribe(topic, qos=int(self.config.mqtt.qos))
-            log_info("MQTT 已连接并订阅推理主题：" + ", ".join(self._topics.values()))
+            self._subscribed = set(topics)
+            log_info("MQTT 已连接并订阅推理主题：" + ", ".join(sorted(topics)))
         except Exception as exc:  # noqa: BLE001
             log_error("MQTT 订阅失败", exc)
 
     def _on_disconnect(self, client, userdata, flags, reason_code, properties=None):
         self._connected = False
+        self._subscribed = set()
         if int(getattr(reason_code, "value", reason_code) or 0) != 0:
             log_warning(f"MQTT 连接断开：{reason_code}，将自动重连")
 
@@ -170,6 +201,14 @@ class MqttInferenceService:
         flags = body.get("flags")
         if isinstance(flags, dict) and flags.get("isResponse"):
             return None
+
+        space = self.spaces.route(topic) if self.spaces is not None else None
+        if space is not None:
+            # Space 主题优先于人工队列与经典推理；禁用/加载失败由 Space 自己回执。
+            response = self.spaces.handle(space, body, topic)
+            response["flags"]["requestId"] = request_id or None
+            self._record(space.task, topic, request_id, body, response)
+            return self._respond(topic, request_id, response, publish)
 
         task = str(body.get("task") or "").strip().lower() or self._task_for_topic(topic)
         if task not in {"segment", "classify", "locate"}:

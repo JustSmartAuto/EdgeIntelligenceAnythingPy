@@ -20,6 +20,7 @@ from .image_utils import make_display_image, make_thumb
 from .log_stream import get_hub
 from .paths import bundle_dir, executable_dir, static_dir, training_web_dir
 from .runtime import environment_info
+from .spaces import SpaceManager
 from . import tasks
 
 
@@ -64,6 +65,7 @@ class DatasetServer:
         self._httpd: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
         self.mqtt: Any = None
+        self.spaces = SpaceManager()
         self.human = HumanTaskQueue(config, self.store)
 
     def _build_base_url(self) -> str:
@@ -77,6 +79,7 @@ class DatasetServer:
 
     def start(self, block: bool = False) -> None:
         self.human.start()
+        self.spaces.preload()
         handler = _make_handler(self)
         base_port = int(self.config.port)
         hosts = ["0.0.0.0", "127.0.0.1"] if self.config.allow_lan else ["127.0.0.1"]
@@ -115,6 +118,7 @@ class DatasetServer:
 
     def stop(self) -> None:
         self.human.stop()
+        self.spaces.stop()
         if self._httpd is not None:
             self._httpd.shutdown()
             self._httpd.server_close()
@@ -181,6 +185,13 @@ def _make_handler(server: DatasetServer):
             length = int(self.headers.get("Content-Length") or 0)
             raw = self.rfile.read(length) if length > 0 else b""
             return parse_json_body(raw)
+
+        def sync_space_subscriptions(self):
+            try:
+                if server.mqtt is not None:
+                    server.mqtt.refresh_space_subscriptions()
+            except Exception as exc:  # noqa: BLE001
+                log_error("同步 Space 主题失败", exc)
 
         # ---- HTTP ----
         def do_OPTIONS(self):  # noqa: N802
@@ -343,6 +354,8 @@ def _make_handler(server: DatasetServer):
                 return self.send_json(200, status)
             if seg == ["human", "tasks"]:
                 return self.send_json(200, server.human.list_tasks())
+            if seg == ["spaces"]:
+                return self.send_json(200, {"spaces": server.spaces.list_dto()})
             if len(seg) == 3 and seg[:2] == ["human", "tasks"]:
                 task = server.human.get_task(int(seg[2]))
                 if not task:
@@ -429,6 +442,38 @@ def _make_handler(server: DatasetServer):
         # ---- API 写 ----
         def route_api_write(self, seg: list[str], method: str):
             store = server.store
+            if seg == ["spaces", "import"] and method == "POST":
+                body = self.body_json()
+                try:
+                    space = server.spaces.import_space(body)
+                except Exception as exc:  # noqa: BLE001
+                    return self.bad(f"Space 导入失败：{exc}", 400)
+                self.sync_space_subscriptions()
+                return self.send_json(200, {"ok": True, "space": space, "message": "Space 已发布"})
+            if len(seg) == 3 and seg[0] == "spaces" and method == "POST":
+                body = self.body_json()
+                try:
+                    if seg[2] == "enable":
+                        space = server.spaces.set_enabled(seg[1], bool(body.get("enabled")))
+                    elif seg[2] == "params":
+                        space = server.spaces.set_params(seg[1], body.get("params") or {})
+                    elif seg[2] == "reload":
+                        space = server.spaces.reload(seg[1])
+                    elif seg[2] == "test":
+                        return self.send_json(200, server.spaces.test_inference(seg[1], body))
+                    else:
+                        return self.bad("接口不存在", 404)
+                except Exception as exc:  # noqa: BLE001
+                    return self.bad(str(exc), 400)
+                self.sync_space_subscriptions()
+                return self.send_json(200, {"ok": True, "space": space, "message": "已更新"})
+            if len(seg) == 2 and seg[0] == "spaces" and method == "DELETE":
+                try:
+                    server.spaces.delete(seg[1])
+                except Exception as exc:  # noqa: BLE001
+                    return self.bad(str(exc), 404)
+                self.sync_space_subscriptions()
+                return self.send_json(200, {"ok": True, "message": "Space 已删除"})
             if seg == ["datasets"] and method == "POST":
                 body = self.body_json()
                 if not str(body.get("name") or "").strip():

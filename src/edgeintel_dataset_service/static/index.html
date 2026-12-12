@@ -310,6 +310,17 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
   .inspector{display:none}
   .svc span{display:none}
 }
+.space-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow)}
+.space-card .space-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.space-card .space-title{font-weight:600}
+.space-card .space-state{font-size:11px;padding:2px 8px;border-radius:999px;background:#f1efe8;color:var(--muted)}
+.space-card .space-state.ready{background:#e7f4ec;color:#2f7d4f}
+.space-card .space-state.error{background:#fdecea;color:#b03a2e}
+.space-card .space-meta{font-size:12px;color:var(--muted);margin-top:6px;word-break:break-all}
+.space-card .space-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.space-card .space-controls input[type=number]{width:86px;padding:4px 6px;border:1px solid var(--line-strong);border-radius:6px}
+.space-card .space-controls label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.space-card .space-error{font-size:12px;color:#b03a2e;margin-top:6px}
 </style>
 <link rel="stylesheet" href="solid-glass.css">
 </head>
@@ -522,6 +533,10 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
         </div>
       </div>
 
+      <div class="section-title">推理 Space</div>
+      <div class="notice" id="spaceNotice">正在读取 Space…</div>
+      <div id="spaceList" style="margin-top:10px"></div>
+
       <div class="section-title">请求主题</div>
       <div class="kv" style="padding:4px 16px" id="mqttTopics">
         <div class="topic-row"><span class="name">分割</span><span class="topic mono" id="topicSegment">-</span><button class="small-btn" data-copy="topicSegment">复制</button></div>
@@ -704,7 +719,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
   function ensureTraining() {
     var frame = $("trainingFrame");
     if (!frame || trainingLoaded) return;
-    frame.src = "/training/index.html";
+    frame.src = withToken("/training/index.html");
     trainingLoaded = true;
   }
 
@@ -726,6 +741,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
     state.humanTick = 0;
     if (name === "inference") {
       loadMqtt();
+      loadSpaces();
       state.mqttTimer = setInterval(loadMqtt, 5000);
     } else if (name === "human") {
       loadHuman();
@@ -1101,6 +1117,122 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
       $("mqttNotice").textContent = e.message;
     });
   }
+
+  // ================= 推理 Space =================
+  var SPACE_STATE_TEXT = { disabled: "未启用", loading: "加载中", ready: "就绪", error: "错误", idle: "待加载" };
+
+  function spaceEsc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  function loadSpaces() {
+    return api("/api/spaces").then(function (data) {
+      var list = (data && data.spaces) || [];
+      var host = $("spaceList");
+      var notice = $("spaceNotice");
+      if (!list.length) {
+        host.innerHTML = "";
+        notice.textContent = "还没有 Space。到“训练管理器”完成分类训练后，点击“发布到推理管理器”。";
+        return;
+      }
+      notice.textContent = "共 " + list.length + " 个 Space；启用后模型会随软件启动预热。";
+      host.innerHTML = list.map(function (s) {
+        var stateText = SPACE_STATE_TEXT[s.state] || s.state;
+        var params = (s.paramsSchema || []).map(function (f) {
+          var value = s.params && s.params[f.key] != null ? s.params[f.key] : (f.default != null ? f.default : "");
+          var attr = 'data-space-param="' + spaceEsc(s.id) + ":" + spaceEsc(f.key) + '"';
+          if (f.type === "boolean")
+            return '<label><input type="checkbox" ' + attr + " " + (value ? "checked" : "") + ">" + spaceEsc(f.label || f.key) + "</label>";
+          if (f.type === "select") {
+            var options = (f.options || []).map(function (o) {
+              return '<option value="' + spaceEsc(o) + '" ' + (String(o) === String(value) ? "selected" : "") + ">" + spaceEsc(o) + "</option>";
+            }).join("");
+            return "<label>" + spaceEsc(f.label || f.key) + " <select " + attr + ">" + options + "</select></label>";
+          }
+          return "<label>" + spaceEsc(f.label || f.key) + ' <input type="number" step="' + spaceEsc(f.step || 1) + '" min="' + spaceEsc(f.min != null ? f.min : "") + '" max="' + spaceEsc(f.max != null ? f.max : "") + '" value="' + spaceEsc(value) + '" ' + attr + "></label>";
+        }).join("");
+        return '<div class="space-card" data-space-card="' + spaceEsc(s.id) + '">' +
+          '<div class="space-head"><span class="space-title">' + spaceEsc(s.name) + "</span>" +
+          '<span class="space-state ' + spaceEsc(s.state) + '">' + spaceEsc(stateText) + "</span>" +
+          '<label><input type="checkbox" data-space-enable="' + spaceEsc(s.id) + '" ' + (s.enabled ? "checked" : "") + "> 启用</label></div>" +
+          '<div class="space-meta mono">' + spaceEsc((s.topics || []).join("  ")) +
+          ' <button class="small-btn" data-copy-space="' + spaceEsc((s.topics || [])[0] || "") + '">复制主题</button></div>' +
+          '<div class="space-meta">任务 ' + spaceEsc(s.task) + " · 架构 " + spaceEsc(s.arch) + " · 输入 " + spaceEsc(s.inputSize) +
+          " · 类别 " + spaceEsc((s.classes || []).join(", ")) + " · 版本 " + spaceEsc(s.modelVersion || "-") + "</div>" +
+          (s.lastError ? '<div class="space-error">' + spaceEsc(s.lastError) + "</div>" : "") +
+          '<div class="space-controls">' + params +
+          '<button class="small-btn" data-apply-space="' + spaceEsc(s.id) + '">应用参数</button>' +
+          '<button class="small-btn" data-reload-space="' + spaceEsc(s.id) + '">重载</button>' +
+          '<button class="small-btn" data-delete-space="' + spaceEsc(s.id) + '">删除</button></div></div>';
+      }).join("");
+    }).catch(function (e) {
+      $("spaceNotice").textContent = "Space 读取失败：" + e.message;
+    });
+  }
+
+  $("spaceList").addEventListener("change", function (ev) {
+    var el = ev.target;
+    var id = el.getAttribute("data-space-enable");
+    if (!id) return;
+    api("/api/spaces/" + encodeURIComponent(id) + "/enable", {
+      method: "POST",
+      body: { enabled: !!el.checked }
+    }).then(function () {
+      toast(el.checked ? "Space 已启用" : "Space 已停用");
+      loadSpaces();
+    }).catch(function (e) {
+      el.checked = !el.checked;
+      toast("操作失败：" + e.message);
+    });
+  });
+
+  $("spaceList").addEventListener("click", function (ev) {
+    var btn = ev.target.closest ? ev.target.closest("button") : null;
+    if (!btn) return;
+    var id = btn.getAttribute("data-apply-space");
+    if (id) {
+      var card = btn.closest(".space-card");
+      var params = {};
+      card.querySelectorAll("[data-space-param]").forEach(function (input) {
+        var pair = input.getAttribute("data-space-param").split(":");
+        var key = pair.slice(1).join(":");
+        params[key] = input.type === "checkbox" ? input.checked : (input.type === "number" ? Number(input.value) : input.value);
+      });
+      api("/api/spaces/" + encodeURIComponent(id) + "/params", {
+        method: "POST",
+        body: { params: params }
+      }).then(function () {
+        toast("Space 参数已应用");
+        loadSpaces();
+      }).catch(function (e) { toast("参数应用失败：" + e.message); });
+      return;
+    }
+    id = btn.getAttribute("data-reload-space");
+    if (id) {
+      api("/api/spaces/" + encodeURIComponent(id) + "/reload", { method: "POST", body: {} })
+        .then(function () { toast("Space 已重载"); loadSpaces(); })
+        .catch(function (e) { toast("重载失败：" + e.message); });
+      return;
+    }
+    id = btn.getAttribute("data-delete-space");
+    if (id) {
+      if (!confirm("删除 Space " + id + " 及其模型文件？")) return;
+      api("/api/spaces/" + encodeURIComponent(id), { method: "DELETE" })
+        .then(function () { toast("Space 已删除"); loadSpaces(); })
+        .catch(function (e) { toast("删除失败：" + e.message); });
+      return;
+    }
+    var topic = btn.getAttribute("data-copy-space");
+    if (topic) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(topic).then(function () { toast("已复制主题"); }).catch(function () { toast(topic); });
+      } else {
+        toast(topic);
+      }
+    }
+  });
 
   document.querySelectorAll("[data-copy]").forEach(function (btn) {
     btn.addEventListener("click", function () {

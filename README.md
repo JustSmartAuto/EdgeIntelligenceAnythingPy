@@ -1,6 +1,6 @@
 # EdgeIntelligenceAnythingPy
 
-面向边缘智能视觉任务的开源项目合集，覆盖图像分类、视觉目标定位以及图像与视频分割：
+面向边缘智能视觉任务，覆盖图像分类、视觉目标定位以及图像与视频分割：
 
 - **ClassifyAnythingPy**（`application/ClassifyAnything/`）：使用合成图像训练 Vision Transformer（ViT），完成自定义图像分类。
 - **LocateAnythingPy**（`application/LocateAnything/`）：基于 NVIDIA Eagle 与 LocateAnything，通过自然语言定位目标、文字和 GUI 元素。
@@ -96,6 +96,33 @@ VisionPro 翻译为 Record / PanDuan / BLXM
 分割训练支持两种方式：默认训练轻量 **U-Net-lite**；也可切换到移植自 `reference/nanosam-tfjs` 的 **NanoSAM（MobileSAM ViT-T）提示式分割**，加载 `TrainingWeb/models/nanosam/` 自带权重（约 37 MB）后，在图片上点选正/负点或拖拽画框生成掩码，并导出 X-AnyLabeling 多边形标注 JSON 或二值掩码 PNG，再把标注与图片交给 U-Net-lite 训练。图像编码只需一次，后续提示仅运行解码器。
 
 工作台「训练管理器」已通过 `/training/` 内嵌该页面，启动后无需另外打开浏览器。也可以直接用 Chrome 或 Edge 打开 `TrainingWeb/index.html`，无需安装 Python 依赖或启动服务器。训练和推理均在本地执行，不会上传图片；训练页默认使用 WebGL 后端，也可切换到 WebGPU（Chrome/Edge 113+，不可用时自动回退 WebGL）。NanoSAM 的“加载内置权重”通过 fetch 读取，需以 HTTP 方式打开页面（例如 `python -m http.server`）；以 `file://` 打开时请在页面中手动选择 `manifest.json` 与 `weights.bin`。
+
+## 训练 → 推理最小闭环（Space）
+
+工作台现在提供一条从浏览器训练到 MQTT 推理的最小链路：
+
+1. 在「训练管理器」选择**图像分类**，使用轻量 CNN 训练并等待验证指标出现。
+2. 点击「发布到推理管理器」，输入 Space 名称。训练页会把 `model.json`、`weights.bin`、`train_config.json` 写入 `data/spaces/<spaceId>/`。
+3. 打开「推理管理器」，在「推理 Space」卡片中勾选「启用」。模型会加载并预热，状态变为「就绪」。
+4. 复制卡片上的请求主题（默认 `/justsmart/edgeintelligence/space/<spaceId>/classify/raw`），向该主题发布包含 `imageData` 的 JSON 即可获得回执。
+
+```json
+{
+  "imageHash": "demo",
+  "task": "classify",
+  "description": "工位A",
+  "imageData": "data:image/png;base64,...."
+}
+```
+
+回执中 `flags.engine` 为 `space`，`flags.space` 为 Space ID，`flags.label` / `flags.confidence` 为分类结果，`shapes` 为覆盖整图的矩形标注。卡片上可调整置信度阈值、重载模型或删除 Space。
+
+当前最小实现的范围：
+
+- 任务：仅图像分类；模型：仅 TrainingWeb 的轻量 CNN（`arch: "cnn"`）。
+- 推理：Python NumPy 直接执行 TFJS LayersModel，不需要 TensorFlow 或 Node。
+- 预处理/后处理：由 Python 内置逻辑完成；QuickJS 脚本接口留待下一阶段。
+- 未启用、缺少图像、模型错误、主题冲突等都会返回明确错误码，不会阻塞其他 Space。
 
 ## ClassifyAnythingPy
 
