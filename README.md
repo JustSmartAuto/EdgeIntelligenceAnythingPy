@@ -2,9 +2,9 @@
 
 面向边缘智能视觉任务的开源项目合集，覆盖图像分类、视觉目标定位以及图像与视频分割：
 
-- **ClassifyAnythingPy**：使用合成图像训练 Vision Transformer（ViT），完成自定义图像分类。
-- **LocateAnythingPy**：基于 NVIDIA Eagle 与 LocateAnything，通过自然语言定位目标、文字和 GUI 元素。
-- **SegmentAnythingPy**：基于 Meta SAM 3，通过文本或视觉提示分割图像与视频中的目标并进行跟踪。
+- **ClassifyAnythingPy**（`application/ClassifyAnything/`）：使用合成图像训练 Vision Transformer（ViT），完成自定义图像分类。
+- **LocateAnythingPy**（`application/LocateAnything/`）：基于 NVIDIA Eagle 与 LocateAnything，通过自然语言定位目标、文字和 GUI 元素。
+- **SegmentAnythingPy**（`application/SegmentAnything/`）：基于 Meta SAM 3，通过文本或视觉提示分割图像与视频中的目标并进行跟踪。
 
 ## 架构
 
@@ -13,7 +13,7 @@
 | 层 | 位置 | 职责 |
 | --- | --- | --- |
 | 数据标注 | `src/edgeintel_dataset_service` | 本地 HTTP / 桌面服务：扫描图片入库、分类/检测/分割标注、数据集管理与统计，导出 X-AnyLabeling、YOLO、COCO 格式 |
-| 模型训练 | `TrainingWeb/`、`ClassifyAnythingPy/` | 浏览器内使用 TensorFlow.js 训练分类、定位、分割模型并导出 `model.json`；PyTorch 微调 ViT 图像分类模型 |
+| 模型训练 | `TrainingWeb/`、`application/ClassifyAnything/` | 浏览器内使用 TensorFlow.js 训练分类、定位、分割模型并导出 `model.json`；PyTorch 微调 ViT 图像分类模型 |
 | 模型推理服务 | `src/edgeintel_dataset_service` | MQTT 订阅 `segment` / `classify` / `locate` 请求并同步返回结果，同时提供 HTTP 接口；定位与分割可分别接入 LocateAnything、SAM 3；未接入模型时由「人工处理」队列兜底 |
 
 ```text
@@ -97,7 +97,7 @@ VisionPro 翻译为 Record / PanDuan / BLXM
 
 ## ClassifyAnythingPy
 
-`ClassifyAnythingPy/classify-anything-main.zip` 包含完整源码、Poetry 依赖锁文件、训练配置和使用说明。
+`application/ClassifyAnything/classify-anything-main.zip` 包含完整源码、Poetry 依赖锁文件、训练配置和使用说明。
 
 - 基于 `google/vit-base-patch16-224` 微调图像分类模型
 - 训练图像按类别存放在不同子目录中，无需手动标注
@@ -110,7 +110,7 @@ VisionPro 翻译为 Record / PanDuan / BLXM
 建议使用 Python 3.11，并先安装 [Poetry](https://python-poetry.org/docs/#installation)。
 
 ```bash
-unzip ClassifyAnythingPy/classify-anything-main.zip
+unzip application/ClassifyAnything/classify-anything-main.zip
 cd classify-anything-main
 poetry install
 ```
@@ -165,7 +165,7 @@ print(label)
 
 ## LocateAnythingPy
 
-`LocateAnythingPy/Eagle-main.zip` 收录 NVIDIA Eagle 项目源码，其中 `Embodied` 提供 LocateAnything 模型。目录同时包含论文 `2605.27365v2.pdf` 和 arXiv 源文件。
+`application/LocateAnything/Eagle-main.zip` 收录 NVIDIA Eagle 项目源码，其中 `Embodied` 提供 LocateAnything 模型。目录同时包含论文 `2605.27365v2.pdf` 和 arXiv 源文件。
 
 - **并行边界框解码（PBD）**：将完整边界框或点作为原子单元，在一次前向传播中预测坐标。
 - **通用视觉定位**：支持目标检测、指代表达定位、密集目标检测、OCR 文字定位、GUI 元素定位和点定位。
@@ -175,7 +175,7 @@ print(label)
 解压并安装：
 
 ```bash
-unzip LocateAnythingPy/Eagle-main.zip
+unzip application/LocateAnything/Eagle-main.zip
 cd Eagle-main/Embodied
 pip install -e .
 ```
@@ -198,7 +198,7 @@ print(worker.detect_text(image)["answer"])
 
 ## SegmentAnythingPy
 
-`SegmentAnythingPy/sam3-main.zip` 收录 Meta **SAM 3（Segment Anything with Concepts）**源码；目录同时包含论文 `2511.16719v2.pdf` 和 arXiv 源文件。
+`application/SegmentAnything/sam3-main.zip` 收录 Meta **SAM 3（Segment Anything with Concepts）**源码；目录同时包含论文 `2511.16719v2.pdf` 和 arXiv 源文件。
 
 - **概念分割**：根据简短文本或图像示例，分割开放词汇概念的全部实例。
 - **多种提示方式**：支持文本、点、边界框和掩码提示。
@@ -208,7 +208,7 @@ print(worker.detect_text(image)["answer"])
 SAM 3 要求 Python 3.12+、PyTorch 2.7+、支持 CUDA 的 GPU 和 CUDA 12.6+。安装示例：
 
 ```bash
-unzip SegmentAnythingPy/sam3-main.zip
+unzip application/SegmentAnything/sam3-main.zip
 cd sam3-main
 conda create -n sam3 python=3.12
 conda activate sam3
@@ -236,7 +236,7 @@ SAM 3 使用 SAM License，具体条款见压缩包内的 `LICENSE`。
 ## 项目结构
 
 ```text
-EdgeIntelligenceAnythingPy/
+edgeintelligence/
 ├── src/
 │   └── edgeintel_dataset_service/   # 数据标注与模型推理服务
 │       ├── server.py                # HTTP 服务与 API
@@ -247,18 +247,24 @@ EdgeIntelligenceAnythingPy/
 │       ├── tasks.py                 # 导出 X-AnyLabeling / YOLO / COCO
 │       └── static/                  # 标注与数据集管理页面
 ├── TrainingWeb/                     # TensorFlow.js 浏览器训练与推理
-├── ClassifyAnythingPy/
-│   └── classify-anything-main.zip
-├── LocateAnythingPy/
-│   ├── Eagle-main.zip
-│   ├── 2605.27365v2.pdf
-│   └── arXiv-2605.27365v2.tar.gz
-├── SegmentAnythingPy/
-│   ├── sam3-main.zip
-│   ├── 2511.16719v2.pdf
-│   └── arXiv-2511.16719v2.tar.gz
+├── application/                     # 上游算法工程（源码压缩包与论文）
+│   ├── ClassifyAnything/
+│   │   └── classify-anything-main.zip
+│   ├── LocateAnything/
+│   │   ├── Eagle-main.zip
+│   │   ├── 2605.27365v2.pdf
+│   │   └── arXiv-2605.27365v2.tar.gz
+│   └── SegmentAnything/
+│       ├── sam3-main.zip
+│       ├── 2511.16719v2.pdf
+│       └── arXiv-2511.16719v2.tar.gz
+├── reference/                       # 参考资源索引，不参与运行与打包
+├── launcher/                        # .NET 4.8 启动横幅源码
+├── assets/                          # 图标与样式资源
+├── docs/                            # 开发笔记与探索报告
 ├── data/                            # 数据集数据库、导出结果与配置
 ├── build_exe.py                     # 打包可执行程序
+├── EdgeIntelligenceStudio.spec      # PyInstaller 构建配置
 ├── pyproject.toml
 ├── index.html
 ├── LICENSE
