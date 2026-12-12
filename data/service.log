@@ -69,3 +69,9 @@
 2026-12-12 21:00:56,313 INFO PyTorch: {'available': True, 'version': '2.15.0+cpu', 'cudaAvailable': False, 'cudaVersion': None}
 2026-12-12 21:00:57,076 INFO 主窗口图标已设置
 2026-12-12 21:04:19,102 INFO 数据集服务已启动：http://127.0.0.1:19191
+2026-12-12 21:05:28,237 WARNING MariaDB 连接失败，回退 SQLite：2003 (HY000): Can't connect to MySQL server on '127.0.0.1:8306' (10061)
+2026-12-12 21:05:29,094 INFO 数据集服务已启动：http://10.126.126.1:19090
+2026-12-12 21:05:29,112 INFO MQTT 推理服务启动：127.0.0.1:8907 topics=['/justsmart/edgeintelligence/segment/raw', '/justsmart/edgeintelligence/classify/raw', '/justsmart/edgeintelligence/locate/raw']
+2026-12-12 21:05:29,125 INFO MQTT 已连接并订阅推理主题：/justsmart/edgeintelligence/segment/raw, /justsmart/edgeintelligence/classify/raw, /justsmart/edgeintelligence/locate/raw
+2026-12-12 21:05:30,902 INFO PyTorch: {'available': True, 'version': '2.15.0+cpu', 'cudaAvailable': False, 'cudaVersion': None}
+2026-12-12 21:05:31,720 INFO 主窗口图标已设置
