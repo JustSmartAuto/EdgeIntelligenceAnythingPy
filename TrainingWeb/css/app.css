@@ -60,6 +60,19 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover { background: rgba(110, 140, 185, 0.48); background-clip: content-box; }
 
+/* 页面背景：bamboo.png（base64 内联在 HTML 中），50% 透明度 + 高斯模糊 */
+.page-bg {
+  position: fixed;
+  inset: -56px;
+  z-index: -1;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(26px) saturate(1.08);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 a { color: var(--accent-strong); text-decoration: none; }
 a:hover { color: var(--accent); }
 
@@ -176,6 +189,25 @@ input[type=range] { accent-color: var(--accent); }
 
 .muted { color: var(--muted); }
 
+pre {
+  max-width: 100%;
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55);
+  color: #2b4763;
+  font: 12px/1.7 Consolas, "Cascadia Mono", monospace;
+}
+code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(10, 132, 255, 0.10);
+  color: #0a5fb8;
+  font-family: Consolas, "Cascadia Mono", monospace;
+}
+
 .warnbar,
 .errbar {
   padding: 10px 14px;
@@ -193,7 +225,7 @@ input[type=range] { accent-color: var(--accent); }
   color: #9c352e;
 }
 
-.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
 .cell {
   padding: 14px;
   border: 1px solid var(--line);
