@@ -19,7 +19,7 @@
     options = options || {};
     var p = prep(canvas), ctx = p.ctx, w = p.w, h = p.h;
     var padL = 44, padR = 14, padT = 16, padB = 28;
-    ctx.fillStyle = "#1a2530";
+    ctx.fillStyle = "#f7faff";
     ctx.fillRect(0, 0, w, h);
 
     var maxY = 0, maxLen = 0;
@@ -31,8 +31,8 @@
     maxY *= 1.15;
     var plotW = w - padL - padR, plotH = h - padT - padB;
 
-    ctx.strokeStyle = "rgba(255,255,255,.08)";
-    ctx.fillStyle = "#8d9aa6";
+    ctx.strokeStyle = "rgba(20,40,80,.10)";
+    ctx.fillStyle = "#8496ad";
     ctx.font = "10px Consolas, monospace";
     ctx.lineWidth = 1;
     for (var i = 0; i <= 4; i++) {
@@ -66,7 +66,7 @@
     series.forEach(function (s) {
       ctx.fillStyle = s.color || "#d97757";
       ctx.fillRect(lx, ly - 4, 10, 3);
-      ctx.fillStyle = "#c9d3dc";
+      ctx.fillStyle = "#4b5d75";
       ctx.font = "11px 'Segoe UI', 'Microsoft YaHei', sans-serif";
       ctx.fillText(s.name, lx + 14, ly);
       lx += ctx.measureText(s.name).width + 34;
@@ -75,7 +75,7 @@
 
   function drawConfusion(canvas, matrix, labels) {
     var p = prep(canvas), ctx = p.ctx, w = p.w, h = p.h;
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#fbfdff";
     ctx.fillRect(0, 0, w, h);
     var n = matrix.length;
     if (!n) return;
@@ -90,15 +90,15 @@
       for (var j = 0; j < n; j++) {
         var v = matrix[i][j];
         var a = 0.08 + 0.85 * (v / maxV);
-        ctx.fillStyle = "rgba(217,119,87," + a.toFixed(3) + ")";
+        ctx.fillStyle = "rgba(10,132,255," + a.toFixed(3) + ")";
         ctx.fillRect(pad + j * cell, pad + i * cell, cell - 1, cell - 1);
         if (v > 0 && cell > 26) {
-          ctx.fillStyle = a > 0.55 ? "#fff" : "#29261b";
+          ctx.fillStyle = a > 0.55 ? "#fff" : "#123a63";
           ctx.fillText(String(v), pad + j * cell + cell / 2 - 4, pad + i * cell + cell / 2 + 3);
         }
       }
     }
-    ctx.fillStyle = "#6b6455";
+    ctx.fillStyle = "#6b7f97";
     for (var k = 0; k < n; k++) {
       var label = labels[k] || ("C" + k);
       if (label.length > 6) label = label.slice(0, 6);
