@@ -63,7 +63,7 @@ body {
 a { color: var(--accent-strong); text-decoration: none; }
 a:hover { color: var(--accent); }
 
-.shell { width: min(1100px, calc(100% - 32px)); margin: 32px auto; }
+.shell { width: min(1100px, calc(100% - 32px)); margin: 40px auto 56px; }
 
 .topbar {
   position: sticky;
@@ -87,8 +87,8 @@ a:hover { color: var(--accent); }
 
 .card,
 .panel {
-  padding: 18px;
-  margin-bottom: 14px;
+  padding: 22px;
+  margin-bottom: 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background:
@@ -99,11 +99,11 @@ a:hover { color: var(--accent); }
   -webkit-backdrop-filter: blur(26px) saturate(1.65) brightness(1.03);
 }
 .card h2,
-.panel h2 { margin: 0 0 10px; font-size: 16px; color: #14243d; }
+.panel h2 { margin: 0 0 12px; font-size: 16px; color: #14243d; }
 .card b { color: var(--accent-strong); }
 
-.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.row { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.row { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
 .grow { flex: 1; min-width: 160px; }
 
 .btn {
@@ -139,7 +139,7 @@ a:hover { color: var(--accent); }
 }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 
-.f { display: block; margin-bottom: 10px; }
+.f { display: block; margin-bottom: 12px; }
 .f > span { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
 
 input,
@@ -193,9 +193,9 @@ input[type=range] { accent-color: var(--accent); }
   color: #9c352e;
 }
 
-.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .cell {
-  padding: 12px;
+  padding: 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background:
@@ -276,8 +276,8 @@ input[type=range] { accent-color: var(--accent); }
 .stage {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
-  gap: 14px;
-  padding: 14px;
+  gap: 20px;
+  padding: 18px 20px 28px;
   height: calc(100vh - 56px);
 }
 .col,
@@ -285,7 +285,7 @@ input[type=range] { accent-color: var(--accent); }
 
 .chart-wrap {
   height: 230px;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
   border: 1px solid var(--line);
   border-radius: 14px;
   overflow: hidden;
