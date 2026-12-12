@@ -1,8 +1,9 @@
 """启动横幅：主窗口显示前的居中提示窗。
 
-参考 JustSmart.StartupBanner 的做法：无边框、置顶、居中、不抢焦点，
-初始化期间显示 Logo、状态文案、循环进度条与已用秒数；
-主窗口首帧显示后调用 ``close()`` 关闭，长时间无消息则自动退出。
+样式对齐 ``launcher/StartupLauncher.cs`` 的 .NET 4.8 横幅：白色圆角窗体（404×364）、
+内嵌 1px 描边卡片、Logo 居中、标题/版权/状态/计时文本、循环滚动的强调色进度条，
+以及右下角公司 Logo。
+
 UI 运行在独立线程，初始化工作仍在主线程执行，避免阻塞。
 """
 
@@ -19,9 +20,9 @@ from .app_log import log_error
 from .paths import bundle_dir, executable_dir
 
 TITLE = "Edge Intelligence边缘深度学习框架"
-DEFAULT_DETAIL = "©2026 JustSmartAuto Guangzhou Inc.\nMIT LICENSE\n正在初始化，请稍候…"
+DEFAULT_DETAIL = "©2026 JustSmartAuto Guangzhou Inc.\nMIT LICENSE\n工作台正在初始化，请稍候…"
 IDLE_TIMEOUT_S = 15 * 60
-POLL_MS = 60
+POLL_MS = 30
 
 _CARD_BG = "#ffffff"
 _BACKDROP = "#f1efe8"
@@ -35,6 +36,9 @@ _WINDOW_W = 404
 _WINDOW_H = 364
 _CARD = (12, 12, 392, 352)
 _PROGRESS_LINE = (50, 284, 330, 96)
+_PROGRESS_PERIOD_S = 3.0
+_BRAND_SIZE = 64
+_BRAND_MARGIN = 12
 
 
 def _rounded_points(x1: int, y1: int, x2: int, y2: int, r: int) -> list[int]:
@@ -49,18 +53,51 @@ def _rounded_points(x1: int, y1: int, x2: int, y2: int, r: int) -> list[int]:
 def _load_logo(max_size: int = 120) -> Any:
     """从 assets 加载应用图标；失败时返回 None，由界面绘制占位图形。"""
     for base in (executable_dir(), bundle_dir()):
-        path = base / "assets" / "pytorch.jpg"
+        for name in ("pytorch.jpg", "pytorch.png", "pytorch.ico"):
+            path = base / "assets" / name
+            if not path.exists():
+                continue
+            try:
+                from PIL import Image, ImageTk
+
+                image = Image.open(path)
+                image = image.convert("RGB") if path.suffix.lower() == ".jpg" else image.convert("RGBA")
+                image.thumbnail((max_size, max_size), Image.LANCZOS)
+                return ImageTk.PhotoImage(image)
+            except Exception:
+                continue
+    return None
+
+
+def _load_brand(size: int = _BRAND_SIZE) -> Any:
+    """右下角公司 Logo；与 .NET 启动器一致，按固定尺寸拉伸绘制。"""
+    for base in (executable_dir(), bundle_dir()):
+        path = base / "assets" / "JustSmart.png"
         if not path.exists():
             continue
         try:
             from PIL import Image, ImageTk
 
-            image = Image.open(path).convert("RGB")
-            image.thumbnail((max_size, max_size), Image.LANCZOS)
+            image = Image.open(path).convert("RGBA").resize((size, size), Image.LANCZOS)
             return ImageTk.PhotoImage(image)
         except Exception:
             continue
     return None
+
+
+def _work_area(root: tk.Tk) -> tuple[int, int, int, int]:
+    """Windows 工作区（不含任务栏）；取不到时退回整屏。"""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        rect = wintypes.RECT()
+        # SPI_GETWORKAREA = 0x0030
+        if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):
+            return rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top
+    except Exception:
+        pass
+    return 0, 0, root.winfo_screenwidth(), root.winfo_screenheight()
 
 
 class StartupBanner:
@@ -77,6 +114,8 @@ class StartupBanner:
         self._bar: int | None = None
         self._elapsed: int | None = None
         self._logo: Any = None
+        self._brand: Any = None
+        self._last_tick = 0.0
 
     def start(self) -> None:
         if self._thread is not None:
@@ -130,8 +169,15 @@ class StartupBanner:
         )
         canvas.pack()
 
+        # 外层白色圆角窗体（对应 .NET 的 Region 圆角 + 白色 BackColor）
+        outer = _rounded_points(0, 0, _WINDOW_W, _WINDOW_H, r=18)
+        canvas.create_polygon(outer, smooth=True, splinesteps=24, fill=_CARD_BG, outline="")
+
+        # 内嵌卡片描边（12px 外边距）
         card = _rounded_points(*_CARD, r=18)
-        canvas.create_polygon(card, smooth=True, splinesteps=24, fill=_CARD_BG, outline=_CARD_LINE, width=1)
+        canvas.create_polygon(
+            card, smooth=True, splinesteps=24, fill=_CARD_BG, outline=_CARD_LINE, width=1
+        )
 
         logo = _load_logo()
         self._logo = logo  # 保持引用，避免被回收
@@ -140,26 +186,36 @@ class StartupBanner:
         else:
             mark = _rounded_points(152, 40, 252, 140, r=22)
             canvas.create_polygon(mark, smooth=True, splinesteps=24, fill="#f6f3ec", outline=_CARD_LINE)
-            canvas.create_text(_WINDOW_W // 2, 90, text="</>", font=("Consolas", 26, "bold"), fill=_ACCENT)
+            canvas.create_text(_WINDOW_W // 2, 90, text="</>", font=("Consolas", 24, "bold"), fill=_ACCENT)
 
         canvas.create_text(
-            _WINDOW_W // 2, 184, text=TITLE,
+            _WINDOW_W // 2, 183, text=TITLE,
             font=("Microsoft YaHei UI", 15, "bold"), fill=_INK,
         )
         detail = canvas.create_text(
-            _WINDOW_W // 2, 232, text=DEFAULT_DETAIL,
+            _WINDOW_W // 2, 235, text=DEFAULT_DETAIL,
             font=("Microsoft YaHei UI", 11), fill=_MUTED,
-            width=310, justify="center",
+            width=344, justify="center",
         )
 
         x1, y, x2, _ = _PROGRESS_LINE
         canvas.create_line(x1, y, x2, y, width=6, capstyle=tk.ROUND, fill=_TRACK)
-        bar = canvas.create_line(x1, y, x1, y, width=6, capstyle=tk.ROUND, fill=_ACCENT)
+        bar = canvas.create_line(x1, y, x1, y, width=6, capstyle=tk.ROUND, fill=_ACCENT, state="hidden")
 
         elapsed = canvas.create_text(
-            _WINDOW_W // 2, 318, text="已用 0 s",
+            _WINDOW_W // 2, 316, text="已用 0 s",
             font=("Microsoft YaHei UI", 9), fill=_MUTED,
         )
+
+        # 公司 Logo 浮在右下角，最后绘制避免被进度条遮挡
+        brand = _load_brand()
+        self._brand = brand
+        if brand is not None:
+            canvas.create_image(
+                _WINDOW_W - _BRAND_MARGIN - _BRAND_SIZE,
+                _WINDOW_H - _BRAND_MARGIN - _BRAND_SIZE,
+                image=brand, anchor="nw",
+            )
 
         self._root = root
         self._canvas = canvas
@@ -167,11 +223,11 @@ class StartupBanner:
         self._bar = bar
         self._elapsed = elapsed
         self._last_tick = time.monotonic()
-        self._last_activity = self._last_tick
 
         root.update_idletasks()
-        x = max(0, (root.winfo_screenwidth() - _WINDOW_W) // 2)
-        y_pos = max(0, (root.winfo_screenheight() - _WINDOW_H) // 2)
+        left, top, area_w, area_h = _work_area(root)
+        x = max(left, left + (area_w - _WINDOW_W) // 2)
+        y_pos = max(top, top + (area_h - _WINDOW_H) // 2)
         root.geometry(f"{_WINDOW_W}x{_WINDOW_H}+{x}+{y_pos}")
         root.deiconify()
         root.lift()
@@ -191,6 +247,7 @@ class StartupBanner:
             self._bar = None
             self._elapsed = None
             self._logo = None
+            self._brand = None
             gc.collect()
 
     def _poll(self) -> None:
@@ -200,7 +257,6 @@ class StartupBanner:
                 kind, text = self._queue.get_nowait()
                 if kind == "status":
                     if text:
-                        self._last_activity = time.monotonic()
                         self._canvas.itemconfigure(self._detail, text=text)
                 elif kind == "close":
                     closing = True
@@ -208,19 +264,28 @@ class StartupBanner:
             pass
 
         now = time.monotonic()
-        if closing or self._closed.is_set() or now - self._last_activity > IDLE_TIMEOUT_S:
+        elapsed_s = now - self._started_at
+        # 与 .NET 启动器一致：无论是否有状态更新，15 分钟后自动退出
+        if closing or self._closed.is_set() or elapsed_s > IDLE_TIMEOUT_S:
             self._destroy()
             return
 
         if now - self._last_tick >= 1.0:
             self._last_tick = now
-            self._canvas.itemconfigure(self._elapsed, text=f"已用 {int(now - self._started_at)} s")
+            self._canvas.itemconfigure(self._elapsed, text=f"已用 {int(elapsed_s)} s")
 
         x1, y, x2, length = _PROGRESS_LINE
-        span = x2 - x1
-        travel = span + length
-        pos = x1 - length + ((now - self._started_at) * 120 % travel)
-        self._canvas.coords(self._bar, pos, y, pos + length, y)
+        travel = x2 - x1 + length
+        phase = (elapsed_s / _PROGRESS_PERIOD_S) % 1.0
+        pos = x1 - length + phase * travel
+        # 将滑块裁剪在轨道范围内（圆形线帽两端各留 3px），避免越过卡片边界
+        left = max(float(x1), min(float(x2), pos))
+        right = max(float(x1), min(float(x2), pos + length))
+        if right - left >= 0.5:
+            self._canvas.coords(self._bar, left, y, right, y)
+            self._canvas.itemconfigure(self._bar, state="normal")
+        else:
+            self._canvas.itemconfigure(self._bar, state="hidden")
 
         self._root.after(POLL_MS, self._poll)
 

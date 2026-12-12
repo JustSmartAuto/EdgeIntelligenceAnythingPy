@@ -50,3 +50,9 @@
 2026-12-07 14:52:14,238 INFO 人工处理任务 #2 已提交：shapes=1 label=OK elapsed=3ms
 2026-12-07 14:52:14,240 INFO 人工处理任务 #3 入队：task=segment topic=/justsmart/edgeintelligence/segment/raw timeout=60000ms
 2026-12-07 14:52:14,259 WARNING 人工处理任务 #3 超时未处理，已回执失败
+2026-12-12 20:54:36,677 WARNING MariaDB 连接失败，回退 SQLite：2003 (HY000): Can't connect to MySQL server on '127.0.0.1:8306' (10061)
+2026-12-12 20:54:37,610 INFO 数据集服务已启动：http://10.126.126.1:19090
+2026-12-12 20:54:37,636 INFO MQTT 推理服务启动：127.0.0.1:8907 topics=['/justsmart/edgeintelligence/segment/raw', '/justsmart/edgeintelligence/classify/raw', '/justsmart/edgeintelligence/locate/raw']
+2026-12-12 20:54:37,657 INFO MQTT 已连接并订阅推理主题：/justsmart/edgeintelligence/segment/raw, /justsmart/edgeintelligence/classify/raw, /justsmart/edgeintelligence/locate/raw
+2026-12-12 20:54:40,265 INFO PyTorch: {'available': True, 'version': '2.15.0+cpu', 'cudaAvailable': False, 'cudaVersion': None}
+2026-12-12 20:54:41,250 INFO 主窗口图标已设置
