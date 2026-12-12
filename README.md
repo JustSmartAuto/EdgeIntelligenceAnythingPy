@@ -93,7 +93,9 @@ VisionPro 翻译为 Record / PanDuan / BLXM
 
 目标定位训练同样可选两种结构：轻量网格 CNN，或移植自 `reference/nanodet-plus-tfjs` 的 **NanoDet-Plus**（ShuffleNetV2 主干 + GhostPAN 特征金字塔 + 共享检测头，QFL + DFL + GIoU 损失，静态/动态分配器与 NMS 解码）。动态分配首轮使用静态预热，若预测框未收敛导致零正样本会自动回退静态；训练同时支持 EMA 权重平滑（评估与导出使用 EMA 权重）。导出的 NanoDet 模型在推理页根据 `detArch: "nanodet"` 自动使用对应解码。
 
-直接用 Chrome 或 Edge 打开页面即可，无需安装 Python 依赖或启动服务器。训练和推理均在本地执行，不会上传图片；训练页默认使用 WebGL 后端，也可切换到 WebGPU（Chrome/Edge 113+，不可用时自动回退 WebGL）。
+分割训练支持两种方式：默认训练轻量 **U-Net-lite**；也可切换到移植自 `reference/nanosam-tfjs` 的 **NanoSAM（MobileSAM ViT-T）提示式分割**，加载 `TrainingWeb/models/nanosam/` 自带权重（约 37 MB）后，在图片上点选正/负点或拖拽画框生成掩码，并导出 X-AnyLabeling 多边形标注 JSON 或二值掩码 PNG，再把标注与图片交给 U-Net-lite 训练。图像编码只需一次，后续提示仅运行解码器。
+
+直接用 Chrome 或 Edge 打开页面即可，无需安装 Python 依赖或启动服务器。训练和推理均在本地执行，不会上传图片；训练页默认使用 WebGL 后端，也可切换到 WebGPU（Chrome/Edge 113+，不可用时自动回退 WebGL）。NanoSAM 的“加载内置权重”通过 fetch 读取，需以 HTTP 方式打开页面（例如 `python -m http.server`）；以 `file://` 打开时请在页面中手动选择 `manifest.json` 与 `weights.bin`。
 
 ## ClassifyAnythingPy
 
