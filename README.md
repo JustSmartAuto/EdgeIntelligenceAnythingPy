@@ -117,6 +117,28 @@ VisionPro 翻译为 Record / PanDuan / BLXM
 
 回执中 `flags.engine` 为 `space`，`flags.space` 为 Space ID，`flags.label` / `flags.confidence` 为分类结果，`shapes` 为覆盖整图的矩形标注。卡片上可调整置信度阈值、重载模型或删除 Space。
 
+### 手机拍照 Demo
+
+`demo/` 提供单文件移动端页面和配套服务器，用来验证“训练 → 推理 → 应用”的完整闭环。页面内置最小 MQTT 3.1.1 客户端，通过同端口 `/mqtt` 的 WebSocket 桥接到本机 Mosquitto（默认 `127.0.0.1:8907`），不依赖外部 CDN。
+
+1. 启动工作台并确保 MQTT 推理服务已运行（示例使用 `19191`）。
+2. 导入并启用演示模型 `test-cnn`（红/绿/蓝三分类）：
+
+```powershell
+python demo/install_space.py --service http://127.0.0.1:19191
+```
+
+3. 启动 Demo 服务器，它会监听随机高端口并打印本机、局域网访问地址：
+
+```powershell
+python demo/server.py --service http://127.0.0.1:19191
+```
+
+4. 手机与电脑在同一局域网，打开打印出的 `http://<局域网IP>:<端口>/`，点「拍照 / 选择图片」，再点「开始分类」。没有手机时可用页面上的红/绿/蓝示例图验证。
+5. 页面把图片缩放到最长边 640 像素后以 JPEG data URL 发布到 `/justsmart/edgeintelligence/space/test-cnn/classify/raw`，收到 `flags.isResponse` 回执后显示标签、置信度和 Top 概率。
+
+如果工作台运行在 `19090`，把上述命令的 `--service` 改为 `http://127.0.0.1:19090`。Windows 防火墙可能拦截局域网访问，需要在首次运行时允许 Python。
+
 当前最小实现的范围：
 
 - 任务：仅图像分类；模型：仅 TrainingWeb 的轻量 CNN（`arch: "cnn"`）。
