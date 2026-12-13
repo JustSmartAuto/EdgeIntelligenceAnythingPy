@@ -14,7 +14,9 @@
 | --- | --- | --- |
 | 数据标注 | `src/edgeintel_dataset_service` | 本地 HTTP / 桌面服务：扫描图片入库、分类/检测/分割标注、数据集管理与统计，导出 X-AnyLabeling、YOLO、COCO 格式 |
 | 模型训练 | `TrainingWeb/`、`application/ClassifyAnything/` | 浏览器内使用 TensorFlow.js 训练分类、定位、分割模型并导出 `model.json`；PyTorch 微调 ViT 图像分类模型 |
+| 模型结构可视化 | `ModelViewer/`、`tools/sync_netron.py` | 内置 Netron 9.4.0 浏览器子集，查看训练记录、断点与推理 Space 的模型结构；支持 TFJS LayersModel / GraphModel |
 | 模型推理服务 | `src/edgeintel_dataset_service` | MQTT 订阅 `segment` / `classify` / `locate` 请求并同步返回结果，同时提供 HTTP 接口；定位与分割可分别接入 LocateAnything、SAM 3；未接入模型时由「人工处理」队列兜底 |
+| 命令行 / 自动化 | `src/edgeintel_dataset_service/cli.py` | `edgeintel-cli` 与 `--cli` 参数、`POST /api/cli`，并可用 MQTT 命令主题远程执行同一套命令 |
 
 ```text
 图片 / 相机
@@ -99,6 +101,14 @@ VisionPro 翻译为 Record / PanDuan / BLXM
 
 分割训练支持两种方式：默认训练轻量 **U-Net-lite**；也可切换到移植自 `reference/nanosam-tfjs` 的 **NanoSAM（MobileSAM ViT-T）提示式分割**，加载 `TrainingWeb/models/nanosam/` 自带权重（约 37 MB）后，在图片上点选正/负点或拖拽画框生成掩码，并导出 X-AnyLabeling 多边形标注 JSON 或二值掩码 PNG，再把标注与图片交给 U-Net-lite 训练。图像编码只需一次，后续提示仅运行解码器。
 
+训练页还内置了三套可独立打开的完整特征工具（弹层或新窗口）：
+
+- **SIFT 特征定位**（`TrainingWeb/sift/`）：移植自 `reference/sift-tfjs`，支持 SIFT 关键点/描述子提取、Lowe 比率匹配、相似度、模板缓存评估、BoVW 词袋训练、匹配定位框与分类器导入导出，适合少样本、可解释的定位测试。
+- **DeDoDe v2 特征定位**（`TrainingWeb/dedode/`）：移植自 `reference/dedodev2_tfjs`，U-Net 关键点检测、概率热力图、训练期 NMS / 逐对 top-k / 覆盖率正则，支持 20 步训练冒烟与模型 JSON 存取。
+- **NanoSAM 提示式分割工作台**（`TrainingWeb/nanosam/`）：完整浏览器 Demo，上传本地图片后点/Shift+点/拖框提示，查看 3 个候选掩码、得分、前景面积与编解码耗时；WebGPU 优先，设备丢失时自动回退 WebGL/CPU。
+
+定位与分割工具入口均出现在对应训练任务（`?task=locate` / `?task=segment`）的配置区，不改变原有 CNN / U-Net 训练流程。
+
 工作台「训练管理器」已通过 `/training/` 内嵌该页面，启动后无需另外打开浏览器。也可以直接用 Chrome 或 Edge 打开 `TrainingWeb/index.html`，无需安装 Python 依赖或启动服务器。训练和推理均在本地执行，不会上传图片；训练页默认使用 WebGL 后端，也可切换到 WebGPU（Chrome/Edge 113+，不可用时自动回退 WebGL）。NanoSAM 的“加载内置权重”通过 fetch 读取，需以 HTTP 方式打开页面（例如 `python -m http.server`）；以 `file://` 打开时请在页面中手动选择 `manifest.json` 与 `weights.bin`。
 
 ## 训练 → 推理最小闭环（Space）
@@ -149,6 +159,37 @@ python demo/server.py --service http://127.0.0.1:19191
 - 推理：Python NumPy 直接执行 TFJS LayersModel，不需要 TensorFlow 或 Node。
 - 预处理/后处理：由 Python 内置逻辑完成；QuickJS 脚本接口留待下一阶段。
 - 未启用、缺少图像、模型错误、主题冲突等都会返回明确错误码，不会阻塞其他 Space。
+
+## 模型结构可视化
+
+工作台的训练记录、断点（检查点）与推理 Space 中，每个模型产物都带一个「结构」按钮，点击后在弹层中打开内置的 **Netron 9.4.0** 查看器（源码同步自 `reference/netron-main`），离线渲染层拓扑、张量形状与权重分组，无需安装 Netron 桌面版，也不访问外网。
+
+- 服务端静态路由：`/viewer/*` 提供 `ModelViewer/` 页面与 Netron 资源。
+- 查看器参数：`/viewer/?url=<model.json 地址>&identifier=<产物标识>&title=<标题>&source=training|space|checkpoint&theme=light`；工作台自动附带访问令牌。
+- 模型产物 API：按训练记录、Space、检查点返回可访问的 `model.json` / `weights.bin` 地址，查看器按需懒加载权重，大模型也能快速出图。
+- TFJS 解析器：识别 `Sequential`、`Functional` 与 GraphModel 的 `modelTopology`，补齐 `model_config`、权重清单与元信息；无法解析时回退到 Netron 原始 JSON 查看。
+- 同步脚本：`python tools/sync_netron.py` 可从 `reference/netron-main` 重新复制浏览器子集（各格式解析器、`view.js` 等）并幂等打补丁，升级 Netron 时只需重跑脚本。
+- 打包：`build_exe.py` 与 `EdgeIntelligenceStudio.spec` 已包含 `ModelViewer/`，离线部署无需额外文件。
+
+## 命令行与 MQTT 命令
+
+除工作台界面外，服务提供一套统一命令，便于产线点检和自动化脚本调用：
+
+```bash
+# 本机 CLI（安装后可用 edgeintel-cli）
+edgeintel-cli --url http://127.0.0.1:19090 status
+edgeintel-cli --url http://127.0.0.1:19090 datasets
+edgeintel-cli --url http://127.0.0.1:19090 spaces
+edgeintel-cli --url http://127.0.0.1:19090 infer <Space> demo/a.png
+
+# 以 CLI 模式启动服务
+uv run edgeintel-dataset-service --cli
+```
+
+- HTTP：`POST /api/cli`，请求体为 `{"command": "status", "args": []}` 或 `{"line": "status"}`，成功返回 `{"ok": true, "command": "...", "result": {...}}`，失败返回 `{"ok": false, "error": "..."}`。
+- MQTT：向 `/justsmart/edgeintelligence/cli/raw` 发布纯文本命令或同样的 JSON，回执发布到同名主题并带 `flags.isResponse=true`，可直接用 `mosquitto_pub` 点检。
+- 命令：`help`、`ping`、`status`、`datasets`、`spaces`、`space <id|名称>`、`space-enable <id|名称> <on|off>`、`space-reload`、`infer <Space> <图片路径>`、`logs [行数]`、`checkpoints`；参数与 `edgeintel-cli --help` 一致。
+- MQTT 服务会把自身回执与 CLI 命令分流，避免回执再次进入命令分发形成自反馈。
 
 ## ClassifyAnythingPy
 
@@ -302,6 +343,10 @@ edgeintelligence/
 │       ├── tasks.py                 # 导出 X-AnyLabeling / YOLO / COCO
 │       └── static/                  # 标注与数据集管理页面
 ├── TrainingWeb/                     # TensorFlow.js 浏览器训练与推理
+│   ├── sift/ dedode/ nanosam/       # 定位 / 分割特征与提示式工具
+│   └── models/nanosam/              # NanoSAM 权重（manifest.json + weights.bin）
+├── ModelViewer/                     # 内置 Netron 模型结构查看器
+├── tools/                           # sync_netron.py 等资源同步脚本
 ├── application/                     # 上游算法工程（源码压缩包与论文）
 │   ├── ClassifyAnything/
 │   │   └── classify-anything-main.zip

@@ -114,6 +114,8 @@
           <a class="button secondary" href="#classify">图像分类</a>
           <a class="button secondary" href="#locate">目标定位</a>
           <a class="button secondary" href="#segment">图像与视频分割</a>
+          <a class="button secondary" href="#viewer">模型结构可视化</a>
+          <a class="button secondary" href="#cli">命令行与 MQTT</a>
           <a class="button secondary" href="#human">人工处理</a>
         </div>
       </section>
@@ -193,6 +195,55 @@
           <div class="step"><h3>请求入队</h3><p>classify / locate / segment 请求按 imageHash 排队，左侧实时显示剩余时间。</p></div>
           <div class="step"><h3>人工标注</h3><p>复用 X-AnyLabeling 编辑器完成旋转矩形、多边形或分类标注。</p></div>
           <div class="step"><h3>回执与沉淀</h3><p>按原主题发布 shapes，VisionPro 翻译为 Record / PanDuan / BLXM；标注自动归档数据集。</p></div>
+        </div>
+      </section>
+
+      <section class="project" id="viewer">
+        <div>
+          <div class="number">05 / MODEL INSPECTOR</div>
+          <h2>模型结构可视化</h2>
+          <p>训练记录、检查点和推理 Space 的每个模型产物都带「结构」按钮，点击即在弹层中打开内置的 Netron 9.4.0 查看器，离线查看层拓扑、张量形状与权重分组，无需安装桌面版或访问外网。</p>
+          <div class="tags">
+            <span class="tag">Netron 9.4.0</span>
+            <span class="tag">TFJS Layers / Graph</span>
+            <span class="tag">离线可用</span>
+            <span class="tag">权重懒加载</span>
+          </div>
+          <a class="project-link" href="README.md#模型结构可视化">查看模型结构可视化说明 →</a>
+        </div>
+        <div class="steps">
+          <div class="step"><h3>一键打开</h3><p>在模型管理器点击「结构」，按训练记录、Space 或检查点定位模型。</p></div>
+          <div class="step"><h3>按需加载</h3><p>先渲染拓扑，再懒加载 weights.bin，大模型也能快速出图。</p></div>
+          <div class="step"><h3>随包离线</h3><p>ModelViewer 已纳入打包，产线电脑无需联网或额外安装。</p></div>
+        </div>
+      </section>
+
+      <section class="project" id="cli">
+        <div>
+          <div class="number">06 / CLI &amp; AUTOMATION</div>
+          <h2>命令行与 MQTT 命令</h2>
+          <p>同一套命令既可在终端用 edgeintel-cli 执行，也可通过 POST /api/cli 或 MQTT 主题下发，方便产线点检、脚本编排和远程运维，无需打开桌面窗口。</p>
+          <div class="tags">
+            <span class="tag">edgeintel-cli</span>
+            <span class="tag">POST /api/cli</span>
+            <span class="tag">MQTT CLI</span>
+            <span class="tag">结构化回执</span>
+          </div>
+          <a class="project-link" href="README.md#命令行与-mqtt-命令">查看命令行说明 →</a>
+        </div>
+        <div class="steps">
+          <div class="step"><h3>本机命令</h3><p>status、datasets、spaces、infer、logs、checkpoints 覆盖日常运维。</p></div>
+          <div class="step"><h3>HTTP 与 MQTT</h3><p>HTTP 返回 JSON 回执；MQTT 回执带 isResponse 标记，可与设备共用链路。</p></div>
+          <div class="step"><h3>安全分流</h3><p>服务自身回执不会再次进入命令分发，避免自反馈风暴。</p></div>
+        </div>
+      </section>
+
+      <section class="details" style="padding-top:0">
+        <h2>训练模块新增工具</h2>
+        <div class="grid">
+          <article class="card"><h3>SIFT 特征定位</h3><p>关键点与描述子提取、Lowe 比率匹配、BoVW 词袋和匹配定位框，适合少样本、可解释的定位验证。</p></article>
+          <article class="card"><h3>DeDoDe v2 关键点</h3><p>U-Net 概率热力图、训练期 NMS 与覆盖率正则，支持训练冒烟和模型 JSON 导入导出。</p></article>
+          <article class="card"><h3>NanoSAM 提示分割</h3><p>点选或拖框生成候选掩码，查看得分与耗时，导出 X-AnyLabeling 多边形或二值掩码 PNG。</p></article>
         </div>
       </section>
 
