@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>DeDoDe v2 — TFJS Demo</title>
+<style>
+  body { font-family: -apple-system, "Microsoft YaHei", sans-serif; margin: 16px; background:#0e1013; color:#e8e8e8; }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  .sub { color:#8b93a1; font-size:12px; margin-bottom:12px; }
+  .row { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start; }
+  .col { background:#161a21; border:1px solid #262c36; border-radius:8px; padding:10px; }
+  canvas { display:block; background:#000; border:1px solid #2a3039; max-width:100%; }
+  button { background:#2d6cdf; color:#fff; border:0; border-radius:5px; padding:7px 14px; cursor:pointer; margin:3px 4px 3px 0; }
+  button:disabled { background:#3a3f48; cursor:not-allowed; }
+  input[type=range] { vertical-align: middle; width: 140px; }
+  .ctrl { margin:10px 0; font-size:13px; color:#c7ccd4; }
+  .ctrl label { margin-right: 12px; }
+  #log { background:#08090c; border:1px solid #20252d; border-radius:6px; padding:8px; height:180px; overflow:auto;
+         font-family: Consolas, monospace; font-size:12px; white-space:pre-wrap; }
+  .tag { display:inline-block; background:#22304a; color:#9cc0ff; padding:2px 8px; border-radius:10px; font-size:11px; }
+</style>
+</head>
+<body>
+<h2>DeDoDe v2 关键点检测器 <span class="tag">TensorFlow.js</span></h2>
+<div class="sub">训练期 3×3 NMS 目标 + 逐对 top-k + 分组学习率；此处为浏览器端推理与训练链路演示</div>
+
+<div class="ctrl">
+  图像：<input type="file" id="file" accept="image/*">
+  <label>maxDim <input id="maxDim" type="number" value="320" style="width:62px"></label>
+  <label>top-k <span id="kLabel">1024</span> <input id="k" type="range" min="16" max="2048" step="16" value="1024"></label>
+  <label>推理期 NMS <input id="nms" type="checkbox"></label>
+</div>
+<div class="ctrl">
+  <button id="btnPrepare">加载模型</button>
+  <button id="btnDetect" disabled>检测关键点</button>
+  <button id="btnHeat" disabled>显示概率热力图</button>
+  <button id="btnTrain" disabled>训练冒烟（20 步）</button>
+</div>
+
+<div class="row">
+  <div class="col"><canvas id="cv" width="320" height="240"></canvas></div>
+  <div class="col" style="flex:1; min-width:320px"><div id="log"></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="src/ops.js"></script>
+<script src="src/detector.js"></script>
+<script src="src/targets.js"></script>
+<script src="src/losses.js"></script>
+<script src="src/augment.js"></script>
+<script src="src/train.js"></script>
+<script src="src/inference.js"></script>
+<script>
+const DL = window.DeDoDeTFJS;
+const $ = id => document.getElementById(id);
+const log = s => { $('log').textContent += s + '\n'; $('log').scrollTop = $('log').scrollHeight; };
+
+let model = null;
+let sourceCanvas = null;   // 缩放后的原图 canvas
+let heat = null;           // 概率热力图 [H,W]
+
+$('k').oninput = () => { $('kLabel').textContent = $('k').value; };
+
+async function ensureModel() {
+  if (model) return model;
+  model = new DL.Detector({ base: 16 });
+  log('模型已创建（U-Net 编解码，base=16，未加载预训练权重）');
+  return model;
+}
+
+$('btnPrepare').onclick = async () => {
+  await tf.ready();
+  log('tf backend: ' + tf.getBackend());
+  try { await tf.setBackend('webgpu'); await tf.ready(); log('已切换到 webgpu'); }
+  catch (e) { log('webgpu 不可用，保持 ' + tf.getBackend()); }
+  await ensureModel();
+  ['btnDetect', 'btnHeat', 'btnTrain'].forEach(id => $(id).disabled = false);
+};
+
+$('file').onchange = async (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const img = await loadImage(file);
+  const maxDim = +$('maxDim').value || 320;
+  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+  const cv = $('cv');
+  cv.width = w; cv.height = h;
+  cv.getContext('2d').drawImage(img, 0, 0, w, h);
+
+  sourceCanvas = document.createElement('canvas');
+  sourceCanvas.width = w; sourceCanvas.height = h;
+  sourceCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
+  heat = null;
+  log(`已载入图像 ${img.width}x${img.height} → ${w}x${h}`);
+};
+
+function loadImage(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = rej;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function drawKeypoints(kps) {
+  const cv = $('cv');
+  const ctx = cv.getContext('2d');
+  ctx.strokeStyle = '#38ff9e';
+  ctx.lineWidth = 1;
+  kps.forEach(k => {
+    const r = 2 + 6 * k.score;
+    ctx.beginPath();
+    ctx.arc(k.x, k.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+}
+
+$('btnDetect').onclick = async () => {
+  if (!sourceCanvas) { log('请先选择图像'); return; }
+  await ensureModel();
+  const k = +$('k').value, useNms = $('nms').checked;
+  const t = Date.now();
+  const out = DL.detect(model, tf.browser.fromPixels(sourceCanvas), { k, nms: useNms, nmsH: 3 });
+  // 重新画原图再叠加关键点
+  const cv = $('cv');
+  cv.getContext('2d').drawImage(sourceCanvas, 0, 0, cv.width, cv.height);
+  drawKeypoints(out.keypoints);
+  log(`检测到 ${out.keypoints.length} 个关键点（k=${k}, nms=${useNms}），耗时 ${Date.now() - t}ms；` +
+      `最高分 ${out.keypoints[0] ? out.keypoints[0].score.toFixed(3) : '-'}`);
+};
+
+$('btnHeat').onclick = async () => {
+  if (!sourceCanvas) { log('请先选择图像'); return; }
+  await ensureModel();
+  const t = Date.now();
+  const m = DL.probabilityMap(model, tf.browser.fromPixels(sourceCanvas));
+  const data = await m.data();
+  const h = m.shape[0], w = m.shape[1];
+  m.dispose();
+  // 简化的热度映射：黑 → 红 → 黄 → 白
+  const dc = document.createElement('canvas');
+  dc.width = w; dc.height = h;
+  const id = dc.getContext('2d').createImageData(w, h);
+  for (let i = 0; i < w * h; i++) {
+    const v = Math.max(0, Math.min(1, data[i]));
+    id.data[i * 4] = 255 * Math.min(1, v * 2);
+    id.data[i * 4 + 1] = 255 * Math.max(0, v * 2 - 1);
+    id.data[i * 4 + 2] = 255 * Math.max(0, v * 3 - 2);
+    id.data[i * 4 + 3] = 255;
+  }
+  dc.getContext('2d').putImageData(id, 0, 0);
+  const cv = $('cv');
+  cv.getContext('2d').drawImage(dc, 0, 0, cv.width, cv.height);
+  log(`概率热力图已渲染，耗时 ${Date.now() - t}ms`);
+};
+
+// 训练冒烟：用当前图像自造一对平移视图 + 网格对应，验证训练链路
+$('btnTrain').onclick = async () => {
+  if (!sourceCanvas) { log('请先选择图像'); return; }
+  await ensureModel();
+  const W = 96, H = 96;
+  const tmp = document.createElement('canvas');
+  tmp.width = W; tmp.height = H;
+  tmp.getContext('2d').drawImage(sourceCanvas, 0, 0, W, H);
+  const imgA = tf.browser.fromPixels(tmp).toFloat().div(255).expandDims(0);
+  const shift = [4, 2];
+
+  const ptsA = [], ptsB = [], corr = [];
+  for (let y = 6; y < H - 6; y += 8) {
+    for (let x = 6; x < W - 6; x += 8) {
+      const bx = x + shift[0], by = y + shift[1];
+      if (bx >= W - 1 || by >= H - 1) continue;
+      corr.push([ptsA.length, ptsB.length]);
+      ptsA.push([x, y]); ptsB.push([bx, by]);
+    }
+  }
+  const gridBA = DL.buildHomographyGrid(H, W, [1, 0, shift[0], 0, 1, shift[1], 0, 0, 1]);
+  const gridAB = DL.buildHomographyGrid(H, W, [1, 0, -shift[0], 0, 1, -shift[1], 0, 0, 1]);
+  const mvsA = tf.ones([1, H, W, 1]), mvsB = tf.ones([1, H, W, 1]);
+
+  log('开始训练冒烟（20 步，k=64）...');
+  const t = Date.now();
+  let step = 0;
+  await DL.train(model, () => ({
+    imgA: imgA.clone(), imgB: imgA.clone(), mvsA: mvsA.clone(), mvsB: mvsB.clone(),
+    ptsA, ptsB, corr, gridBA: gridBA.clone(), gridAB: gridAB.clone()
+  }), {
+    steps: 20, logEvery: 5, lrEncoder: 2e-5, lrDecoder: 1e-4, k: 64,
+    augment: true,
+    onLog: (m) => { log(m); step++; }
+  });
+  log(`训练完成，耗时 ${Date.now() - t}ms`);
+  [imgA, mvsA, mvsB, gridBA, gridAB].forEach(t => t.dispose());
+};
+</script>
+</body>
+</html>
