@@ -24,6 +24,7 @@ from PIL import Image
 from . import __version__
 from .app_log import log_info, log_warning
 from .inference import decode_request_image
+from .model_cards import ModelCardManager
 from .paths import writable_data_dir
 from .tfjs_runtime import TfjsLayersModel, TfjsModelError
 
@@ -97,6 +98,7 @@ class Space:
             "state": self.state,
             "lastError": self.last_error,
             "loadedAt": self.loaded_at,
+            "hasCard": (self.dir / "model_card.json").is_file(),
         }
 
 
@@ -108,6 +110,7 @@ class SpaceManager:
         self._lock = threading.RLock()
         self._spaces: dict[str, Space] = {}
         self._by_topic: dict[str, str] = {}
+        self.cards = ModelCardManager(self.root)
         self._load_all()
 
     # ------------- 加载与持久化 -------------
@@ -341,9 +344,53 @@ class SpaceManager:
                 raise ValueError("Space 不存在")
             with space.lock:
                 space.model = None
+            self.cards.delete(space_id)
             shutil.rmtree(space.dir, ignore_errors=True)
             self._persist_registry()
             self._rebuild_topics()
+
+    # ------------- 模型卡片 -------------
+
+    @staticmethod
+    def _read_train_config(space: Space) -> dict[str, Any] | None:
+        path = space.model_dir / "train_config.json"
+        if not path.is_file():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else None
+        except Exception as exc:  # noqa: BLE001
+            log_warning(f"train_config 读取失败：{space.id}：{exc}")
+            return None
+
+    def _regenerate_card(self, space: Space, patch: dict[str, Any] | None = None) -> dict[str, Any]:
+        """从 train_config 重算自动字段，再合并人工字段后落盘。"""
+        base = self.cards.generate_from_space(space, self._read_train_config(space))
+        card = self.cards.merge_user_fields(base, patch or {})
+        return self.cards.save(space.id, card)
+
+    def card(self, space_id: str) -> dict[str, Any] | None:
+        if self.get(space_id) is None:
+            raise ValueError("Space 不存在")
+        return self.cards.get(space_id)
+
+    def update_card(self, space_id: str, patch: dict[str, Any] | None) -> dict[str, Any]:
+        space = self.get(space_id)
+        if space is None:
+            raise ValueError("Space 不存在")
+        return self._regenerate_card(space, patch if isinstance(patch, dict) else {})
+
+    def regenerate_card(self, space_id: str) -> dict[str, Any]:
+        return self.update_card(space_id, {})
+
+    def card_markdown(self, space_id: str) -> str | None:
+        card = self.card(space_id)
+        if card is None:
+            return None
+        return self.cards.render_markdown(card)
+
+    def has_card(self, space_id: str) -> bool:
+        return self.cards.exists(space_id)
 
     # ------------- 导入 -------------
 
@@ -429,6 +476,9 @@ class SpaceManager:
                 model_dir=model_dir,
             )
             self._write_space_json(space)
+            # 发布时自动生成模型卡片，人工字段可由 payload.card 预填
+            card_patch = payload.get("card") if isinstance(payload.get("card"), dict) else None
+            self._regenerate_card(space, card_patch)
             with self._lock:
                 self._spaces[space_id] = space
                 self._persist_registry()

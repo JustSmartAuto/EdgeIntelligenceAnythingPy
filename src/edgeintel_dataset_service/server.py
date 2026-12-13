@@ -358,6 +358,24 @@ def _make_handler(server: DatasetServer):
                 return self.send_json(200, server.human.list_tasks())
             if seg == ["spaces"]:
                 return self.send_json(200, {"spaces": server.spaces.list_dto()})
+            if seg == ["model-cards", "presets"]:
+                return self.send_json(200, {"presets": server.spaces.cards.presets()})
+            if len(seg) == 3 and seg[0] == "spaces" and seg[2] == "card":
+                try:
+                    card = server.spaces.card(seg[1])
+                except Exception as exc:  # noqa: BLE001
+                    return self.bad(str(exc), 404)
+                if card is None:
+                    return self.bad("该模型暂无卡片，可调用卡片生成接口补生成", 404)
+                return self.send_json(200, {"ok": True, "card": card})
+            if len(seg) == 3 and seg[0] == "spaces" and seg[2] == "card.md":
+                try:
+                    text = server.spaces.card_markdown(seg[1])
+                except Exception as exc:  # noqa: BLE001
+                    return self.bad(str(exc), 404)
+                if text is None:
+                    return self.bad("该模型暂无卡片", 404)
+                return self.send_text(200, "text/markdown; charset=utf-8", text)
             if seg == ["checkpoints"]:
                 return self.send_json(200, {"checkpoints": server.checkpoints.list()})
             if len(seg) == 2 and seg[0] == "checkpoints":
@@ -476,6 +494,19 @@ def _make_handler(server: DatasetServer):
                     return self.bad(str(exc), 400)
                 self.sync_space_subscriptions()
                 return self.send_json(200, {"ok": True, "space": space, "message": "已更新"})
+            if len(seg) == 3 and seg[0] == "spaces" and seg[2] == "card" and method == "PUT":
+                body = self.body_json()
+                try:
+                    card = server.spaces.update_card(seg[1], body)
+                except Exception as exc:  # noqa: BLE001
+                    return self.bad(str(exc), 400)
+                return self.send_json(200, {"ok": True, "card": card, "message": "模型卡片已保存"})
+            if len(seg) == 4 and seg[0] == "spaces" and seg[2] == "card" and seg[3] == "regenerate" and method == "POST":
+                try:
+                    card = server.spaces.regenerate_card(seg[1])
+                except Exception as exc:  # noqa: BLE001
+                    return self.bad(str(exc), 400)
+                return self.send_json(200, {"ok": True, "card": card, "message": "模型卡片已生成"})
             if len(seg) == 2 and seg[0] == "spaces" and method == "DELETE":
                 try:
                     server.spaces.delete(seg[1])

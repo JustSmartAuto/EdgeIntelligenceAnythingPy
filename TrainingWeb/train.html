@@ -94,17 +94,46 @@ async function run(){
 $("pause").onclick=function(){if(state.running)state.stop=true;else if(state.paused)$("start").onclick()};
 $("stop").onclick=function(){state.stop=true;if(state.paused){state.paused=false;state.history=[];if(state.model){state.model.dispose();state.model=null}if(state.runId){Checkpoint.delete(state.runId).catch(function(){});state.runId=null;state.cpList=[]}state.cpAvailable=null;renderCpBanner();buttons();log("已中止并释放模型")}};
 $("save").onclick=async function(){try{var cfg={task:task,arch:task==="classify"?state.arch:undefined,detArch:task==="locate"?state.archDet:undefined,inputSize:+$("size").value,classes:state.info.classes,grid:task==="locate"?7:undefined,backend:tf.getBackend(),createdAt:new Date().toISOString()};if(state.arch==="vit"&&state.vit){cfg.vit=state.vit;cfg.normalize={mean:0.5,std:0.5}}await ModelIO.exportModel(state.model,cfg,state.history);log("模型导出已触发") }catch(e){alert(e.message)}};
+function defaultCardTagline(){var n=state.info.classes.length,size=+$("size").value;if(task==="classify")return state.arch==="vit"?"ViT 图像分类，识别 "+n+" 类":"轻量 CNN 分类，"+size+"×"+size+"，识别 "+n+" 类";if(task==="locate")return state.archDet==="nanodet"?"NanoDet-Plus 目标检测，"+size+"×"+size+"，"+n+" 类":"网格回归定位，"+size+"×"+size+"，grid 7";return state.segArch==="nanosam"?"NanoSAM 提示分割，点击/画框生成掩码":"U-Net-lite 语义分割，"+size+"×"+size}
+function splitCardLines(v){return String(v||"").split(/[\r\n]+/).map(function(s){return s.trim()}).filter(function(s){return s})}
+function askCardInfo(){
+  return new Promise(function(resolve){
+    var overlay=document.createElement("div");
+    overlay.style.cssText="position:fixed;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:center;justify-content:center;z-index:50";
+    var box=document.createElement("div");
+    box.style.cssText="background:#fff;border-radius:14px;padding:20px 22px;width:520px;max-width:92vw;max-height:88vh;overflow:auto;font-size:13px;line-height:1.6;box-shadow:0 20px 50px rgba(16,24,40,.25)";
+    box.innerHTML='<h3 style="margin:0 0 6px;font-size:16px">填写模型卡片（可选）</h3>'+
+      '<div style="font-size:12px;color:#6b7280;margin-bottom:12px">这些信息会展示在工作台「推理管理器」的模型卡片里，发布后也可以继续编辑。</div>'+
+      '<label style="display:block;margin-bottom:10px"><span style="font-size:12px;color:#6b7280">一句话简介</span><input id="pcTagline" style="width:100%;padding:6px 8px;border:1px solid #d3d9e2;border-radius:6px" maxlength="120"></label>'+
+      '<label style="display:block;margin-bottom:10px"><span style="font-size:12px;color:#6b7280">详细描述</span><textarea id="pcDesc" rows="3" style="width:100%;padding:6px 8px;border:1px solid #d3d9e2;border-radius:6px" placeholder="模型做什么、在什么条件下效果最好"></textarea></label>'+
+      '<label style="display:block;margin-bottom:10px"><span style="font-size:12px;color:#6b7280">标签（英文逗号分隔）</span><input id="pcTags" style="width:100%;padding:6px 8px;border:1px solid #d3d9e2;border-radius:6px" placeholder="颜色分类, 轻量"></label>'+
+      '<label style="display:block;margin-bottom:10px"><span style="font-size:12px;color:#6b7280">适用场景（每行一条）</span><textarea id="pcPrimary" rows="2" style="width:100%;padding:6px 8px;border:1px solid #d3d9e2;border-radius:6px"></textarea></label>'+
+      '<label style="display:block;margin-bottom:10px"><span style="font-size:12px;color:#6b7280">风险提示（每行一条）</span><textarea id="pcRisks" rows="2" style="width:100%;padding:6px 8px;border:1px solid #d3d9e2;border-radius:6px"></textarea></label>'+
+      '<div style="display:flex;justify-content:flex-end;gap:9px;margin-top:14px"><button id="pcCancel" style="padding:7px 14px;border:1px solid #d3d9e2;background:#fff;border-radius:8px;cursor:pointer">取消</button><button id="pcOk" style="padding:7px 14px;border:0;background:#2c78ed;color:#fff;border-radius:8px;cursor:pointer">继续发布</button></div>';
+    overlay.appendChild(box);document.body.appendChild(overlay);
+    var tagEl=box.querySelector("#pcTagline");tagEl.value=defaultCardTagline();
+    function close(result){if(overlay.parentNode)overlay.parentNode.removeChild(overlay);resolve(result)}
+    box.querySelector("#pcOk").onclick=function(){
+      var tags=box.querySelector("#pcTags").value.split(",").map(function(s){return s.trim()}).filter(function(s){return s});
+      close({summary:{tagline:tagEl.value.trim(),description:box.querySelector("#pcDesc").value,tags:tags},intendedUse:{primary:splitCardLines(box.querySelector("#pcPrimary").value)},limitations:{risks:splitCardLines(box.querySelector("#pcRisks").value)}});
+    };
+    box.querySelector("#pcCancel").onclick=function(){close(null)};
+    overlay.addEventListener("click",function(ev){if(ev.target===overlay)close(null)});
+    tagEl.focus();
+  });
+}
 $("publish").onclick=async function(){
   if(task!=="classify"||state.arch!=="cnn"){alert("最小系统暂只支持图像分类的轻量 CNN 模型（当前任务："+task+"，架构："+state.arch+"）");return}
   if(!state.model||!state.history.length){alert("请先完成训练");return}
   var name=($("spaceName").value||"").trim()||"分类模型";
+  var cardInfo=await askCardInfo();if(!cardInfo)return;
   var btn=$("publish");btn.disabled=true;btn.textContent="发布中…";
   try{
     var cfg={task:task,arch:state.arch,inputSize:+$("size").value,classes:state.info.classes,backend:tf.getBackend(),createdAt:new Date().toISOString()};
     var artifacts=await ClassifyModel.save(state.model);
     var token=new URLSearchParams(location.search).get("token")||"";
     var headers={"Content-Type":"application/json"};if(token)headers["X-Token"]=token;
-    var resp=await fetch("/api/spaces/import",{method:"POST",headers:headers,body:JSON.stringify({name:name,task:task,arch:state.arch,inputSize:+$("size").value,classes:state.info.classes,modelJsonBase64:artifacts[0].base64,weightsBase64:artifacts[1].base64,trainConfig:{config:cfg,history:state.history},enabled:false})});
+    var resp=await fetch("/api/spaces/import",{method:"POST",headers:headers,body:JSON.stringify({name:name,task:task,arch:state.arch,inputSize:+$("size").value,classes:state.info.classes,modelJsonBase64:artifacts[0].base64,weightsBase64:artifacts[1].base64,trainConfig:{config:cfg,history:state.history},card:cardInfo,enabled:false})});
     var data=await resp.json().catch(function(){return {}});
     if(!resp.ok)throw new Error(data.error||("HTTP "+resp.status));
     log("已发布到推理管理器："+data.space.name+"（"+data.space.id+"），请到“推理管理器”启用");

@@ -321,6 +321,32 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .space-card .space-controls input[type=number]{width:86px;padding:4px 6px;border:1px solid var(--line-strong);border-radius:6px}
 .space-card .space-controls label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
 .space-card .space-error{font-size:12px;color:#b03a2e;margin-top:6px}
+.space-head .card-toggle{margin-left:auto}
+.card-badge{font-size:10px;padding:2px 7px;border-radius:999px;background:#fff7e6;border:1px solid #ffd591;color:#ad6800}
+.card-panel{display:none;margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;font-size:13px;color:var(--ink)}
+.card-panel.open{display:block}
+.card-tagline{font-size:13px;font-weight:600;margin-bottom:6px}
+.card-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.card-chip{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.card-section{margin-top:12px}
+.card-section h4{margin:0 0 6px;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.card-list{margin:0;padding-left:18px;line-height:1.7}
+.card-list li{margin:2px 0}
+.card-metrics{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
+.card-metric{background:#f8f7f4;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:96px}
+.card-metric b{display:block;font-size:15px;color:var(--ink)}
+.card-metric span{font-size:11px;color:var(--muted)}
+.card-chart{width:100%;height:150px;background:#fbfaf8;border:1px solid var(--line);border-radius:8px;display:block;margin-top:6px}
+.card-topic{font-size:12px;word-break:break-all;margin:2px 0;font-family:Consolas,monospace}
+.card-empty{color:var(--muted);font-size:12px;line-height:1.7}
+.card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.card-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+.card-table th,.card-table td{border:1px solid var(--line);padding:4px 8px;text-align:left}
+.card-table th{background:#f8f7f4;color:var(--muted);font-weight:600}
+.card-editor .field{margin-bottom:10px}
+.card-editor textarea{font-family:Consolas,monospace;font-size:12px}
+.card-editor .hint{font-size:11px;color:var(--muted);margin-top:2px}
+.card-pre{background:#f8f7f4;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:11px;line-height:1.5;overflow:auto;max-height:180px;margin:6px 0;font-family:Consolas,monospace}
 </style>
 <link rel="stylesheet" href="solid-glass.css">
 </head>
@@ -639,6 +665,31 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- ================= 模型卡片编辑弹窗 ================= -->
+<div class="modal" id="cardModal">
+  <div class="dialog card-editor" style="width:660px;max-height:88vh;overflow:auto">
+    <h3 id="cardModalTitle">编辑模型卡片</h3>
+    <label class="field"><span>一句话简介（tagline）</span><input id="cfTagline" maxlength="120"></label>
+    <label class="field"><span>详细描述</span><textarea id="cfDesc" rows="3" placeholder="模型做什么、在什么条件下效果最好"></textarea></label>
+    <label class="field"><span>标签（英文逗号分隔）</span><input id="cfTags" placeholder="颜色分类, 轻量"></label>
+    <label class="field"><span>适用场景（每行一条）</span><textarea id="cfPrimary" rows="2"></textarea></label>
+    <label class="field"><span>不适用场景（每行一条）</span><textarea id="cfOut" rows="2"></textarea></label>
+    <label class="field"><span>数据集名称</span><input id="cfDsName" placeholder="如：型号A_颜色集"></label>
+    <label class="field"><span>数据来源</span><input id="cfDsSource" placeholder="如：用户导入 / 产线采集"></label>
+    <label class="field"><span>样本数</span><input id="cfSampleCount" type="number" min="0"></label>
+    <label class="field"><span>评估备注</span><textarea id="cfNotes" rows="2" placeholder="验证集表现、泛化性说明"></textarea></label>
+    <label class="field"><span>已知问题（每行一条）</span><textarea id="cfIssues" rows="2"></textarea></label>
+    <label class="field"><span>风险提示（每行一条）</span><textarea id="cfRisks" rows="2"></textarea></label>
+    <label class="field"><span>架构优势（每行一条，覆盖预设）</span><textarea id="cfStrengths" rows="2"></textarea></label>
+    <label class="field"><span>架构局限（每行一条，覆盖预设）</span><textarea id="cfLimits" rows="2"></textarea></label>
+    <div class="hint">任务 / 架构 / 类别 / 训练曲线 / 指标等自动字段由后端重算，不在此处修改。</div>
+    <div class="row">
+      <button class="btn" id="cfCancel">取消</button>
+      <button class="btn primary" id="cfSave">保存卡片</button>
+    </div>
+  </div>
+</div>
 
 <script src="xterm.js"></script>
 <script src="xterm-addon-fit.js"></script>
@@ -1156,7 +1207,9 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
         return '<div class="space-card" data-space-card="' + spaceEsc(s.id) + '">' +
           '<div class="space-head"><span class="space-title">' + spaceEsc(s.name) + "</span>" +
           '<span class="space-state ' + spaceEsc(s.state) + '">' + spaceEsc(stateText) + "</span>" +
-          '<label><input type="checkbox" data-space-enable="' + spaceEsc(s.id) + '" ' + (s.enabled ? "checked" : "") + "> 启用</label></div>" +
+          (s.hasCard ? "" : '<span class="card-badge">卡片待补充</span>') +
+          '<label><input type="checkbox" data-space-enable="' + spaceEsc(s.id) + '" ' + (s.enabled ? "checked" : "") + "> 启用</label>" +
+          '<button class="small-btn card-toggle" data-card-space="' + spaceEsc(s.id) + '">模型卡片</button></div>' +
           '<div class="space-meta mono">' + spaceEsc((s.topics || []).join("  ")) +
           ' <button class="small-btn" data-copy-space="' + spaceEsc((s.topics || [])[0] || "") + '">复制主题</button></div>' +
           '<div class="space-meta">任务 ' + spaceEsc(s.task) + " · 架构 " + spaceEsc(s.arch) + " · 输入 " + spaceEsc(s.inputSize) +
@@ -1165,12 +1218,314 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
           '<div class="space-controls">' + params +
           '<button class="small-btn" data-apply-space="' + spaceEsc(s.id) + '">应用参数</button>' +
           '<button class="small-btn" data-reload-space="' + spaceEsc(s.id) + '">重载</button>' +
-          '<button class="small-btn" data-delete-space="' + spaceEsc(s.id) + '">删除</button></div></div>';
+          '<button class="small-btn" data-delete-space="' + spaceEsc(s.id) + '">删除</button></div>' +
+          '<div class="card-panel" data-card-panel="' + spaceEsc(s.id) + '"></div></div>';
       }).join("");
     }).catch(function (e) {
       $("spaceNotice").textContent = "Space 读取失败：" + e.message;
     });
   }
+
+  // ================= 模型卡片 =================
+  var cardCache = {};
+  var cardEditingId = "";
+
+  function cardMetricFields(task) {
+    if (task === "classify") return ["valAcc", "valAccuracy"];
+    if (task === "locate") return ["mAP50", "valMAP50"];
+    return ["dice", "valDice"];
+  }
+  function cardMetricValue(rec, task) {
+    var fields = cardMetricFields(task);
+    for (var i = 0; i < fields.length; i++) {
+      var v = rec && rec[fields[i]];
+      if (typeof v === "number" && !isNaN(v)) return v;
+    }
+    return null;
+  }
+  function numText(v, digits) {
+    if (v == null || v === "" || isNaN(Number(v))) return "-";
+    var fixed = Number(v).toFixed(digits == null ? 4 : digits);
+    if (fixed.indexOf(".") >= 0) fixed = fixed.replace(/0+$/, "").replace(/\.$/, "");
+    return fixed;
+  }
+  function cardPanelOf(id) {
+    var panels = document.querySelectorAll("[data-card-panel]");
+    for (var i = 0; i < panels.length; i++) {
+      if (panels[i].getAttribute("data-card-panel") === id) return panels[i];
+    }
+    return null;
+  }
+  function splitText(text) {
+    return String(text || "").split(/[\r\n]+/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+  }
+  function joinText(items) {
+    return (items || []).map(function (s) { return String(s); }).join("\n");
+  }
+  function cardList(items, empty) {
+    var values = (items || []).filter(function (x) { return String(x == null ? "" : x).trim(); });
+    if (!values.length) return '<div class="card-empty">' + spaceEsc(empty || "暂未填写") + "</div>";
+    return '<ul class="card-list">' + values.map(function (x) { return "<li>" + spaceEsc(x) + "</li>"; }).join("") + "</ul>";
+  }
+  function drawCardChart(canvas, history, task) {
+    var list = (history || []).filter(function (r) { return r && typeof r === "object"; });
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth || 520, h = canvas.clientHeight || 150;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    var pad = { l: 36, r: 36, t: 12, b: 22 };
+    var iw = Math.max(1, w - pad.l - pad.r), ih = Math.max(1, h - pad.t - pad.b);
+    ctx.strokeStyle = "#e9e6df";
+    ctx.lineWidth = 1;
+    for (var g = 0; g <= 4; g++) {
+      var gy = pad.t + (ih * g) / 4;
+      ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + iw, gy); ctx.stroke();
+    }
+    if (!list.length) {
+      ctx.fillStyle = "#6b7280";
+      ctx.font = "12px Segoe UI, Microsoft YaHei, sans-serif";
+      ctx.fillText("暂无训练曲线数据", pad.l + 8, pad.t + ih / 2);
+      return;
+    }
+    var losses = list.map(function (r) { return typeof r.loss === "number" ? r.loss : null; });
+    var metrics = list.map(function (r) { return cardMetricValue(r, task); });
+    function rangeOf(arr) {
+      var vals = arr.filter(function (v) { return typeof v === "number" && !isNaN(v); });
+      if (!vals.length) return null;
+      var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+      if (max - min < 1e-9) max = min + 1;
+      return { min: min, max: max };
+    }
+    function stroke(arr, rg, color) {
+      if (!rg) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      var started = false;
+      for (var i = 0; i < arr.length; i++) {
+        var v = arr[i];
+        if (typeof v !== "number" || isNaN(v)) { started = false; continue; }
+        var x = pad.l + (arr.length === 1 ? iw / 2 : (iw * i) / (arr.length - 1));
+        var y = pad.t + ih - ((v - rg.min) / (rg.max - rg.min)) * ih;
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    var lossRange = rangeOf(losses), metricRange = rangeOf(metrics);
+    stroke(losses, lossRange, "#7a5cff");
+    stroke(metrics, metricRange, "#2c78ed");
+    ctx.font = "11px Segoe UI, Microsoft YaHei, sans-serif";
+    ctx.fillStyle = "#7a5cff";
+    ctx.fillText("loss", 6, pad.t + 4);
+    ctx.fillStyle = "#2c78ed";
+    ctx.fillText("指标", w - 34, pad.t + 4);
+    ctx.fillStyle = "#9aa3af";
+    ctx.fillText("epoch 1", pad.l, h - 6);
+    var tail = "epoch " + list.length;
+    ctx.fillText(tail, Math.max(pad.l, w - pad.r - ctx.measureText(tail).width), h - 6);
+  }
+  function renderCardPanel(panel, id, card) {
+    var identity = card.identity || {};
+    var summary = card.summary || {};
+    var architecture = card.architecture || {};
+    var training = card.training || {};
+    var dataset = training.dataset || {};
+    var config = training.config || {};
+    var evaluation = card.evaluation || {};
+    var usage = card.usage || {};
+    var limitations = card.limitations || {};
+    var tags = (summary.tags || []).filter(function (t) { return String(t).trim(); });
+    var metrics = evaluation.metrics || {};
+    var sizeKb = limitations.modelSizeBytes != null ? (Number(limitations.modelSizeBytes) / 1024).toFixed(1) + " KB" : "-";
+    var html = "";
+    html += '<div class="card-tagline">' + spaceEsc(summary.tagline || "（未填写一句话简介）") + "</div>";
+    if (tags.length) {
+      html += '<div class="card-chips">' + tags.map(function (t) { return '<span class="card-chip">' + spaceEsc(t) + "</span>"; }).join("") + "</div>";
+    }
+    if (summary.description) html += '<div class="card-empty">' + spaceEsc(summary.description) + "</div>";
+
+    html += '<div class="card-section"><h4>架构特性</h4>' +
+      '<div class="card-empty">类型 <b>' + spaceEsc(architecture.type || "-") + "</b> · 后端 " + spaceEsc(architecture.backend || "-") + "</div>" +
+      "<div><b>优势</b></div>" + cardList(architecture.strengths) +
+      "<div><b>局限</b></div>" + cardList(architecture.limitations) + "</div>";
+
+    html += '<div class="card-section"><h4>训练曲线</h4><canvas class="card-chart"></canvas></div>';
+
+    html += '<div class="card-section"><h4>评估指标</h4><div class="card-metrics">' +
+      '<div class="card-metric"><b>' + numText(evaluation.primaryValue, 4) + "</b><span>最优 " + spaceEsc(evaluation.primaryMetric || "-") + "</span></div>" +
+      '<div class="card-metric"><b>' + numText(metrics.last, 4) + "</b><span>最终指标</span></div>" +
+      '<div class="card-metric"><b>' + spaceEsc(config.epochs == null ? "-" : config.epochs) + "</b><span>epochs</span></div>" +
+      '<div class="card-metric"><b>' + numText(dataset.sampleCount, 0) + "</b><span>样本数</span></div>" +
+      '<div class="card-metric"><b>' + spaceEsc(sizeKb) + "</b><span>模型体积</span></div>" +
+      "</div>" + (evaluation.notes ? '<div class="card-empty">' + spaceEsc(evaluation.notes) + "</div>" : "") + "</div>";
+
+    html += '<div class="card-section"><h4>训练配置</h4><table class="card-table"><tbody>' +
+      "<tr><th>数据集</th><td>" + spaceEsc(dataset.name || dataset.source || "-") + "</td></tr>" +
+      "<tr><th>划分</th><td>" + spaceEsc(dataset.split || "-") + "</td></tr>" +
+      "<tr><th>预处理</th><td>" + spaceEsc(dataset.preprocessing || "-") + "</td></tr>" +
+      "<tr><th>batch / 学习率</th><td>" + spaceEsc(config.batchSize == null ? "-" : config.batchSize) + " / " + spaceEsc(config.learningRate == null ? "-" : config.learningRate) + "</td></tr>" +
+      "<tr><th>优化器 / 早停</th><td>" + spaceEsc(config.optimizer || "-") + " / patience " + spaceEsc(config.patience == null ? "-" : config.patience) + "</td></tr>" +
+      "</tbody></table></div>";
+
+    html += '<div class="card-section"><h4>适用场景</h4>' + cardList((card.intendedUse || {}).primary) +
+      "<div><b>不适用</b></div>" + cardList((card.intendedUse || {}).outOfScope) + "</div>";
+
+    html += '<div class="card-section"><h4>使用方法</h4>';
+    var topics = usage.topics || [];
+    if (topics.length) {
+      html += topics.map(function (t) {
+        return '<div class="card-topic">' + spaceEsc(t) +
+          ' <button class="small-btn" data-card-copy="' + spaceEsc(t) + '">复制</button></div>';
+      }).join("");
+    } else {
+      html += '<div class="card-empty">暂无主题</div>';
+    }
+    html += "<div>请求示例</div><pre class=\"card-pre\">" + spaceEsc(JSON.stringify(usage.requestExample || {}, null, 2)) + "</pre>";
+    html += "<div>响应示例</div><pre class=\"card-pre\">" + spaceEsc(JSON.stringify(usage.responseExample || {}, null, 2)) + "</pre>";
+    var params = usage.params || [];
+    if (params.length) {
+      html += '<table class="card-table"><thead><tr><th>参数</th><th>说明</th><th>默认</th><th>范围</th></tr></thead><tbody>' +
+        params.map(function (p) {
+          var rng = p.range || [null, null];
+          return "<tr><td>" + spaceEsc(p.key) + "</td><td>" + spaceEsc(p.label) + "</td><td>" + spaceEsc(p.default) +
+            "</td><td>" + spaceEsc(rng[0]) + " ~ " + spaceEsc(rng[1]) + "</td></tr>";
+        }).join("") + "</tbody></table>";
+    }
+    html += "</div>";
+
+    html += '<div class="card-section"><h4>限制与风险</h4><div><b>已知问题</b></div>' + cardList(limitations.knownIssues) +
+      "<div><b>风险提示</b></div>" + cardList(limitations.risks) + "</div>";
+
+    html += '<div class="card-actions">' +
+      '<button class="small-btn" data-card-edit="' + spaceEsc(id) + '">编辑卡片</button>' +
+      '<button class="small-btn" data-card-md="' + spaceEsc(id) + '">导出 Markdown</button>' +
+      '<button class="small-btn" data-card-regen="' + spaceEsc(id) + '">重新生成</button>' +
+      "</div>";
+
+    panel.innerHTML = html;
+    var canvas = panel.querySelector("canvas.card-chart");
+    if (canvas) drawCardChart(canvas, training.history || [], identity.task);
+  }
+  function toggleCard(id) {
+    var panel = cardPanelOf(id);
+    if (!panel) return;
+    if (panel.classList.contains("open")) {
+      panel.classList.remove("open");
+      return;
+    }
+    panel.classList.add("open");
+    panel.innerHTML = '<div class="card-empty">加载中…</div>';
+    api("/api/spaces/" + encodeURIComponent(id) + "/card").then(function (data) {
+      var card = data && data.card;
+      if (!card) throw new Error("卡片为空");
+      cardCache[id] = card;
+      renderCardPanel(panel, id, card);
+    }).catch(function (e) {
+      panel.innerHTML = '<div class="card-empty">该模型暂无卡片（' + spaceEsc(e.message) + "）。</div>" +
+        '<div class="card-actions"><button class="small-btn" data-card-regen="' + spaceEsc(id) + '">从训练产物生成卡片</button></div>';
+    });
+  }
+  function regenerateCard(id) {
+    var panel = cardPanelOf(id);
+    if (panel) panel.innerHTML = '<div class="card-empty">正在从训练产物生成卡片…</div>';
+    api("/api/spaces/" + encodeURIComponent(id) + "/card/regenerate", { method: "POST", body: {} })
+      .then(function (data) {
+        cardCache[id] = data.card;
+        if (panel) renderCardPanel(panel, id, data.card);
+        toast("模型卡片已生成");
+        var card = document.querySelector('[data-space-card="' + id + '"]');
+        if (card) card.querySelectorAll(".card-badge").forEach(function (b) { b.remove(); });
+      }).catch(function (e) {
+        if (panel) panel.innerHTML = '<div class="card-empty">生成失败：' + spaceEsc(e.message) + "</div>";
+        toast("生成失败：" + e.message);
+      });
+  }
+  function exportCardMarkdown(id) {
+    fetch(withToken("/api/spaces/" + encodeURIComponent(id) + "/card.md")).then(function (resp) {
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      return resp.text();
+    }).then(function (text) {
+      var blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = id + "-model-card.md";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+      toast("已导出模型卡片 Markdown");
+    }).catch(function (e) { toast("导出失败：" + e.message); });
+  }
+  function openCardEditor(id, card) {
+    cardEditingId = id;
+    var summary = card.summary || {};
+    var dataset = (card.training || {}).dataset || {};
+    var architecture = card.architecture || {};
+    var limitations = card.limitations || {};
+    var intended = card.intendedUse || {};
+    $("cardModalTitle").textContent = "编辑模型卡片 · " + id;
+    $("cfTagline").value = summary.tagline || "";
+    $("cfDesc").value = summary.description || "";
+    $("cfTags").value = (summary.tags || []).join(", ");
+    $("cfPrimary").value = joinText(intended.primary);
+    $("cfOut").value = joinText(intended.outOfScope);
+    $("cfDsName").value = dataset.name || "";
+    $("cfDsSource").value = dataset.source || "";
+    $("cfSampleCount").value = dataset.sampleCount == null ? "" : dataset.sampleCount;
+    $("cfNotes").value = (card.evaluation || {}).notes || "";
+    $("cfIssues").value = joinText(limitations.knownIssues);
+    $("cfRisks").value = joinText(limitations.risks);
+    $("cfStrengths").value = joinText(architecture.strengths);
+    $("cfLimits").value = joinText(architecture.limitations);
+    $("cardModal").classList.add("open");
+  }
+  function closeCardEditor() {
+    $("cardModal").classList.remove("open");
+    cardEditingId = "";
+  }
+  function saveCardEditor() {
+    var id = cardEditingId;
+    if (!id) return;
+    var card = cardCache[id] || {};
+    var tags = $("cfTags").value.split(",").map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+    var sampleRaw = $("cfSampleCount").value;
+    var patch = {
+      name: card.name || "",
+      summary: {
+        tagline: $("cfTagline").value.trim(),
+        description: $("cfDesc").value,
+        tags: tags
+      },
+      intendedUse: { primary: splitText($("cfPrimary").value), outOfScope: splitText($("cfOut").value) },
+      training: {
+        dataset: {
+          name: $("cfDsName").value.trim(),
+          source: $("cfDsSource").value.trim(),
+          sampleCount: sampleRaw === "" ? null : Number(sampleRaw)
+        }
+      },
+      evaluation: { notes: $("cfNotes").value },
+      limitations: { knownIssues: splitText($("cfIssues").value), risks: splitText($("cfRisks").value) },
+      architecture: { strengths: splitText($("cfStrengths").value), limitations: splitText($("cfLimits").value) },
+      custom: card.custom || {}
+    };
+    api("/api/spaces/" + encodeURIComponent(id) + "/card", { method: "PUT", body: patch })
+      .then(function (data) {
+        cardCache[id] = data.card;
+        var panel = cardPanelOf(id);
+        if (panel) renderCardPanel(panel, id, data.card);
+        closeCardEditor();
+        toast("模型卡片已保存");
+      }).catch(function (e) { toast("保存失败：" + e.message); });
+  }
+  $("cfCancel").addEventListener("click", closeCardEditor);
+  $("cfSave").addEventListener("click", saveCardEditor);
+  $("cardModal").addEventListener("click", function (e) {
+    if (e.target === $("cardModal")) closeCardEditor();
+  });
 
   $("spaceList").addEventListener("change", function (ev) {
     var el = ev.target;
@@ -1191,6 +1546,28 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
   $("spaceList").addEventListener("click", function (ev) {
     var btn = ev.target.closest ? ev.target.closest("button") : null;
     if (!btn) return;
+    var cardId = btn.getAttribute("data-card-space");
+    if (cardId) { toggleCard(cardId); return; }
+    cardId = btn.getAttribute("data-card-edit");
+    if (cardId) {
+      var cached = cardCache[cardId];
+      if (!cached) { toast("卡片尚未加载"); return; }
+      openCardEditor(cardId, cached);
+      return;
+    }
+    cardId = btn.getAttribute("data-card-md");
+    if (cardId) { exportCardMarkdown(cardId); return; }
+    cardId = btn.getAttribute("data-card-regen");
+    if (cardId) { regenerateCard(cardId); return; }
+    var cardTopic = btn.getAttribute("data-card-copy");
+    if (cardTopic) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cardTopic).then(function () { toast("已复制主题"); }).catch(function () { toast(cardTopic); });
+      } else {
+        toast(cardTopic);
+      }
+      return;
+    }
     var id = btn.getAttribute("data-apply-space");
     if (id) {
       var card = btn.closest(".space-card");
