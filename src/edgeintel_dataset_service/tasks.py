@@ -14,13 +14,15 @@ from typing import Any, Optional
 from .app_log import log_error, log_info
 from .database import DatasetStore, gzip_text, now_ms
 from .image_utils import (
+    animated_frame_count,
     ensure_storable_image,
     image_size,
     is_image_file,
+    iter_animated_frames,
     mime_from_header,
     mime_from_path,
     resolve_camera,
-    sha256_file,
+    sha256_bytes,
 )
 
 
@@ -70,32 +72,69 @@ def run_scan(store: DatasetStore, config, dataset_id: int, task_id: int, body: d
         if path.is_file() and is_image_file(path) and _date_filter_ok(path, date_from, date_to):
             candidates.append(path)
     store.update_task(task_id, "running", 0, "", total=len(candidates))
-    added = duplicate = failed = 0
+    added = duplicate = failed = frames_split = 0
+    max_frames = int(getattr(config, "animated_max_frames", 0) or 0)
+    frame_quality = int(getattr(config, "animated_frame_quality", 88) or 88)
     for idx, path in enumerate(candidates, 1):
         try:
-            sha = sha256_file(path)
             raw = path.read_bytes()
             mime = mime_from_header(raw, mime_from_path(path))
-            data, mime, width, height = ensure_storable_image(path, raw, mime, config.max_blob_bytes)
             camera = camera_override or resolve_camera(str(path), config.camera_names)
-            image_id = store.add_image(dataset_id, str(path), sha, data, mime, width, height, camera)
-            if image_id:
-                added += 1
+            frame_total = animated_frame_count(raw) if mime == "image/avif" else 1
+            if frame_total > 1:
+                # 动画 AVIF：逐帧还原成独立图片入库，容器本身不再单独保存
+                limit = frame_total if max_frames <= 0 else min(frame_total, max_frames)
+                if limit < frame_total:
+                    log_info(f"动画拆帧截断 {path} 共 {frame_total} 帧，按上限 {limit} 帧导入")
+                width = height = 0
+                stored = 0
+                for frame_no, frame in iter_animated_frames(raw, limit, frame_quality):
+                    if not width:
+                        width, height = image_size(frame)
+                    image_id = store.add_image(
+                        dataset_id,
+                        f"{path}#f{frame_no:04d}",
+                        sha256_bytes(frame),
+                        frame,
+                        "image/jpeg",
+                        width,
+                        height,
+                        camera,
+                    )
+                    if image_id:
+                        added += 1
+                        frames_split += 1
+                        stored += 1
+                    else:
+                        duplicate += 1
+                if not stored:
+                    # 拆帧失败时退回按单张图保存，避免整条数据丢失
+                    data, mime, width, height = ensure_storable_image(path, raw, mime, config.max_blob_bytes)
+                    image_id = store.add_image(dataset_id, str(path), sha256_bytes(raw), data, mime, width, height, camera)
+                    if image_id:
+                        added += 1
+                    else:
+                        duplicate += 1
             else:
-                duplicate += 1
+                data, mime, width, height = ensure_storable_image(path, raw, mime, config.max_blob_bytes)
+                image_id = store.add_image(dataset_id, str(path), sha256_bytes(raw), data, mime, width, height, camera)
+                if image_id:
+                    added += 1
+                else:
+                    duplicate += 1
         except Exception as exc:  # noqa: BLE001
             failed += 1
             log_error(f"扫描导入失败 {path}", exc)
         if idx % 10 == 0:
             store.update_task(task_id, "running", idx, "")
-    store.update_task(
-        task_id,
-        "done",
-        len(candidates),
-        f"新增 {added}，重复 {duplicate}，失败 {failed}",
-        finished=True,
+    summary = f"新增 {added}，重复 {duplicate}，失败 {failed}"
+    if frames_split:
+        summary += f"，动画拆帧 {frames_split}"
+    store.update_task(task_id, "done", len(candidates), summary, finished=True)
+    log_info(
+        f"扫描导入完成 dataset={dataset_id} added={added} duplicate={duplicate} "
+        f"failed={failed} frames={frames_split}"
     )
-    log_info(f"扫描导入完成 dataset={dataset_id} added={added} duplicate={duplicate} failed={failed}")
 
 
 def run_import_report(store: DatasetStore, dataset_id: int, task_id: int, body: dict[str, Any]) -> None:

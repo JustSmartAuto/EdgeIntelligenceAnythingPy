@@ -44,7 +44,7 @@ def _guess_mime(data: bytes) -> str:
         return "image/gif"
     if data.startswith(b"BM"):
         return "image/bmp"
-    if len(data) > 12 and data[4:12] in {b"ftypavif", b"ftypavis"}:
+    if len(data) > 12 and data[4:8] == b"ftyp" and data[8:12] in {b"avif", b"avis", b"mif1", b"msf1"}:
         return "image/avif"
     return "image/jpeg"
 

@@ -62,7 +62,7 @@
   function extOf(item) {
     var m = /\.[A-Za-z0-9]{1,5}$/.exec(baseName(item.sourcePath));
     if (m) return m[0].toLowerCase();
-    return { "image/png": ".png", "image/bmp": ".bmp", "image/webp": ".webp", "image/tiff": ".tif" }[String(item.mime || "").toLowerCase()] || ".jpg";
+    return { "image/png": ".png", "image/bmp": ".bmp", "image/webp": ".webp", "image/tiff": ".tif", "image/avif": ".avif" }[String(item.mime || "").toLowerCase()] || ".jpg";
   }
   function safeLabel(label) { return String(label || "").replace(/[\\/:*?"<>|]+/g, "_").trim() || "未分类"; }
 
