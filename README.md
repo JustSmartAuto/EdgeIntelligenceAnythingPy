@@ -89,6 +89,8 @@ VisionPro 翻译为 Record / PanDuan / BLXM
 
 `TrainingWeb/index.html` 提供离线浏览器训练与推理，支持图像分类、目标定位和前景分割。分类按子目录读取图片；定位和分割读取图片及 JSON 标注。训练后导出 `model.json`、`weights.bin` 和 `train_config.json`，再在推理页同时导入这三个文件。
 
+训练数据除了选择本地文件，还可以在通过工作台 `/training/` 打开训练页时，直接在「1. 训练数据」中从**数据集管理器**选择数据集：页面会自动下载图片、读取并转换 X-AnyLabeling 标注（分类按 `classifyLabel` 归类，定位/分割按标注形状生成框与掩码），跳过未标注图片，无需先手动导出。以 `file://` 方式打开时该入口自动隐藏，仍使用本地文件。
+
 分类训练可选两种模型结构：轻量 CNN，或移植自 `reference/vit-mnist-tfjs` 的 **ViT（Vision Transformer）**。ViT 采用 `PatchEmbed → CLS+位置编码 → N×TransformerBlock → Linear`，训练使用 AdamW（解耦权重衰减）+ 余弦退火学习率 + 标签平滑 + 全局梯度裁剪，可选随机旋转/平移增强；层数、嵌入维度、Patch 大小、注意力头数、Dropout 等参数均可在训练页调整。导出的 ViT 模型在推理页会自动识别 `train_config.json` 中的 `arch: "vit"` 并做 softmax 输出。
 
 目标定位训练同样可选两种结构：轻量网格 CNN，或移植自 `reference/nanodet-plus-tfjs` 的 **NanoDet-Plus**（ShuffleNetV2 主干 + GhostPAN 特征金字塔 + 共享检测头，QFL + DFL + GIoU 损失，静态/动态分配器与 NMS 解码）。动态分配首轮使用静态预热，若预测框未收敛导致零正样本会自动回退静态；训练同时支持 EMA 权重平滑（评估与导出使用 EMA 权重）。导出的 NanoDet 模型在推理页根据 `detArch: "nanodet"` 自动使用对应解码。
