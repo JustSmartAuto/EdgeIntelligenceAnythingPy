@@ -1,0 +1,25 @@
+{
+  "name": "dedodev2-tfjs",
+  "version": "0.1.0",
+  "description": "DeDoDe v2 keypoint detector implemented with TensorFlow.js (forward, target generation, NMS, losses, training loop, inference)",
+  "main": "index.js",
+  "scripts": {
+    "demo:node": "node demo/node-demo.js",
+    "train:smoke": "node demo/train-smoke.js",
+    "demo:browser": "http-server . -p 5175 -c-1"
+  },
+  "keywords": [
+    "dedode",
+    "keypoint-detection",
+    "tfjs",
+    "tensorflowjs",
+    "local-features"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}

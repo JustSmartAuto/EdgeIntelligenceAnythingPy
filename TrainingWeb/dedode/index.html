@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeDoDe v2 特征定位工作台</title>
+<style>
+  :root { --ink:#101828; --muted:#5b6b82; --line:rgba(110,135,175,.24); --accent:#0a84ff; --panel:#fff; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14px 16px 24px; color: var(--ink); font: 13px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #f6f9ff 0%, #e9eff9 52%, #dfe8f5 100%);
+  }
+  h2 { margin: 0 0 6px; font-size: 17px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tag { display:inline-block; background:#e4eefc; color:#0b5bb5; padding:2px 9px; border-radius:10px; font-size:11px; font-weight:400; }
+  .back { margin-left:auto; font-size:12px; }
+  .sub { color:var(--muted); font-size:12px; margin: 0 0 10px; }
+  .ctrl { margin:10px 0; display:flex; gap:12px; flex-wrap:wrap; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px; }
+  .ctrl label { font-size:12px; color:var(--muted); }
+  .ctrl input[type=number] { width:66px; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:#f8fbff; color:var(--ink); }
+  input[type=range] { vertical-align:middle; width:130px; accent-color:var(--accent); }
+  input[type=file] { color:var(--muted); font-size:12px; max-width:100%; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:7px; padding:7px 14px; cursor:pointer; margin:3px 4px 3px 0; font-size:13px; }
+  button:hover:not(:disabled) { background:#006ee0; }
+  button:disabled { background:#9aa7b8; cursor:not-allowed; }
+  button.ghost { background:#eaf1fb; color:#143a6b; border:1px solid var(--line); }
+  button.ghost:hover:not(:disabled) { background:#dce9fb; }
+  .grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:12px; }
+  @media (max-width: 820px) { .grid { grid-template-columns:1fr; } }
+  .col { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px; box-shadow:0 6px 18px rgba(20,50,100,.06); }
+  canvas { display:block; width:100%; background:#0b0d11; border-radius:8px; border:1px solid #d5dfee; }
+  #log { background:#f8fbff; border:1px solid var(--line); border-radius:10px; padding:8px 10px; height:360px; overflow:auto; font-family:Consolas, "Cascadia Mono", monospace; font-size:12px; white-space:pre-wrap; }
+  .sep { width:1px; height:22px; background:var(--line); margin:0 2px; }
+</style>
+</head>
+<body>
+<h2>DeDoDe v2 特征定位工作台 <span class="tag" id="backendTag">TFJS</span>
+  <a class="back" id="backLink" href="../train.html?task=locate">← 返回定位训练</a>
+</h2>
+<div class="sub">U-Net 关键点检测：检测网络 + 概率图 + 训练期 3×3 NMS + 逐对 top-k + 覆盖率正则，支持推理、热力图、训练冒烟与模型存取。</div>
+
+<div class="ctrl">
+  <label>图像 <input type="file" id="file" accept="image/*"></label>
+  <label>maxDim <input id="maxDim" type="number" min="64" max="1024" step="32" value="320"></label>
+  <label>top-k <span id="kLabel">1024</span> <input id="k" type="range" min="16" max="2048" step="16" value="1024"></label>
+  <label><input id="nms" type="checkbox"> 推理期 NMS</label>
+</div>
+
+<div class="ctrl">
+  <button id="btnPrepare">加载模型</button>
+  <button id="btnDetect" disabled>检测关键点</button>
+  <button id="btnHeat" disabled>概率热力图</button>
+  <button id="btnTrain" disabled>训练冒烟（20 步）</button>
+  <span class="sep"></span>
+  <button id="btnExport" class="ghost" disabled>导出模型</button>
+  <button id="btnImport" class="ghost" disabled>导入模型</button>
+  <input type="file" id="modelFile" accept=".json,application/json" style="display:none">
+</div>
+
+<div class="grid">
+  <div class="col"><canvas id="cv" width="320" height="240"></canvas></div>
+  <div class="col"><div id="log"></div></div>
+</div>
+
+<script src="../vendor/tfjs/tf.min.js"></script>
+<script src="../vendor/tfjs/tf-backend-webgpu.min.js"></script>
+<script src="src/ops.js"></script>
+<script src="src/detector.js"></script>
+<script src="src/targets.js"></script>
+<script src="src/losses.js"></script>
+<script src="src/augment.js"></script>
+<script src="src/train.js"></script>
+<script src="src/inference.js"></script>
+<script>
+(function () {
+  'use strict';
+  var embed = new URLSearchParams(location.search).get('embed') === '1';
+  if (embed && document.getElementById('backLink')) document.getElementById('backLink').style.display = 'none';
+
+  var DL = window.DeDoDeTFJS;
+  var $ = function (id) { return document.getElementById(id); };
+  var logEl = $('log');
+  function log(text) {
+    logEl.textContent += text + '\n';
+    logEl.scrollTop = logEl.scrollHeight;
+    if (embed) {
+      try { window.parent.postMessage({ type: 'tool-log', tool: 'dedode', text: text }, '*'); } catch (e) { /* ignore */ }
+    }
+  }
+  function fail(error) {
+    var message = error && error.message ? error.message : String(error);
+    log('错误：' + message);
+    if (embed) {
+      try { window.parent.postMessage({ type: 'tool-error', tool: 'dedode', message: message }, '*'); } catch (e) { /* ignore */ }
+    }
+  }
+  window.addEventListener('error', function (event) { fail(event.error || event.message); });
+
+  var model = null;
+  var sourceCanvas = null;
+
+  $('k').oninput = function () { $('kLabel').textContent = $('k').value; };
+
+  async function ensureModel() {
+    if (model) return model;
+    model = new DL.Detector({ base: 16 });
+    log('模型已创建（U-Net 编解码，base=16，未加载预训练权重）');
+    $('btnExport').disabled = false;
+    $('btnImport').disabled = false;
+    return model;
+  }
+
+  function loadImage(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = reject;
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  $('btnPrepare').onclick = async function () {
+    try {
+      await tf.ready();
+      try {
+        await tf.setBackend('webgpu');
+        await tf.ready();
+      } catch (e) { /* WebGPU 不可用时保持默认后端 */ }
+      $('backendTag').textContent = 'TFJS · ' + tf.getBackend();
+      log('TFJS 就绪，后端：' + tf.getBackend());
+      await ensureModel();
+      ['btnDetect', 'btnHeat', 'btnTrain'].forEach(function (id) { $(id).disabled = false; });
+      if (embed) {
+        try { window.parent.postMessage({ type: 'locate-tool-ready', tool: 'dedode', backend: tf.getBackend() }, '*'); } catch (e) { /* ignore */ }
+      }
+    } catch (e) { fail(e); }
+  };
+
+  $('file').onchange = async function (event) {
+    try {
+      var file = event.target.files && event.target.files[0];
+      if (!file) return;
+      var img = await loadImage(file);
+      var maxDim = +$('maxDim').value || 320;
+      var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      var w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+      var cv = $('cv');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      sourceCanvas = document.createElement('canvas');
+      sourceCanvas.width = w; sourceCanvas.height = h;
+      sourceCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      log('已载入图像 ' + img.width + '×' + img.height + ' → ' + w + '×' + h);
+    } catch (e) { fail(e); }
+  };
+
+  function drawKeypoints(keypoints) {
+    var cv = $('cv');
+    var ctx = cv.getContext('2d');
+    ctx.strokeStyle = '#38ff9e';
+    ctx.lineWidth = 1;
+    keypoints.forEach(function (keypoint) {
+      var r = 2 + 6 * keypoint.score;
+      ctx.beginPath();
+      ctx.arc(keypoint.x, keypoint.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+  }
+
+  $('btnDetect').onclick = async function () {
+    try {
+      if (!sourceCanvas) { log('请先选择图像'); return; }
+      await ensureModel();
+      var k = +$('k').value, useNms = $('nms').checked;
+      var started = Date.now();
+      var out = DL.detect(model, tf.browser.fromPixels(sourceCanvas), { k: k, nms: useNms, nmsH: 3 });
+      var cv = $('cv');
+      cv.getContext('2d').drawImage(sourceCanvas, 0, 0, cv.width, cv.height);
+      drawKeypoints(out.keypoints);
+      log('检测到 ' + out.keypoints.length + ' 个关键点（k=' + k + ', nms=' + useNms + '），耗时 ' +
+        (Date.now() - started) + 'ms；最高分 ' + (out.keypoints[0] ? out.keypoints[0].score.toFixed(3) : '-'));
+    } catch (e) { fail(e); }
+  };
+
+  $('btnHeat').onclick = async function () {
+    try {
+      if (!sourceCanvas) { log('请先选择图像'); return; }
+      await ensureModel();
+      var started = Date.now();
+      var map = DL.probabilityMap(model, tf.browser.fromPixels(sourceCanvas));
+      var data = await map.data();
+      var h = map.shape[0], w = map.shape[1];
+      map.dispose();
+      var dc = document.createElement('canvas');
+      dc.width = w; dc.height = h;
+      var id = dc.getContext('2d').createImageData(w, h);
+      for (var i = 0; i < w * h; i++) {
+        var v = Math.max(0, Math.min(1, data[i]));
+        id.data[i * 4] = 255 * Math.min(1, v * 2);
+        id.data[i * 4 + 1] = 255 * Math.max(0, v * 2 - 1);
+        id.data[i * 4 + 2] = 255 * Math.max(0, v * 3 - 2);
+        id.data[i * 4 + 3] = 255;
+      }
+      dc.getContext('2d').putImageData(id, 0, 0);
+      var cv = $('cv');
+      cv.getContext('2d').drawImage(dc, 0, 0, cv.width, cv.height);
+      log('概率热力图已渲染，耗时 ' + (Date.now() - started) + 'ms');
+    } catch (e) { fail(e); }
+  };
+
+  // 训练冒烟：用当前图像自造一对平移视图 + 网格对应，验证训练链路
+  $('btnTrain').onclick = async function () {
+    try {
+      if (!sourceCanvas) { log('请先选择图像'); return; }
+      await ensureModel();
+      var W = 96, H = 96;
+      var tmp = document.createElement('canvas');
+      tmp.width = W; tmp.height = H;
+      tmp.getContext('2d').drawImage(sourceCanvas, 0, 0, W, H);
+      var imgA = tf.browser.fromPixels(tmp).toFloat().div(255).expandDims(0);
+      var shift = [4, 2];
+      var ptsA = [], ptsB = [], corr = [];
+      for (var y = 6; y < H - 6; y += 8) {
+        for (var x = 6; x < W - 6; x += 8) {
+          var bx = x + shift[0], by = y + shift[1];
+          if (bx >= W - 1 || by >= H - 1) continue;
+          corr.push([ptsA.length, ptsB.length]);
+          ptsA.push([x, y]); ptsB.push([bx, by]);
+        }
+      }
+      var gridBA = DL.buildHomographyGrid(H, W, [1, 0, shift[0], 0, 1, shift[1], 0, 0, 1]);
+      var gridAB = DL.buildHomographyGrid(H, W, [1, 0, -shift[0], 0, 1, -shift[1], 0, 0, 1]);
+      var mvsA = tf.ones([1, H, W, 1]), mvsB = tf.ones([1, H, W, 1]);
+      log('开始训练冒烟（20 步，k=64）...');
+      var started = Date.now();
+      await DL.train(model, function () {
+        return {
+          imgA: imgA.clone(), imgB: imgA.clone(), mvsA: mvsA.clone(), mvsB: mvsB.clone(),
+          ptsA: ptsA, ptsB: ptsB, corr: corr, gridBA: gridBA.clone(), gridAB: gridAB.clone()
+        };
+      }, {
+        steps: 20, logEvery: 5, lrEncoder: 2e-5, lrDecoder: 1e-4, k: 64,
+        augment: true,
+        onLog: function (message) { log(message); }
+      });
+      log('训练完成，耗时 ' + (Date.now() - started) + 'ms');
+      [imgA, mvsA, mvsB, gridBA, gridAB].forEach(function (tensor) { tensor.dispose(); });
+    } catch (e) { fail(e); }
+  };
+
+  $('btnExport').onclick = function () {
+    try {
+      if (!model) return;
+      var text = JSON.stringify(model.toJSON());
+      var blob = new Blob([text], { type: 'application/json' });
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'dedodev2-detector.json';
+      link.click();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+      log('已导出模型 JSON（' + text.length + ' 字节）');
+    } catch (e) { fail(e); }
+  };
+
+  $('btnImport').onclick = function () { $('modelFile').click(); };
+  $('modelFile').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    file.text().then(function (text) {
+      var obj = JSON.parse(text);
+      model = DL.Detector.fromJSON(obj);
+      ['btnDetect', 'btnHeat', 'btnTrain', 'btnExport'].forEach(function (id) { $(id).disabled = false; });
+      log('已导入模型：base=' + obj.base + '，权重 ' + Object.keys(obj.weights || {}).length + ' 组');
+    }).catch(fail);
+  });
+
+  if (embed) {
+    try { window.parent.postMessage({ type: 'tool-ready', tool: 'dedode' }, '*'); } catch (e) { /* ignore */ }
+  }
+})();
+</script>
+</body>
+</html>
