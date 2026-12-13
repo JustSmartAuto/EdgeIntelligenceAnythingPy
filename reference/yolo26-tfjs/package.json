@@ -1,0 +1,13 @@
+{
+  "name": "yolo26-tfjs",
+  "version": "0.1.0",
+  "description": "YOLO26 完整模型架构的 TensorFlow.js 实现（按 ultralytics-main cfg/models/26/yolo26.yaml 逐模块移植）",
+  "main": "index.js",
+  "scripts": {
+    "demo": "node demo/node-demo.js"
+  },
+  "license": "AGPL-3.0",
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0"
+  }
+}
