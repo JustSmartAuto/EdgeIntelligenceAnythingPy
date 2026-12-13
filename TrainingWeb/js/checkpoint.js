@@ -130,27 +130,38 @@
   }
 
   // ---------- 优化器序列化 ----------
-  function serializeOptimizer(model) {
+  // tf.train.* 的 getWeights()/setWeights() 是异步的，且元素为 { name, tensor }
+  function optimizerTensorOf(entry) {
+    if (!entry) return null;
+    var t = entry.tensor || entry.value || entry;
+    return (t && typeof t.dataSync === "function") ? t : null;
+  }
+  async function serializeOptimizer(model) {
     var opt = model && model.optimizer;
     if (!opt || typeof opt.getWeights !== "function") return null;
-    var tensors;
-    try { tensors = opt.getWeights(); } catch (e) { return null; }
-    if (!tensors || !tensors.length) {
-      if (tensors) tensors.forEach(function (t) { t.dispose(); });
-      return null;
-    }
+    var list;
+    try { list = await opt.getWeights(); } catch (e) { return null; }
+    if (!list) return null;
+    if (!Array.isArray(list)) list = Array.prototype.slice.call(list);
+    if (!list.length) return null;
     var type = "unknown";
     try { type = (opt.constructor && opt.constructor.name) || (opt.className) || "unknown"; } catch (e) { /* ignore */ }
     var weights = [];
-    try {
-      for (var i = 0; i < tensors.length; i++) {
-        var t = tensors[i];
-        var arr = t.dataSync();
-        weights.push({ name: t.name || ("opt_" + i), dtype: t.dtype, shape: t.shape.slice(), dataBase64: typedArrayToBase64(arr) });
-      }
-    } finally {
-      tensors.forEach(function (t) { t.dispose(); });
+    for (var i = 0; i < list.length; i++) {
+      // 优化器内部槽变量由它自己持有，不能在这里 dispose
+      var t = optimizerTensorOf(list[i]);
+      if (!t) continue;
+      var arr = t.dataSync();
+      var isVar = typeof tf.Variable === "function" && t instanceof tf.Variable;
+      if (!isVar) { try { t.dispose(); } catch (e2) { /* ignore */ } } // 迭代计数张量是临时创建的，可以释放
+      weights.push({
+        name: list[i].name || t.name || ("opt_" + i),
+        dtype: t.dtype,
+        shape: t.shape.slice(),
+        dataBase64: typedArrayToBase64(arr)
+      });
     }
+    if (!weights.length) return null;
     return { type: type, weights: weights };
   }
   function shapesMatch(cur, saved) {
@@ -248,7 +259,7 @@
     }));
     var parts = { modelTopology: artifacts.modelTopology, weightsSpecs: artifacts.weightSpecs };
     var weightsBase64 = abToBase64(artifacts.weightData);
-    var optimizer = serializeOptimizer(state.model);
+    var optimizer = await serializeOptimizer(state.model);
     var manifest = buildManifest(state, runId, ctx, parts);
     var body = { runId: runId, manifest: manifest, weightsBase64: weightsBase64, optimizer: optimizer || {}, status: (ctx && ctx.status) || "training" };
     var resp = await fetch(apiUrl("/api/checkpoints"), { method: "POST", headers: authHeaders(), body: JSON.stringify(body) });
@@ -275,29 +286,34 @@
       try { batch.xs.dispose(); } catch (e) { /* ignore */ }
       try { batch.ys.dispose(); } catch (e) { /* ignore */ }
     }
-    var cur = [];
-    try { cur = model.optimizer.getWeights(); } catch (e) { logFn("读取优化器权重失败：" + e.message); return false; }
     var savedWeightsList = (savedOpt && savedOpt.weights) || [];
-    var ok = shapesMatch(cur, savedWeightsList);
-    cur.forEach(function (t) { t.dispose(); });
-    if (!ok) {
+    var curList;
+    try { curList = await model.optimizer.getWeights(); } catch (e) { logFn("读取优化器权重失败：" + e.message); return false; }
+    if (!curList) curList = [];
+    if (!Array.isArray(curList)) curList = Array.prototype.slice.call(curList);
+    var curSpecs = curList.map(function (it) {
+      var t = optimizerTensorOf(it);
+      return t ? { dtype: t.dtype, shape: t.shape } : null;
+    }).filter(Boolean);
+    if (!shapesMatch(curSpecs, savedWeightsList)) {
       logFn("优化器权重形状不匹配，放弃优化器恢复（续训曲线可能有轻微偏移）");
       return false;
     }
-    var tensors = [];
+    var vars = [];
     try {
       for (var i = 0; i < savedWeightsList.length; i++) {
         var o = savedWeightsList[i];
-        tensors.push(tf.tensor(base64ToTypedArray(o.dataBase64, o.dtype), o.shape, o.dtype));
+        var data = base64ToTypedArray(o.dataBase64, o.dtype);
+        vars.push({ name: o.name || ("opt_" + i), tensor: tf.variable(tf.tensor(data, o.shape, o.dtype), true, o.name || ("opt_" + i)) });
       }
-      model.optimizer.setWeights(tensors);
+      await model.optimizer.setWeights(vars);
     } catch (e) {
       logFn("恢复优化器权重失败：" + e.message);
-      tensors.forEach(function (t) { t.dispose(); });
+      vars.forEach(function (v) { try { v.tensor.dispose(); } catch (e2) { /* ignore */ } });
       return false;
-    } finally {
-      tensors.forEach(function (t) { t.dispose(); });
     }
+    // 优化器槽变量与这些 Variable 共享底层数据，必须保持引用避免被提前释放
+    model.__optimizerVars = (model.__optimizerVars || []).concat(vars.map(function (v) { return v.tensor; }));
     // 用保存的权重覆盖，消除 dummy step 对模型权重的影响
     try { model.setWeights(savedWeights); } catch (e) { logFn("恢复模型权重失败：" + e.message); }
     return true;
@@ -316,9 +332,10 @@
       weightSpecs: manifest.weightsSpecs,
       weightData: base64ToAb(cp.weightsBase64)
     }));
-    var savedWeights = loaded.getWeights();
-    model.setWeights(savedWeights);
+    // 复制权重后立即释放临时模型，避免后续 dispose 把仍要用的张量一起释放
+    var savedWeights = loaded.getWeights().map(function (t) { return tf.keep(t.clone()); });
     loaded.dispose();
+    model.setWeights(savedWeights);
     // 3. 恢复优化器状态
     var restoredOpt = false;
     var opt = cp.optimizer;
@@ -327,7 +344,7 @@
     } else {
       logFn("断点不含优化器状态，将以新动量续训（曲线可能有轻微偏移）");
     }
-    savedWeights.forEach(function (t) { t.dispose(); });
+    savedWeights.forEach(function (t) { try { t.dispose(); } catch (e) { /* ignore */ } });
     // 4. 恢复训练状态
     state.history = (manifest.history || []).slice();
     state.paused = true;

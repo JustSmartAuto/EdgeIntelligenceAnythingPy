@@ -140,8 +140,34 @@ function renderCpBanner(){if(!cpBannerEl){cpBannerEl=document.createElement("div
 function primaryMetricField(){return task==="classify"?"valAccuracy":task==="locate"?"valMAP50":"valDice"}
 function buildSaveCtx(status){var counts=(state.info&&state.info.counts)?state.info.counts.slice():[];var cfg={inputSize:+$("size").value,lr:+$("lr").value,batch:+$("batch").value,epochs:+$("epochs").value,patience:+$("patience").value,seed:20261202,classWeights:task==="classify"?$("classWeights").checked:false,counts:counts,vit:state.vit||null,nanodet:null};return{task:task,arch:state.arch,detArch:state.archDet,segArch:state.segArch,config:cfg,loss:null,metrics:[],primaryMetric:primaryMetricField(),dataFingerprint:state.dataFingerprint,status:status||"training"}}
 function buildModel(cfg){cfg=cfg||{};if(state.model){try{state.model.dispose()}catch(e){}}var inputSize=cfg.inputSize||+$("size").value,lr=cfg.lr||+$("lr").value;var opts={inputSize:inputSize,lr:lr};state.arch=task==="classify"?(cfg.arch||$("arch").value):"cnn";state.vit=state.arch==="vit"?(cfg.vit||vitOpts()):null;state.archDet=task==="locate"?(cfg.detArch||$("archDet").value):"grid";state.model=task==="classify"?(state.arch==="vit"?VitModel.build(state.info.classes.length,Object.assign(opts,state.vit)):ClassifyModel.build(state.info.classes.length,opts)):task==="locate"?(state.archDet==="nanodet"?NanodetModel.build(state.info.classes.length,{inputSize:inputSize}):DetectModel.build(state.info.classes.length,Object.assign(opts,{grid:7}))):SegmentModel.build(opts);if(task==="locate"&&state.archDet==="nanodet"){var nc=state.model.__nanodetCfg;nc.dynamicAssign=$("nanodetDyn").checked;nc.emaDecay=+$("nanodetEma").value;nc.useEMA=true}return state.model}
-async function prepareData(){var want=$("backend").value;try{await tf.setBackend(want);await tf.ready()}catch(e){log("后端 "+want+" 不可用，回退 WebGL："+e.message);await tf.setBackend("webgl").catch(function(){return tf.setBackend("cpu")});await tf.ready()}log("后端："+tf.getBackend());var all=state.info.samples.slice(),split;if(task==="classify")split=DataLoader.stratifiedSplit(all,.2,20261202);else{DataLoader.shuffle(all,20261202);var cut=Math.max(1,Math.round(all.length*.8));split={train:all.slice(0,cut),val:all.slice(cut)}}if(!split.val.length&&split.train.length>1)split.val=split.train.splice(0,1);if(!split.train.length)throw new Error("没有可训练样本");state.train=await DataLoader.decodeSamples(split.train,+$("size").value,function(n,total){$("epoch").textContent="解码 "+n+"/"+total},function(){return state.stop});state.val=await DataLoader.decodeSamples(split.val,+$("size").value,null,function(){return state.stop});if(state.train.length<1||!state.val.length)throw new Error("有效训练或验证图片不足")}
-async function prepare(){await prepareData();state.history=[];buildModel()}
+function yieldUI(){return new Promise(function(r){if(typeof requestAnimationFrame==="function")requestAnimationFrame(function(){setTimeout(r,0)});else setTimeout(r,0)})}
+function prepStatus(text,ratio){$("epoch").textContent=text;$("epochBar").classList.add("busy");$("batchBar").style.width="0%";if(typeof ratio==="number")$("epochBar").dataset.ratio=ratio}
+async function prepareData(){
+  var want=$("backend").value;
+  prepStatus("初始化后端",0);await yieldUI();
+  try{await tf.setBackend(want);await tf.ready()}catch(e){log("后端 "+want+" 不可用，回退 WebGL："+e.message);await tf.setBackend("webgl").catch(function(){return tf.setBackend("cpu")});await tf.ready()}
+  log("后端："+tf.getBackend());
+  var all=state.info.samples.slice(),split;
+  if(task==="classify")split=DataLoader.stratifiedSplit(all,.2,20261202);
+  else{DataLoader.shuffle(all,20261202);var cut=Math.max(1,Math.round(all.length*.8));split={train:all.slice(0,cut),val:all.slice(cut)}}
+  if(!split.val.length&&split.train.length>1)split.val=split.train.splice(0,1);
+  if(!split.train.length)throw new Error("没有可训练样本");
+  var size=+$("size").value;
+  prepStatus("解码训练图",0);await yieldUI();
+  state.train=await DataLoader.decodeSamples(split.train,size,function(n,total){prepStatus("解码训练图 "+n+"/"+total,.7*n/Math.max(1,total))},function(){return state.stop});
+  prepStatus("解码验证图",.72);await yieldUI();
+  state.val=await DataLoader.decodeSamples(split.val,size,function(n,total){prepStatus("解码验证图 "+n+"/"+total,.72+.26*n/Math.max(1,total))},function(){return state.stop});
+  if(state.train.length<1||!state.val.length)throw new Error("有效训练或验证图片不足");
+  prepStatus("数据就绪",1);await yieldUI();
+}
+async function prepare(){
+  await prepareData();state.history=[];
+  prepStatus("构建模型",1);await yieldUI();
+  buildModel();
+  await yieldUI();
+  log("模型已构建；首轮训练需要编译计算图，可能需要数十秒，请稍候");
+  prepStatus("准备训练",1);await yieldUI();
+}
 function makeDummyBatch(){var sample=state.train&&state.train[0];if(!sample)return null;var size=+$("size").value,xs,ys;if(task==="classify"){xs=DataLoader.makeBatchTensor([sample],size);ys=DataLoader.makeLabelTensor([sample],state.info.classes.length)}else if(task==="locate"){xs=DataLoader.makeBatchTensor([sample],size);ys=DataLoader.makeDetectLabelTensor([sample],7,state.info.classes.length)}else{xs=DataLoader.makeSegmentBatchTensor([sample],size);ys=DataLoader.makeSegmentMaskTensor([sample],size)}return{xs:xs,ys:ys}}
 async function restoreFromCheckpoint(){await prepareData();var cp=await Checkpoint.get(state.runId);if(!cp)throw new Error("断点不存在或已被清理");var fp=cp.manifest&&cp.manifest.dataFingerprint;if(!fp||!Checkpoint.fingerprintMatches(state.dataFingerprint,fp))throw new Error("当前数据与断点不一致，无法恢复（请重新选择中断前的相同文件）");var res=await Checkpoint.apply(state,cp,{buildModel:function(){var m=cp.manifest||{};var saved=m.config||{};return buildModel(Object.assign({},saved,{arch:m.arch,detArch:m.detArch,segArch:m.segArch}))},makeDummyBatch:makeDummyBatch,log:log});state.cpAvailable=null;state.cpDiscarded=true;log("断点已恢复：从 epoch "+res.startEpoch+" 续训"+(res.restoredOptimizer?"（优化器状态已恢复）":"（优化器未恢复，曲线可能轻微偏移）"))}
 $("start").onclick=async function(){
@@ -150,12 +176,12 @@ $("start").onclick=async function(){
     if(state.paused){/* 同会话继续：保持 paused，让 run() 用剩余 epochs */}
     else if(state.cpAvailable&&!state.cpDiscarded){await restoreFromCheckpoint()}
     else{state.cpDiscarded=false;state.paused=false;await prepare()}
-    state.running=true;buttons();await run()
-  }catch(e){log("训练失败："+e.message);alert(e.message);state.running=false;buttons()}
+    state.running=true;buttons();await yieldUI();await run()
+  }catch(e){$("epochBar").classList.remove("busy");log("训练失败："+e.message);alert(e.message);state.running=false;buttons()}
 };
 async function run(){
   var losses=[],m1=[],m2=[],start=state.history.length,common={epochs:state.paused?Math.max(1,+$("epochs").value-start):+$("epochs").value,batch:+$("batch").value,inputSize:+$("size").value,patience:+$("patience").value,startEpoch:start,history:state.history,isStop:function(){return state.stop}};
-  var callbacks={onBatch:function(ep,done,all){$("epoch").textContent="Epoch "+ep;$("batchBar").style.width=(done*100/all)+"%";memory()},onEpoch:function(rec,val){losses.push(rec.loss);m1.push(task==="classify"?val.accuracy:task==="locate"?val.mAP50:val.dice);m2.push(task==="classify"?val.f1:task==="locate"?val.boxCount:val.iou);$("primary").textContent=(m1[m1.length-1]*100).toFixed(1)+"%";$("secondary").textContent=task==="classify"?val.f1.toFixed(3):task==="locate"?val.boxCount:val.iou.toFixed(3);$("epochBar").style.width=(rec.epoch*100/(start+common.epochs))+"%";Plot.drawLines($("lossChart"),[{name:"loss",color:"#7a5cff",data:losses}]);Plot.drawLines($("metricChart"),[{name:meta.primary,color:"#0a84ff",data:m1},{name:meta.secondary,color:"#12a875",data:m2}]);if(task==="classify")Plot.drawConfusion($("confusion"),val.matrix,state.info.classes);log("Epoch "+rec.epoch+" loss="+rec.loss.toFixed(4)+" "+meta.primary+"="+m1[m1.length-1].toFixed(4));memory();if(state.runId){state.saveChain=state.saveChain.then(function(){return Checkpoint.save(state,state.runId,buildSaveCtx("training")).then(function(){},function(e){log("断点保存失败："+e.message)})})}},onLog:log};
+  var callbacks={onBatch:function(ep,done,all){$("epochBar").classList.remove("busy");$("epoch").textContent="Epoch "+ep;$("batchBar").style.width=(done*100/all)+"%";memory()},onEpoch:function(rec,val){losses.push(rec.loss);m1.push(task==="classify"?val.accuracy:task==="locate"?val.mAP50:val.dice);m2.push(task==="classify"?val.f1:task==="locate"?val.boxCount:val.iou);$("primary").textContent=(m1[m1.length-1]*100).toFixed(1)+"%";$("secondary").textContent=task==="classify"?val.f1.toFixed(3):task==="locate"?val.boxCount:val.iou.toFixed(3);$("epochBar").style.width=(rec.epoch*100/(start+common.epochs))+"%";Plot.drawLines($("lossChart"),[{name:"loss",color:"#7a5cff",data:losses}]);Plot.drawLines($("metricChart"),[{name:meta.primary,color:"#0a84ff",data:m1},{name:meta.secondary,color:"#12a875",data:m2}]);if(task==="classify")Plot.drawConfusion($("confusion"),val.matrix,state.info.classes);log("Epoch "+rec.epoch+" loss="+rec.loss.toFixed(4)+" "+meta.primary+"="+m1[m1.length-1].toFixed(4));memory();if(state.runId){state.saveChain=state.saveChain.then(function(){return Checkpoint.save(state,state.runId,buildSaveCtx("training")).then(function(){},function(e){log("断点保存失败："+e.message)})})}},onLog:log};
   try{
     var result;
     if(task==="classify"&&state.arch==="vit"){

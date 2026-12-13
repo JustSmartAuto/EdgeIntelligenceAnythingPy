@@ -257,6 +257,16 @@ code {
 }
 .progress.sub { margin-top: 4px; }
 .progress.sub i { background: linear-gradient(90deg, #a98bff, #6a4ae0); }
+/* 准备/编译计算图期间：用合成器动画维持进度反馈，主线程阻塞时仍可见 */
+.progress i.busy {
+  width: 34% !important;
+  background: linear-gradient(90deg, transparent, #6fc0ff 30%, #0a6fe0 70%, transparent);
+  animation: bar-slide 1.15s linear infinite;
+}
+@keyframes bar-slide {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(330%); }
+}
 
 .log {
   height: 150px;
