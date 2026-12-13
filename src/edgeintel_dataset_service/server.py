@@ -13,6 +13,7 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from .app_log import log_error, log_info
+from .checkpoints import CheckpointManager
 from .config import ServiceConfig
 from .database import DatasetStore, gzip_text, parse_json_body
 from .human_service import HumanTaskQueue
@@ -66,6 +67,7 @@ class DatasetServer:
         self._thread: threading.Thread | None = None
         self.mqtt: Any = None
         self.spaces = SpaceManager()
+        self.checkpoints = CheckpointManager()
         self.human = HumanTaskQueue(config, self.store)
 
     def _build_base_url(self) -> str:
@@ -356,6 +358,13 @@ def _make_handler(server: DatasetServer):
                 return self.send_json(200, server.human.list_tasks())
             if seg == ["spaces"]:
                 return self.send_json(200, {"spaces": server.spaces.list_dto()})
+            if seg == ["checkpoints"]:
+                return self.send_json(200, {"checkpoints": server.checkpoints.list()})
+            if len(seg) == 2 and seg[0] == "checkpoints":
+                cp = server.checkpoints.get(seg[1])
+                if not cp:
+                    return self.bad("断点不存在", 404)
+                return self.send_json(200, cp)
             if len(seg) == 3 and seg[:2] == ["human", "tasks"]:
                 task = server.human.get_task(int(seg[2]))
                 if not task:
@@ -474,6 +483,25 @@ def _make_handler(server: DatasetServer):
                     return self.bad(str(exc), 404)
                 self.sync_space_subscriptions()
                 return self.send_json(200, {"ok": True, "message": "Space 已删除"})
+            if seg == ["checkpoints"] and method == "POST":
+                body = self.body_json()
+                try:
+                    cp = server.checkpoints.save(body.get("runId"), body)
+                except Exception as exc:  # noqa: BLE001
+                    return self.bad(f"断点保存失败：{exc}", 400)
+                return self.send_json(200, {"ok": True, "checkpoint": cp})
+            if len(seg) == 2 and seg[0] == "checkpoints" and method == "DELETE":
+                try:
+                    server.checkpoints.delete(seg[1])
+                except Exception as exc:  # noqa: BLE001
+                    return self.bad(str(exc), 404)
+                return self.send_json(200, {"ok": True, "message": "断点已删除"})
+            if len(seg) == 3 and seg[0] == "checkpoints" and seg[2] == "status" and method == "POST":
+                body = self.body_json()
+                cp = server.checkpoints.set_status(seg[1], body.get("status"))
+                if not cp:
+                    return self.bad("断点不存在", 404)
+                return self.send_json(200, {"ok": True, "checkpoint": cp})
             if seg == ["datasets"] and method == "POST":
                 body = self.body_json()
                 if not str(body.get("name") or "").strip():

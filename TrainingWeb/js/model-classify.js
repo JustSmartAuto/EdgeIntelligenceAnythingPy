@@ -89,6 +89,14 @@
     var working = opts.classWeights ? oversample(trainSamples, opts.counts, 2) : trainSamples.slice();
     var history = opts.history || [];
     var bestAcc = -1, badEpochs = 0;
+    if (history.length) {
+      for (var ri = 0; ri < history.length; ri++) {
+        var rv = history[ri].valAccuracy;
+        if (typeof rv === "number" && !isNaN(rv)) {
+          if (rv > bestAcc + 0.0001) { bestAcc = rv; badEpochs = 0; } else badEpochs++;
+        }
+      }
+    }
 
     for (var ep = startEpoch; ep < startEpoch + epochs; ep++) {
       var order = DataLoader.shuffle(working.slice(), 7919 + ep * 131);

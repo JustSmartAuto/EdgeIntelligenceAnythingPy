@@ -467,6 +467,14 @@
     var augment = opts.augment === undefined ? cfg.augment : opts.augment;
     var step = 0;
     var best = -1, badEpochs = 0;
+    if (history.length) {
+      for (var ri = 0; ri < history.length; ri++) {
+        var rv = history[ri].valMAP50;
+        if (typeof rv === "number" && !isNaN(rv)) {
+          if (rv > best + 1e-4) { best = rv; badEpochs = 0; } else badEpochs++;
+        }
+      }
+    }
     var useDynamic = cfg.dynamicAssign !== false;
     var dynamicWarmupEpochs = cfg.dynamicWarmupEpochs == null ? 1 : cfg.dynamicWarmupEpochs;
     var emaVars = cfg.useEMA === false ? null : initEMA(model);

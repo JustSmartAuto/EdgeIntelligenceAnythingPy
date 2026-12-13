@@ -115,6 +115,14 @@
     var start = opts.startEpoch || 0;
     var history = opts.history || [];
     var best = -1, badEpochs = 0;
+    if (history.length) {
+      for (var ri = 0; ri < history.length; ri++) {
+        var rv = history[ri].valDice;
+        if (typeof rv === "number" && !isNaN(rv)) {
+          if (rv > best + 1e-4) { best = rv; badEpochs = 0; } else badEpochs++;
+        }
+      }
+    }
 
     for (var ep = start; ep < start + epochs; ep++) {
       var order = DataLoader.shuffle(trainSamples.slice(), 6151 + ep * 89);
