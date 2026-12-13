@@ -161,20 +161,22 @@
     setTraining(v) { this._detect.training = !!v; }
 
     forward(x) {
-      // 整个前向放在一个 tidy 中：skip 连接张量在调用期内均保持存活
+      // 对齐 ultralytics BaseModel._predict_once：
+      //   y[j] = 第 j 层输出；f=-1 取上一层输出（运行变量 x），f=整数取 y[f]。
       return TF.tidy(() => {
         const y = [];
         for (let i = 0; i < this.layers.length; i++) {
           const layer = this.layers[i];
           let input;
           if (Array.isArray(layer.f)) {
-            input = layer.f.map((ix) => (ix === -1 ? y[y.length - 1] : y[ix]));
+            input = layer.f.map((ix) => (ix === -1 ? x : y[ix]));
           } else {
-            input = layer.f === -1 ? y[y.length - 1] : y[layer.f];
+            input = layer.f === -1 ? x : y[layer.f];
           }
-          y.push(layer.module.forward(input));
+          x = layer.module.forward(input);
+          y.push(x);
         }
-        return y[y.length - 1];
+        return x;
       });
     }
 
