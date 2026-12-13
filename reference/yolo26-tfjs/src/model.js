@@ -26,6 +26,9 @@
     });
   }
 
+  // 取数组元素，-1 表示最后一个（对齐 ultralytics 中 f=-1 的语义）
+  function at(arr, idx) { return arr[idx === -1 ? arr.length - 1 : idx]; }
+
   // 解析配置，返回构建好的层列表与元信息（不实例化权重，仅结构）
   function parseConfig(d, inCh, scale) {
     inCh = inCh || 3;
@@ -63,7 +66,7 @@
       if (!mClass) throw new Error('parseConfig: 未实现的模块 "' + mName + '"（第 ' + i + ' 层）');
 
       let c1;
-      let inStride = Array.isArray(f) ? strides[f[0]] : strides[f === -1 ? strides.length - 1 : f];
+      let inStride = Array.isArray(f) ? at(strides, f[0]) : at(strides, f);
 
       if (BASE_MODULES.has(mName)) {
         c1 = Array.isArray(f) ? ch.reduce((s, x) => s + x, 0) : ch[f === -1 ? ch.length - 1 : f];

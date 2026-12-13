@@ -42,18 +42,30 @@ def _safe_run_id(run_id: Any) -> str:
     return text
 
 
+def _replace_with_retry(tmp: Path, path: Path) -> None:
+    # Windows 杀毒软件或索引器可能短暂占用目标文件，使 os.replace 抛出 WinError 5。
+    for attempt in range(5):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if attempt == 4:
+                raise
+            time.sleep(0.05 * (2**attempt))
+
+
 def _atomic_write_bytes(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_bytes(data)
-    os.replace(tmp, path)
+    _replace_with_retry(tmp, path)
 
 
 def _atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
+    _replace_with_retry(tmp, path)
 
 
 class CheckpointManager:

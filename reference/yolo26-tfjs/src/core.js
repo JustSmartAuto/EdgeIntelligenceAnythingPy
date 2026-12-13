@@ -53,6 +53,14 @@
       this._buffers = []; // 不可训练参数（如 BN running_mean/var、DFL 积分核），参与 dispose 但不计入 numParams
     }
     sub(name, mod) {
+      // 若同名子模块已存在（如 C3k2 在 super() 后重建 m），先移除并释放旧模块，
+      // 避免旧模块的参数仍被 _subs 递归统计，导致参数量重复计算。
+      if (this[name] instanceof Module) {
+        const old = this[name];
+        const idx = this._subs.indexOf(old);
+        if (idx >= 0) this._subs.splice(idx, 1);
+        try { old.dispose(); } catch (e) {}
+      }
       this[name] = mod;
       if (mod instanceof Module) this._subs.push(mod);
       return mod;

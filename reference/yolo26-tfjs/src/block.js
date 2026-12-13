@@ -69,26 +69,28 @@
       this.sub('cv2', new Conv(c1, c_, 1, 1));
       this.sub('cv3', new Conv(2 * c_, c2, 1));
       const blocks = [];
-      for (let i = 0; i < n; i++) blocks.push(this.buildBlock(c_, shortcut, g));
+      for (let i = 0; i < n; i++) blocks.push(new Bottleneck(c_, c_, shortcut, g, [[1, 1], [3, 3]], 1.0));
       this.sub('m', new Sequential(blocks));
-    }
-    buildBlock(c_, shortcut, g) {
-      return new Bottleneck(c_, c_, shortcut, g, [[1, 1], [3, 3]], 1.0);
+      this.c_ = c_;
     }
     forward(x) {
       return this.cv3.forward(TF.concat([this.m.forward(this.cv1.forward(x)), this.cv2.forward(x)], -1));
     }
   }
 
-  // ---------- C3k（C3 变体：内部 Bottleneck k=(3,3)） ----------
+  // ---------- C3k（C3 变体：内部 Bottleneck k=(k,k)） ----------
+  // 对齐 ultralytics：C3k 在 super() 之后重建 self.m，使用构造参数 k（而非 this.k，
+  // 因为 buildBlock 在 super 期间执行时 this.k 尚未赋值，会导致 k 回退为 1）。
   class C3k extends C3 {
     constructor(c1, c2, n, shortcut, g, e, k) {
       super(c1, c2, n, shortcut, g, e);
-      this.k = k || 3;
-    }
-    buildBlock(c_, shortcut, g) {
-      const kk = this.k;
-      return new Bottleneck(c_, c_, shortcut, g, [kk, kk], 1.0);
+      k = k == null ? 3 : k;
+      const c_ = this.c_;
+      const sc = shortcut !== false;
+      const gg = g || 1;
+      const blocks = [];
+      for (let i = 0; i < n; i++) blocks.push(new Bottleneck(c_, c_, sc, gg, [k, k], 1.0));
+      this.sub('m', new Sequential(blocks)); // 替换 super 构建的 m
     }
   }
 
@@ -101,15 +103,20 @@
       this.attn = !!attn;
       const blocks = [];
       for (let i = 0; i < n; i++) {
+        const sc = shortcut !== false;
+        const gg = g || 1;
         if (this.attn) {
+          // ultralytics: Sequential(Bottleneck(c,c,shortcut,g), PSABlock(c, attn_ratio=0.5, num_heads=max(c//64,1)))
+          // Bottleneck 采用默认 k=(3,3) 与默认 e=0.5（非 1.0！）
           blocks.push(new Sequential([
-            new Bottleneck(this.c, this.c, shortcut !== false, g || 1, [[3, 3], [3, 3]], 1.0),
+            new Bottleneck(this.c, this.c, sc, gg, [[3, 3], [3, 3]], 0.5),
             new PSABlock(this.c, 0.5, Math.max(Math.floor(this.c / 64), 1), true),
           ]));
         } else if (this.c3k) {
-          blocks.push(new C3k(this.c, this.c, 2, shortcut !== false, g || 1, 0.5, 3));
+          blocks.push(new C3k(this.c, this.c, 2, sc, gg, 0.5, 3));
         } else {
-          blocks.push(new Bottleneck(this.c, this.c, shortcut !== false, g || 1, [[3, 3], [3, 3]], 1.0));
+          // Bottleneck(c, c, shortcut, g) —— 默认 e=0.5
+          blocks.push(new Bottleneck(this.c, this.c, sc, gg, [[3, 3], [3, 3]], 0.5));
         }
       }
       this.sub('m', new ModuleList(blocks));
