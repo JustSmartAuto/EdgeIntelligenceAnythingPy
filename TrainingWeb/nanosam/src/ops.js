@@ -61,8 +61,12 @@ function depthwiseConv2d(x, wHWIM, bias, stride, pad) {
 }
 
 function linear(x, wInOut, bias) {
-  const y = TF.matMul(x, wInOut);
-  return bias ? TF.add(y, bias) : y;
+  // 统一按 2D 矩阵乘，保证反传时权重梯度形状与权重一致（3D×2D 的 matmul 梯度会多出一维）
+  const shape = x.shape;
+  const x2 = x.reshape([-1, shape[shape.length - 1]]);
+  const y = TF.matMul(x2, wInOut);
+  const out = y.reshape(shape.slice(0, -1).concat([wInOut.shape[1]]));
+  return bias ? TF.add(out, bias) : out;
 }
 
 // ---------- ConvTranspose2d(kernel=2, stride=2, padding=0) ----------

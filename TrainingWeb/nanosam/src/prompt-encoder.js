@@ -14,8 +14,11 @@ const EMBED_DIM = 256;
 
 // _pe_encoding: coords in [0,1]^2 -> sin/cos 位置编码
 function peEncode(coords, gaussian) {
+  const shape = coords.shape;
   let c = TF.sub(TF.mul(coords, 2), 1);
-  c = TF.matMul(c, gaussian);
+  // 2D 矩阵乘，反传时 gaussian 梯度形状保持 [2,128]（3D×2D 会多出一维）
+  c = TF.matMul(c.reshape([-1, shape[shape.length - 1]]), gaussian);
+  c = c.reshape(shape.slice(0, -1).concat([gaussian.shape[1]]));
   c = TF.mul(c, 2 * Math.PI);
   return TF.concat([TF.sin(c), TF.cos(c)], -1);
 }

@@ -38,6 +38,14 @@
   .mask-row .bar > i { display: block; height: 100%; background: #90a4ae; }
   .mask-row.best .bar > i { background: var(--ok); }
   .sep { height: 1px; background: #eee; margin: 10px 0; }
+  .train-grid { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 16px; }
+  .train-grid h3 { font-size: 13px; margin: 0 0 8px; color: #444; }
+  .progress { height: 8px; background: #eceff1; border-radius: 99px; overflow: hidden; margin: 6px 0; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+  #train-log { height: 150px; overflow: auto; background: #0b1220; color: #dbeafe; border-radius: 6px; padding: 8px; font: 11.5px/1.5 Consolas, monospace; white-space: pre-wrap; }
+  #train-log .ok { color: #86efac; } #train-log .bad { color: #fca5a5; }
+  #train-status.ok { color: var(--ok); } #train-status.bad { color: var(--bad); }
+  @media (max-width: 1000px) { .train-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -85,6 +93,45 @@
     </table>
     <p class="hint" id="align-hint">参考对齐需要 scripts/export_reference.py 生成的 models/reference 数据（默认未随集成版提供）。</p>
   </section>
+
+  <section class="card" style="grid-column:1/-1">
+    <h2>训练 · 微调 PromptEncoder + MaskDecoder</h2>
+    <p class="hint" style="margin-top:0">冻结 TinyViT 图像编码器，只训练提示编码器与掩码解码器；图像编码一次后反复用于多个 prompt。参考 NanoSAM 的教师-学生蒸馏思路，这里用带多边形标注的分割数据做提示式微调。</p>
+    <div class="train-grid">
+      <div>
+        <h3>1. 分割数据</h3>
+        <div id="train-dataset-row" style="display:none;margin-bottom:8px">
+          <select id="train-dataset"><option value="">选择数据集…</option></select>
+          <button id="train-dataset-btn" class="ghost" type="button">加载数据集</button>
+        </div>
+        <label style="font-size:12.5px">本地目录（图片 + 同名 X-AnyLabeling JSON）
+          <input type="file" id="train-folder" webkitdirectory directory multiple>
+        </label>
+        <p style="margin:8px 0"><button id="train-demo" class="ghost" type="button">生成演示数据（6 张）</button></p>
+        <p class="hint" id="train-data-info">尚未加载数据</p>
+      </div>
+      <div>
+        <h3>2. 微调参数</h3>
+        <label style="font-size:12.5px">Epoch <input id="train-epochs" type="number" min="1" value="2" style="width:70px"></label>
+        <label style="font-size:12.5px;margin-left:10px">学习率 <input id="train-lr" type="number" step="0.00001" value="0.0001" style="width:100px"></label>
+        <p style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap">
+          <button id="train-start" type="button" disabled>开始微调</button>
+          <button id="train-pause" class="ghost" type="button">暂停</button>
+          <button id="train-stop" class="ghost" type="button">停止</button>
+          <button id="train-export" class="ghost" type="button" disabled>导出微调权重</button>
+        </p>
+        <div class="progress"><div id="train-progress"></div></div>
+        <p class="hint" id="train-progress-text">等待数据</p>
+      </div>
+      <div>
+        <h3>3. 状态</h3>
+        <p style="margin:0"><span id="train-status">就绪</span></p>
+        <p class="hint" id="train-metrics">-</p>
+        <p class="hint" id="train-val">-</p>
+        <div id="train-log"></div>
+      </div>
+    </div>
+  </section>
 </main>
 <script src="../vendor/tfjs/tf.min.js"></script>
 <script src="../vendor/tfjs/tf-backend-webgpu.min.js"></script>
@@ -99,6 +146,9 @@ if (new URLSearchParams(location.search).get('embed') === '1') {
   document.getElementById('back-link').style.display = 'none';
 }
 </script>
+<script src="../js/data-loader.js"></script>
+<script src="../js/dataset-source.js"></script>
 <script src="demo.js"></script>
+<script src="train.js"></script>
 </body>
 </html>
