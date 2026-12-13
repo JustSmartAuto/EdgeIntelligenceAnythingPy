@@ -1,0 +1,19 @@
+{
+  "name": "sift-tfjs",
+  "version": "0.1.0",
+  "description": "SIFT feature extraction / matching / image similarity implemented with TensorFlow.js (WebGL/WebGPU), mirroring the CUDA SIFT reference in docs/SIFT参考代码.md.",
+  "main": "index.js",
+  "scripts": {
+    "demo:node": "node demo/node-demo.js",
+    "demo:browser": "npx http-server . -p 5174"
+  },
+  "keywords": ["sift", "tfjs", "tensorflow.js", "feature-matching", "webgl"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}

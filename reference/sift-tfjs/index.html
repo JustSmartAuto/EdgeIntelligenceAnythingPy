@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>SIFT-TFJS Demo</title>
+<style>
+  body { font-family: -apple-system, "Microsoft YaHei", sans-serif; margin: 16px; background:#0f1115; color:#e6e6e6; }
+  h2 { margin: 4px 0 8px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+  .col { background:#171a21; border:1px solid #2a2f3a; border-radius:8px; padding:10px; }
+  canvas { max-width:320px; display:block; background:#000; border:1px solid #333; }
+  input[type=file] { color:#bbb; font-size:12px; }
+  button { background:#2d6cdf; color:#fff; border:0; border-radius:5px; padding:7px 14px; cursor:pointer; margin:3px 3px 3px 0; }
+  button:hover { background:#3a7cf0; }
+  button:disabled { background:#444; cursor:not-allowed; }
+  #log { background:#0b0d11; border:1px solid #222; border-radius:6px; padding:8px; height:260px; overflow:auto; font-family:Consolas,monospace; font-size:12px; white-space:pre-wrap; }
+  .tag { display:inline-block; background:#26324a; padding:2px 8px; border-radius:10px; font-size:11px; margin:2px; }
+</style>
+</head>
+<body>
+<h2>SIFT-TFJS 浏览器 Demo <span class="tag">WebGL/WebGPU</span></h2>
+<div class="row">
+  <div class="col">
+    <div>图像 A（模板/OK）：<input type="file" id="fA" accept="image/*"></div>
+    <canvas id="cA" width="320" height="240"></canvas>
+  </div>
+  <div class="col">
+    <div>图像 B（待测，预期≈A）：<input type="file" id="fB" accept="image/*"></div>
+    <canvas id="cB" width="320" height="240"></canvas>
+  </div>
+  <div class="col">
+    <div>图像 C（不同类）：<input type="file" id="fC" accept="image/*"></div>
+    <canvas id="cC" width="320" height="240"></canvas>
+  </div>
+</div>
+<div style="margin:10px 0">
+  maxDim <input id="maxDim" type="number" value="320" style="width:60px;background:#222;color:#eee;border:1px solid #444">
+  ratioThr <input id="ratio" type="number" step="0.05" value="0.75" style="width:60px;background:#222;color:#eee;border:1px solid #444">
+  <button id="btnExtract">提取特征</button>
+  <button id="btnMatch">匹配比较</button>
+  <button id="btnEval">模板缓存评估</button>
+  <button id="btnBovw">BoVW 训练+分类</button>
+</div>
+<h3>日志</h3>
+<div id="log"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="src/gaussian.js"></script>
+<script src="src/sift.js"></script>
+<script src="src/matcher.js"></script>
+<script src="src/bovw.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const log = (s) => { $('log').textContent += s + '\n'; $('log').scrollTop = $('log').scrollHeight; };
+
+const imgs = { A: null, B: null, C: null };
+const feats = {};
+
+function loadImage(input, canvas, key) {
+  return new Promise((resolve) => {
+    const file = input.files[0];
+    if (!file) { resolve(null); return; }
+    const img = new Image();
+    img.onload = () => {
+      const ctx = canvas.getContext('2d');
+      const scale = Math.min(1, 320 / img.width, 240 / img.height);
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      imgs[key] = img;
+      resolve(img);
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function drawKp(canvas, features) {
+  const ctx = canvas.getContext('2d');
+  if (features.imageSize) {
+    // features 坐标基于原图 maxDim 缩放后；canvas 也是同比例显示，直接画
+  }
+  ctx.strokeStyle = '#0f0';
+  ctx.lineWidth = 1;
+  const scaleX = canvas.width / (features.imageSize ? features.imageSize[1] : canvas.width);
+  const scaleY = canvas.height / (features.imageSize ? features.imageSize[0] : canvas.height);
+  features.keypoints.forEach(kp => {
+    const x = kp.x * scaleX, y = kp.y * scaleY;
+    const r = Math.max(2, kp.scale * scaleX);
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(kp.orientation) * r, y + Math.sin(kp.orientation) * r);
+    ctx.stroke();
+  });
+}
+
+function opts() {
+  return { maxDim: +$('maxDim').value || 320, ratioThr: +$('ratio').value || 0.75, maxKeypoints: 800 };
+}
+
+$('btnExtract').onclick = async () => {
+  for (const k of ['A','B','C']) {
+    if (!imgs[k]) continue;
+    const t = Date.now();
+    feats[k] = await SiftTFJS.extractFeatures(imgs[k], opts());
+    log(`图像 ${k}: ${feats[k].numFeatures} 个特征点，耗时 ${Date.now()-t}ms`);
+    drawKp($('c'+k), feats[k]);
+  }
+};
+
+$('btnMatch').onclick = () => {
+  if (!feats.A || !feats.B) { log('请先提取特征'); return; }
+  const t = Date.now();
+  const r1 = SiftTFJS.computeSimilarity(feats.A, feats.B, opts().ratioThr);
+  const r2 = feats.C ? SiftTFJS.computeSimilarity(feats.A, feats.C, opts().ratioThr) : null;
+  const m1 = SiftTFJS.matchPairs(feats.A, feats.B, opts().ratioThr).length;
+  log(`A-B 相似度=${r1.toFixed(4)}（匹配 ${m1} 对）  A-C 相似度=${r2==null?'-':r2.toFixed(4)}  耗时 ${Date.now()-t}ms`);
+};
+
+$('btnEval').onclick = () => {
+  if (!feats.A) { log('请先提取特征'); return; }
+  const ev = new SiftTFJS.ImageSimilarityEvaluator();
+  ev.preloadTemplate('OK', feats.A);
+  const sb = feats.B ? ev.evaluate(feats.B, 'OK').toFixed(4) : '-';
+  const sc = feats.C ? ev.evaluate(feats.C, 'OK').toFixed(4) : '-';
+  log(`模板[OK]=A  →  B 评分=${sb}  C 评分=${sc}（缓存模板数：${ev.labels().length}）`);
+};
+
+$('btnBovw').onclick = async () => {
+  const samples = [];
+  if (feats.A) samples.push({ label: 'A', features: feats.A });
+  if (feats.B) samples.push({ label: 'A', features: feats.B });
+  if (feats.C) samples.push({ label: 'C', features: feats.C });
+  if (samples.length < 2) { log('至少需要 2 张已提取特征的图'); return; }
+  log('训练 BoVW（K=16, iters=30）...');
+  const t = Date.now();
+  const clf = await SiftTFJS.trainClassifier(samples, { vocabSize: 16, iters: 30 });
+  log(`训练完成，词表 K=${clf.K}，类别=${clf.labels.join('/')}，耗时 ${Date.now()-t}ms`);
+  ['A','B','C'].forEach(k => {
+    if (!feats[k]) return;
+    const p = SiftTFJS.classify(feats[k], clf);
+    log(`预测图像 ${k} → ${p.label}（余弦分数：${JSON.stringify(Object.fromEntries(Object.entries(p.scores).map(([kk,v])=>[kk,v.toFixed(3)])))}）`);
+  });
+};
+
+(async () => {
+  log('等待 tf 就绪...');
+  await tf.ready();
+  log('tf backend: ' + tf.getBackend() + '（支持 webgpu 时自动优先）');
+  try { await tf.setBackend('webgpu'); await tf.ready(); log('已切换到: ' + tf.getBackend()); } catch(e){ log('webgpu 不可用，保持 ' + tf.getBackend()); }
+})();
+</script>
+</body>
+</html>
