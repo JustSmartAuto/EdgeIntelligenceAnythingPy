@@ -252,6 +252,30 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .small-btn:hover{border-color:var(--accent);color:var(--accent)}
 .notice{background:#f8fafc;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:11px 14px;font-size:12.5px;color:var(--muted);line-height:1.7}
 
+/* ================= 模型训练历史列表 ================= */
+.run-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.run-panel-head{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.run-panel-head .small-btn{margin-left:auto}
+.run-group{padding:12px 16px 4px}
+.run-group + .run-group{border-top:1px dashed var(--line)}
+.run-group-title{font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--muted);margin-bottom:8px;text-transform:uppercase}
+.run-list{display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.run-item{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fbfcfd}
+.run-row{display:flex;align-items:center;gap:8px;min-width:0}
+.run-name{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.run-badge{flex:0 0 auto;font-size:10px;line-height:16px;padding:0 8px;border-radius:999px;background:#f0f3f7;color:#556}
+.run-badge.ok{background:#e6f7f0;color:#0f7a58}
+.run-badge.warn{background:#fdf2e3;color:#9a6412}
+.run-badge.info{background:#e8f1fe;color:#1f5fbf}
+.run-badge.fail{background:#fdecea;color:#b03a2e}
+.run-meta{font-size:11.5px;color:var(--muted);margin-top:4px}
+.run-info{font-size:11.5px;color:var(--muted);margin-top:2px}
+.run-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.run-acts .small-btn.danger{border-color:#efc3c0;color:#b03a2e}
+.run-acts .small-btn.danger:hover{border-color:var(--red);color:var(--red)}
+.run-params{margin:8px 0 0;background:#f8f7f4;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:11px;line-height:1.5;max-height:180px;overflow:auto;font-family:"Cascadia Mono","Consolas",monospace;white-space:pre-wrap}
+.run-empty{font-size:12px;color:var(--muted);padding:2px 0 10px}
+
 /* ================= 训练管理器（内嵌 TrainingWeb） ================= */
 .train-shell{height:100%;display:flex;flex-direction:column;min-height:0;background:var(--panel)}
 .train-bar{
@@ -371,13 +395,13 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
       <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="2.2" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9.5h17M9 19v-9.5" stroke="currentColor" stroke-width="1.7"/></svg>
       数据集管理器
     </button>
-    <button class="tab" data-tab="models">
-      <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.2 12 4l8 4.2v7.6L12 20l-8-4.2V8.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4 8.2 8 4.1 8-4.1M12 12.3V20" stroke="currentColor" stroke-width="1.6"/></svg>
-      模型管理器
-    </button>
     <button class="tab" data-tab="training">
       <svg viewBox="0 0 24 24" fill="none"><path d="M5 19V5m0 14h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 15l3.2-4 2.8 2.4L19 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="7" r="1.6" fill="currentColor"/></svg>
       训练管理器
+    </button>
+    <button class="tab" data-tab="models">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 8.2 12 4l8 4.2v7.6L12 20l-8-4.2V8.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4 8.2 8 4.1 8-4.1M12 12.3V20" stroke="currentColor" stroke-width="1.6"/></svg>
+      模型管理器
     </button>
     <button class="tab" data-tab="inference">
       <svg viewBox="0 0 24 24" fill="none"><path d="M13 3 5 13.5h5L10.5 21 19 10.2h-5.2L13 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
@@ -471,7 +495,22 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
     <div class="page-inner">
       <div class="page-head">
         <h2>模型管理器</h2>
-        <p>查看工作台支持的学习框架与模型能力，以及当前运行时的深度学习环境。</p>
+        <p>管理所有已训练与训练中的模型，并查看工作台支持的模型能力与运行时环境。</p>
+      </div>
+      <div class="section-title">模型训练历史</div>
+      <div class="run-panel">
+        <div class="run-panel-head">
+          <span id="runSummary">正在读取训练记录…</span>
+          <button class="small-btn" id="btnRunsRefresh">刷新</button>
+        </div>
+        <div class="run-group">
+          <div class="run-group-title">训练中 / 已暂停</div>
+          <div class="run-list" id="runActiveList"></div>
+        </div>
+        <div class="run-group">
+          <div class="run-group-title">已训练模型</div>
+          <div class="run-list" id="runDoneList"></div>
+        </div>
       </div>
       <div class="section-title">模型与框架</div>
       <div class="cards">
@@ -765,6 +804,215 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
       " " + p(d.getHours()) + ":" + p(d.getMinutes());
   }
 
+  // ================= 模型训练历史（模型管理器） =================
+  var ARCH_NAME = { cnn: "轻量 CNN", vit: "ViT", grid: "网格 CNN", nanodet: "NanoDet-Plus", unet: "U-Net-lite", nanosam: "NanoSAM" };
+  var RUN_STATUS = { success: "成功", done: "成功", paused: "已暂停", failed: "失败", training: "训练中" };
+  var BADGE_CLASS = { success: "ok", done: "ok", paused: "warn", training: "info", failed: "fail" };
+
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+    if (n >= 1024) return (n / 1024).toFixed(1) + " KB";
+    return n + " B";
+  }
+
+  function fmtIso(text) {
+    if (!text) return "-";
+    var t = Date.parse(text);
+    return isNaN(t) ? String(text) : fmtTime(t);
+  }
+
+  function runArchName(run) {
+    var a = run.task === "classify" ? run.arch : run.task === "locate" ? run.detArch : run.segArch;
+    return ARCH_NAME[a] || a || "-";
+  }
+
+  function runEpochText(run) {
+    var done = Number(run.historyLength || 0);
+    var total = Number((run.config || {}).epochs || run.epochs || 0);
+    return done + "/" + (total || "?") + " epoch";
+  }
+
+  function runMetricText(run) {
+    var m = run.metrics || {}, best = m.best || {};
+    var field = run.task === "classify" ? "valAccuracy" : run.task === "locate" ? "valMAP50" : "valDice";
+    var label = run.task === "classify" ? "准确率" : run.task === "locate" ? "mAP@0.5" : "Dice";
+    var v = typeof best[field] === "number" ? best[field] : m[field];
+    return (typeof v === "number" && !isNaN(v)) ? label + " " + v.toFixed(4) : "无验证指标";
+  }
+
+  function saveBlob(blob, name) {
+    var a = document.createElement("a"), url = URL.createObjectURL(blob);
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  function downloadFile(path, name) {
+    var headers = {};
+    if (TOKEN) headers["X-Token"] = TOKEN;
+    return fetch(withToken(path), { headers: headers }).then(function (resp) {
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      return resp.blob().then(function (blob) { saveBlob(blob, name); });
+    });
+  }
+
+  function renderRun(run) {
+    var item = document.createElement("div");
+    item.className = "run-item";
+
+    var row = document.createElement("div");
+    row.className = "run-row";
+    var name = document.createElement("span");
+    name.className = "run-name";
+    name.textContent = run.name || ((TOOL_NAME[run.task] || run.task || "") + "模型");
+    name.title = name.textContent;
+    var status = String(run.status || "success");
+    var badge = document.createElement("span");
+    badge.className = "run-badge " + (BADGE_CLASS[status] || "ok");
+    badge.textContent = RUN_STATUS[status] || status;
+    row.appendChild(name); row.appendChild(badge);
+
+    var meta = document.createElement("div");
+    meta.className = "run-meta";
+    var size = run.inputSize || "-";
+    meta.textContent = (TOOL_NAME[run.task] || run.task || "-") + " · " + runArchName(run) +
+      " · " + size + "×" + size + " · " + runEpochText(run);
+
+    var info = document.createElement("div");
+    info.className = "run-info";
+    info.textContent = runMetricText(run) + " · " + fmtTime(run.createdAt) + " · " + fmtBytes(run.weightsBytes);
+
+    var acts = document.createElement("div");
+    acts.className = "run-acts";
+    var btnParams = document.createElement("button");
+    btnParams.type = "button"; btnParams.className = "small-btn"; btnParams.textContent = "参数";
+    var btnDown = document.createElement("button");
+    btnDown.type = "button"; btnDown.className = "small-btn"; btnDown.textContent = "下载模型";
+    var btnDel = document.createElement("button");
+    btnDel.type = "button"; btnDel.className = "small-btn danger"; btnDel.textContent = "删除";
+    acts.appendChild(btnParams); acts.appendChild(btnDown); acts.appendChild(btnDel);
+
+    var params = document.createElement("pre");
+    params.className = "run-params";
+    params.hidden = true;
+    params.textContent = JSON.stringify({
+      status: status, error: run.error || "",
+      arch: { classify: run.arch, locate: run.detArch, segment: run.segArch },
+      inputSize: run.inputSize, classes: run.classes, config: run.config
+    }, null, 2);
+
+    btnParams.addEventListener("click", function () { params.hidden = !params.hidden; });
+    btnDown.addEventListener("click", function () {
+      btnDown.disabled = true;
+      downloadFile("/api/training-runs/" + run.id + "/model.json", "model_" + run.id + ".json")
+        .then(function () {
+          return downloadFile("/api/training-runs/" + run.id + "/weights.bin", "weights_" + run.id + ".bin");
+        })
+        .catch(function (e) { toast("下载失败：" + e.message); })
+        .then(function () { btnDown.disabled = false; });
+    });
+    btnDel.addEventListener("click", function () {
+      if (!confirm("确定删除该训练记录及模型文件？此操作不可恢复。")) return;
+      btnDel.disabled = true;
+      api("/api/training-runs/" + run.id, { method: "DELETE" })
+        .then(function () { toast("已删除训练记录"); loadModelRuns(); })
+        .catch(function (e) { toast("删除失败：" + e.message); btnDel.disabled = false; });
+    });
+
+    item.appendChild(row); item.appendChild(meta); item.appendChild(info);
+    item.appendChild(acts); item.appendChild(params);
+    return item;
+  }
+
+  function renderCheckpoint(cp) {
+    var item = document.createElement("div");
+    item.className = "run-item";
+
+    var row = document.createElement("div");
+    row.className = "run-row";
+    var name = document.createElement("span");
+    name.className = "run-name";
+    name.textContent = (TOOL_NAME[cp.task] || cp.task || "训练") + " · " + runArchName(cp);
+    name.title = name.textContent;
+    var status = String(cp.status || "training");
+    var badge = document.createElement("span");
+    badge.className = "run-badge " + (BADGE_CLASS[status] || "info");
+    badge.textContent = RUN_STATUS[status] || status;
+    row.appendChild(name); row.appendChild(badge);
+
+    var meta = document.createElement("div");
+    meta.className = "run-meta";
+    var size = cp.inputSize || "-";
+    meta.textContent = cp.runId + " · " + size + "×" + size + " · " + runEpochText(cp);
+
+    var info = document.createElement("div");
+    info.className = "run-info";
+    var samples = (cp.dataFingerprint || {}).sampleCount;
+    info.textContent = "更新于 " + fmtIso(cp.updatedAt) +
+      (samples ? " · 样本 " + samples : "") + (cp.backend ? " · " + cp.backend : "");
+
+    var acts = document.createElement("div");
+    acts.className = "run-acts";
+    var btnResume = document.createElement("button");
+    btnResume.type = "button"; btnResume.className = "small-btn"; btnResume.textContent = "继续训练";
+    var btnParams = document.createElement("button");
+    btnParams.type = "button"; btnParams.className = "small-btn"; btnParams.textContent = "参数";
+    var btnDel = document.createElement("button");
+    btnDel.type = "button"; btnDel.className = "small-btn danger"; btnDel.textContent = "删除断点";
+    acts.appendChild(btnResume); acts.appendChild(btnParams); acts.appendChild(btnDel);
+
+    var params = document.createElement("pre");
+    params.className = "run-params";
+    params.hidden = true;
+    params.textContent = JSON.stringify(cp, null, 2);
+
+    btnResume.addEventListener("click", function () { activateTab("training"); });
+    btnParams.addEventListener("click", function () { params.hidden = !params.hidden; });
+    btnDel.addEventListener("click", function () {
+      if (!confirm("确定删除该训练断点？此操作不可恢复。")) return;
+      btnDel.disabled = true;
+      api("/api/checkpoints/" + encodeURIComponent(cp.runId), { method: "DELETE" })
+        .then(function () { toast("已删除训练断点"); loadModelRuns(); })
+        .catch(function (e) { toast("删除失败：" + e.message); btnDel.disabled = false; });
+    });
+
+    item.appendChild(row); item.appendChild(meta); item.appendChild(info);
+    item.appendChild(acts); item.appendChild(params);
+    return item;
+  }
+
+  function renderRunList(host, items, render, emptyText) {
+    host.innerHTML = "";
+    if (!items.length) {
+      var empty = document.createElement("div");
+      empty.className = "run-empty";
+      empty.textContent = emptyText;
+      host.appendChild(empty);
+      return;
+    }
+    items.forEach(function (item) { host.appendChild(render(item)); });
+  }
+
+  function loadModelRuns() {
+    $("runSummary").textContent = "正在读取训练记录…";
+    var runs = [], active = [], errors = [];
+    Promise.all([
+      api("/api/training-runs")
+        .then(function (data) { runs = (data && data.runs) || []; })
+        .catch(function (e) { errors.push("训练记录 " + e.message); }),
+      api("/api/checkpoints")
+        .then(function (data) { active = (data && data.checkpoints) || []; })
+        .catch(function (e) { errors.push("训练断点 " + e.message); })
+    ]).then(function () {
+      renderRunList($("runDoneList"), runs, renderRun, "还没有已保存的模型，训练结束后会自动保存");
+      renderRunList($("runActiveList"), active, renderCheckpoint, "当前没有训练中的模型");
+      var text = "已训练 " + runs.length + " 个模型 · 训练中/已暂停 " + active.length + " 个";
+      if (errors.length) text += " · 读取失败：" + errors.join("；");
+      $("runSummary").textContent = text;
+    });
+  }
+
   // ================= 模块切换 =================
   var trainingLoaded = false;
   function ensureTraining() {
@@ -800,6 +1048,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
       state.humanTick = setInterval(tickHumanCountdowns, 200);
     } else if (name === "training") {
       ensureTraining();
+    } else if (name === "models") {
+      loadModelRuns();
     } else if (name === "settings") {
       loadHealth();
     } else if (name === "logs") {
@@ -821,6 +1071,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
     trainingLoaded = true;
     frame.src = "/training/index.html?t=" + Date.now();
   });
+
+  $("btnRunsRefresh").addEventListener("click", loadModelRuns);
 
   // ================= 服务状态 =================
   function loadHealth() {
