@@ -66,8 +66,8 @@ class ServiceConfig:
     thumb_max_edge: int = 240
     max_blob_bytes: int = 12 * 1024 * 1024
     # 动画 AVIF 扫描时自动拆帧入库：单文件最多拆多少帧（0 表示不限制），以及每帧 JPEG 质量
-    animated_max_frames: int = 1000
-    animated_frame_quality: int = 88
+    animated_max_frames: int = 0
+    animated_frame_quality: int = 95
     camera_names: list[str] = field(default_factory=list)
     mariadb: MariaDBConfig = field(default_factory=MariaDBConfig)
     mqtt: MqttConfig = field(default_factory=MqttConfig)

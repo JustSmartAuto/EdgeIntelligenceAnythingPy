@@ -10,8 +10,8 @@
   "image_scan_root": "",
   "thumb_max_edge": 240,
   "max_blob_bytes": 12582912,
-  "animated_max_frames": 1000,
-  "animated_frame_quality": 88,
+  "animated_max_frames": 0,
+  "animated_frame_quality": 95,
   "camera_names": [],
   "mariadb": {
     "enabled": true,

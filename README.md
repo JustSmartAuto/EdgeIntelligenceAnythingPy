@@ -38,7 +38,7 @@ uv run edgeintel-dataset-service --serve  # 仅启动 HTTP 服务
 
 默认 Web 地址为 `http://127.0.0.1:19090`，MQTT 默认连接 `127.0.0.1:8907`。
 
-扫描存图目录时支持 AVIF 与动画 AVIF：静态 AVIF 按原格式入库；动画 AVIF 会自动按帧还原成独立 JPEG 图片（文件名形如 `xxx.avif#f0001`），每帧单独入库、独立标注。`data/config.json` 中 `animated_max_frames`（默认 1000，0 表示不限制）控制单个动画最多拆多少帧，`animated_frame_quality`（默认 88）控制拆帧 JPEG 质量。AVIF 解码依赖 Pillow ≥ 11。
+扫描存图目录时支持 AVIF 与动画 AVIF：静态 AVIF 按原格式入库；动画 AVIF 会自动按帧还原成独立 JPEG 图片（文件名形如 `xxx.avif#f0001`），每帧单独入库、独立标注。`data/config.json` 中 `animated_max_frames`（默认 0，表示不限制）控制单个动画最多拆多少帧，`animated_frame_quality`（默认 95）控制拆帧 JPEG 质量。AVIF 解码依赖 Pillow ≥ 11。
 
 ## 数据交换格式
 
