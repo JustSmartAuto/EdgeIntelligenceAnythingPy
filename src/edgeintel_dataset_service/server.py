@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import mimetypes
 import queue
@@ -454,6 +455,22 @@ def _make_handler(server: DatasetServer):
                 if text is None:
                     return self.bad("该图片尚无标注", 404)
                 return self.send_text(200, "application/json; charset=utf-8", text)
+            if seg == ["training-runs"]:
+                return self.send_json(200, {"runs": [training_run_dto(r) for r in store.list_training_runs()]})
+            if len(seg) == 2 and seg[0] == "training-runs":
+                row = store.get_training_run(int(seg[1]))
+                if not row:
+                    return self.bad("训练记录不存在", 404)
+                dto = training_run_dto(row)
+                dto["history"] = _json_list(row.get("history_json"))
+                return self.send_json(200, dto)
+            if len(seg) == 3 and seg[0] == "training-runs" and seg[2] in {"model.json", "weights.bin"}:
+                payload = store.get_training_run_payload(int(seg[1]))
+                if payload is None:
+                    return self.bad("训练记录不存在", 404)
+                if seg[2] == "model.json":
+                    return self.send_bytes(200, "application/json; charset=utf-8", payload[0].encode("utf-8"))
+                return self.send_bytes(200, "application/octet-stream", payload[1])
             if len(seg) == 2 and seg[0] == "tasks":
                 task = store.get_task(int(seg[1]))
                 if not task:
@@ -533,6 +550,27 @@ def _make_handler(server: DatasetServer):
                 if not cp:
                     return self.bad("断点不存在", 404)
                 return self.send_json(200, {"ok": True, "checkpoint": cp})
+            if seg == ["training-runs"] and method == "POST":
+                body = self.body_json()
+                model_json = body.get("modelJson")
+                if isinstance(model_json, dict):
+                    model_json = json.dumps(model_json, ensure_ascii=False)
+                if not isinstance(model_json, str) or not model_json.strip():
+                    return self.bad("缺少 modelJson")
+                weights_b64 = body.get("weightsBase64") or ""
+                try:
+                    weights = base64.b64decode(weights_b64, validate=False) if weights_b64 else b""
+                except Exception as exc:  # noqa: BLE001
+                    return self.bad(f"weightsBase64 不是合法 Base64：{exc}")
+                try:
+                    run_id = store.save_training_run(body, model_json, weights)
+                except Exception as exc:  # noqa: BLE001
+                    log_error("训练历史保存失败", exc)
+                    return self.bad(f"训练历史保存失败：{exc}")
+                return self.send_json(200, {"ok": True, "id": run_id, "message": "模型已保存到数据库"})
+            if len(seg) == 2 and seg[0] == "training-runs" and method == "DELETE":
+                ok = store.delete_training_run(int(seg[1]))
+                return self.send_json(200 if ok else 404, {"ok": ok, "id": int(seg[1]), "message": "已删除" if ok else "训练记录不存在"})
             if seg == ["datasets"] and method == "POST":
                 body = self.body_json()
                 if not str(body.get("name") or "").strip():
@@ -681,6 +719,29 @@ def _image_size_fast(data: bytes) -> tuple[int, int]:
     from .image_utils import image_size
 
     return image_size(data)
+
+
+def _json_load(text: Any, default: Any) -> Any:
+    try:
+        if isinstance(text, str) and text.strip():
+            return json.loads(text)
+    except Exception:  # noqa: BLE001
+        pass
+    return default
+
+
+def _json_list(text: Any) -> list[Any]:
+    value = _json_load(text, [])
+    return value if isinstance(value, list) else []
+
+
+def training_run_dto(row: dict[str, Any]) -> dict[str, Any]:
+    data = dict(row)
+    data["classes"] = _json_load(data.pop("classes_json", ""), [])
+    data["config"] = _json_load(data.pop("config_json", ""), {})
+    data["metrics"] = _json_load(data.pop("metrics_json", ""), {})
+    data["historyLength"] = len(_json_list(data.pop("history_json", "")))
+    return _camel(data)
 
 
 def dataset_dto(row: dict[str, Any]) -> dict[str, Any]:

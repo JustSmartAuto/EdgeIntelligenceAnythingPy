@@ -184,6 +184,30 @@ CREATE TABLE IF NOT EXISTS training_task (
   finished_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_task_ds ON training_task(dataset_id, created_at);
+CREATE TABLE IF NOT EXISTS training_run (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  run_key TEXT,
+  name TEXT,
+  task TEXT NOT NULL,
+  arch TEXT,
+  det_arch TEXT,
+  seg_arch TEXT,
+  input_size INTEGER,
+  classes_json TEXT,
+  config_json TEXT,
+  history_json TEXT,
+  metrics_json TEXT,
+  status TEXT NOT NULL,
+  error TEXT,
+  backend TEXT,
+  tfjs_version TEXT,
+  weights_bytes INTEGER NOT NULL DEFAULT 0,
+  model_json_gz BLOB,
+  weights_gz BLOB,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_run_time ON training_run(created_at);
 """
 
     def _mariadb_ddl(self) -> str:
@@ -220,6 +244,14 @@ CREATE TABLE IF NOT EXISTS training_task (
   format VARCHAR(32), target_dir VARCHAR(1024), status VARCHAR(32) NOT NULL,
   image_total INT, image_done INT, error TEXT, created_at BIGINT NOT NULL, finished_at BIGINT,
   INDEX idx_task_ds (dataset_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS training_run (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT, run_key VARCHAR(191), name VARCHAR(255), task VARCHAR(32) NOT NULL,
+  arch VARCHAR(32), det_arch VARCHAR(32), seg_arch VARCHAR(32), input_size INT,
+  classes_json LONGTEXT, config_json LONGTEXT, history_json LONGTEXT, metrics_json LONGTEXT,
+  status VARCHAR(32) NOT NULL, error TEXT, backend VARCHAR(32), tfjs_version VARCHAR(32),
+  weights_bytes BIGINT NOT NULL DEFAULT 0, model_json_gz LONGBLOB, weights_gz LONGBLOB,
+  created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL, INDEX idx_run_time (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 """
 
@@ -670,6 +702,98 @@ WHERE i.id=:id
                 fetch=True,
             )
             return int(rows[0]["id"]) if rows else 0
+
+    # ------------- 训练历史（训练产出的模型与参数） -------------
+
+    def save_training_run(self, run: dict[str, Any], model_json: str, weights: bytes) -> int:
+        model_gz = gzip.compress((model_json or "").encode("utf-8"))
+        weights_gz = gzip.compress(weights or b"")
+        ts = now_ms()
+        with self.lock:
+            self._open_locked()
+            cur = self._execute(
+                """
+INSERT INTO training_run(run_key,name,task,arch,det_arch,seg_arch,input_size,classes_json,config_json,
+                         history_json,metrics_json,status,error,backend,tfjs_version,weights_bytes,
+                         model_json_gz,weights_gz,created_at,updated_at)
+VALUES(:run_key,:name,:task,:arch,:det_arch,:seg_arch,:input_size,:classes_json,:config_json,
+       :history_json,:metrics_json,:status,:error,:backend,:tfjs_version,:weights_bytes,
+       :model_json_gz,:weights_gz,:created_at,:updated_at)
+""",
+                {
+                    "run_key": run.get("runKey") or "",
+                    "name": run.get("name") or "",
+                    "task": run.get("task") or "classify",
+                    "arch": run.get("arch") or "",
+                    "det_arch": run.get("detArch") or "",
+                    "seg_arch": run.get("segArch") or "",
+                    "input_size": int(run.get("inputSize") or 0),
+                    "classes_json": json.dumps(run.get("classes") or [], ensure_ascii=False),
+                    "config_json": json.dumps(run.get("config") or {}, ensure_ascii=False),
+                    "history_json": json.dumps(run.get("history") or [], ensure_ascii=False),
+                    "metrics_json": json.dumps(run.get("metrics") or {}, ensure_ascii=False),
+                    "status": run.get("status") or "success",
+                    "error": run.get("error") or "",
+                    "backend": run.get("backend") or "",
+                    "tfjs_version": run.get("tfjsVersion") or "",
+                    "weights_bytes": len(weights or b""),
+                    "model_json_gz": model_gz,
+                    "weights_gz": weights_gz,
+                    "created_at": ts,
+                    "updated_at": ts,
+                },
+            )
+            return int(cur.lastrowid or 0)
+
+    def list_training_runs(self, limit: int = 200) -> list[dict[str, Any]]:
+        with self.lock:
+            self._open_locked()
+            return self._execute(
+                """
+SELECT id,run_key,name,task,arch,det_arch,seg_arch,input_size,classes_json,config_json,history_json,
+       metrics_json,status,error,backend,tfjs_version,weights_bytes,created_at,updated_at
+FROM training_run ORDER BY created_at DESC, id DESC LIMIT :limit
+""",
+                {"limit": max(1, int(limit))},
+                fetch=True,
+            )
+
+    def get_training_run(self, run_id: int) -> Optional[dict[str, Any]]:
+        with self.lock:
+            self._open_locked()
+            rows = self._execute(
+                """
+SELECT id,run_key,name,task,arch,det_arch,seg_arch,input_size,classes_json,config_json,
+       history_json,metrics_json,status,error,backend,tfjs_version,weights_bytes,created_at,updated_at
+FROM training_run WHERE id=:id
+""",
+                {"id": int(run_id)},
+                fetch=True,
+            )
+            return rows[0] if rows else None
+
+    def get_training_run_payload(self, run_id: int) -> Optional[tuple[str, bytes]]:
+        with self.lock:
+            self._open_locked()
+            rows = self._execute(
+                "SELECT model_json_gz,weights_gz FROM training_run WHERE id=:id",
+                {"id": int(run_id)},
+                fetch=True,
+            )
+            if not rows:
+                return None
+            row = rows[0]
+            model_raw = row.get("model_json_gz")
+            weights_raw = row.get("weights_gz")
+            model_json = gzip.decompress(bytes(model_raw)).decode("utf-8") if model_raw else ""
+            weights = gzip.decompress(bytes(weights_raw)) if weights_raw else b""
+            return model_json, weights
+
+    def delete_training_run(self, run_id: int) -> bool:
+        with self.lock:
+            self._open_locked()
+            cur = self._execute("DELETE FROM training_run WHERE id=:id", {"id": int(run_id)})
+            return cur.rowcount > 0
 
     def close(self) -> None:
         with self.lock:
