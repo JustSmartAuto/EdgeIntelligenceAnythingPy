@@ -125,3 +125,15 @@
 2026-12-13 17:21:07,565 INFO MQTT 已连接并订阅推理主题：/justsmart/edgeintelligence/classify/raw, /justsmart/edgeintelligence/locate/raw, /justsmart/edgeintelligence/segment/raw, /justsmart/edgeintelligence/space/test-cnn/classify/raw
 2026-12-13 17:21:10,370 INFO PyTorch: {'available': True, 'version': '2.15.0+cpu', 'cudaAvailable': False, 'cudaVersion': None}
 2026-12-13 17:21:11,624 INFO 主窗口图标已设置
+2026-12-13 20:10:59,218 WARNING MariaDB 连接失败，回退 SQLite：2003 (HY000): Can't connect to MySQL server on '127.0.0.1:8306' (10061)
+2026-12-13 20:10:59,230 INFO Space 已就绪：test-cnn（test-cnn 颜色分类）
+2026-12-13 20:11:00,103 INFO 数据集服务已启动：http://10.8.8.26:19091
+2026-12-13 20:11:00,125 INFO MQTT 推理服务启动：127.0.0.1:8907 topics=['/justsmart/edgeintelligence/segment/raw', '/justsmart/edgeintelligence/classify/raw', '/justsmart/edgeintelligence/locate/raw']
+2026-12-13 20:11:00,126 INFO MQTT 已连接并订阅推理主题：/justsmart/edgeintelligence/classify/raw, /justsmart/edgeintelligence/locate/raw, /justsmart/edgeintelligence/segment/raw, /justsmart/edgeintelligence/space/test-cnn/classify/raw
+2026-12-13 20:11:02,380 INFO PyTorch: {'available': True, 'version': '2.15.0+cpu', 'cudaAvailable': False, 'cudaVersion': None}
+2026-12-13 20:15:19,197 WARNING MariaDB 连接失败，回退 SQLite：2003 (HY000): Can't connect to MySQL server on '127.0.0.1:8306' (10061)
+2026-12-13 20:15:19,210 INFO Space 已就绪：test-cnn（test-cnn 颜色分类）
+2026-12-13 20:15:20,098 INFO 数据集服务已启动：http://10.8.8.26:19091
+2026-12-13 20:15:20,120 INFO MQTT 推理服务启动：127.0.0.1:8907 topics=['/justsmart/edgeintelligence/segment/raw', '/justsmart/edgeintelligence/classify/raw', '/justsmart/edgeintelligence/locate/raw']
+2026-12-13 20:15:20,121 INFO MQTT 已连接并订阅推理主题：/justsmart/edgeintelligence/classify/raw, /justsmart/edgeintelligence/locate/raw, /justsmart/edgeintelligence/segment/raw, /justsmart/edgeintelligence/space/test-cnn/classify/raw
+2026-12-13 20:15:22,454 INFO PyTorch: {'available': True, 'version': '2.15.0+cpu', 'cudaAvailable': False, 'cudaVersion': None}

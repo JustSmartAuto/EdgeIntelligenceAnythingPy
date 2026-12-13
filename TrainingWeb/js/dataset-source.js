@@ -126,7 +126,16 @@
       annotations = anns.results.filter(Boolean);
       skipped += records.length - annotations.length;
     }
-    return { files: files, annotations: annotations, skipped: skipped, total: items.length };
+    var sourceByFile = {};
+    records.forEach(function (rec) {
+      sourceByFile[rec.file.name] = {
+        datasetId: String(dataset.id),
+        imageId: String(rec.item.id),
+        sourcePath: rec.item.sourcePath || rec.item.fileName || "",
+        splitKey: "dataset:" + dataset.id + "/image:" + rec.item.id
+      };
+    });
+    return { files: files, annotations: annotations, skipped: skipped, total: items.length, items: items, sourceByFile: sourceByFile };
   }
 
   window.DatasetSource = { listDatasets: listDatasets, listAllImages: listAllImages, load: load };

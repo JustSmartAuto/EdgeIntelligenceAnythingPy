@@ -89,7 +89,28 @@
   }
 
   // ---------- 指纹 / runId ----------
-  function fingerprint(info) {
+  function splitDescriptor(plan, mode, testRatio, seed) {
+    plan = plan || {};
+    var m = mode || plan.mode || "auto";
+    var r = (testRatio === undefined || testRatio === null)
+      ? (typeof plan.testRatio === "number" ? plan.testRatio : 0.2)
+      : testRatio;
+    var s = seed || plan.seed || 20261202;
+    var trainKeys = (plan.trainKeys || []).slice().sort();
+    var testKeys = (plan.testKeys || []).slice().sort();
+    var hashRatio = m === "manual" ? "manual" : r;
+    return {
+      mode: m,
+      testRatio: m === "manual" ? null : r,
+      seed: s,
+      trainCount: trainKeys.length,
+      testCount: testKeys.length,
+      trainHash: "sha1:" + sha1Hex(trainKeys.join("\n")),
+      testHash: "sha1:" + sha1Hex(testKeys.join("\n")),
+      splitHash: "sha1:" + sha1Hex([m, hashRatio, s, trainKeys.join("\n"), testKeys.join("\n")].join("|"))
+    };
+  }
+  function fingerprint(info, plan) {
     var samples = (info && info.samples) || [];
     var names = [];
     for (var i = 0; i < samples.length; i++) {
@@ -99,23 +120,30 @@
     names.sort();
     var classes = (info && info.classes) ? info.classes.slice() : [];
     var counts = (info && info.counts) ? info.counts.slice() : classes.map(function () { return 0; });
-    return {
+    var result = {
       sampleCount: samples.length,
       classes: classes,
       classCounts: counts,
       fileNamesHash: "sha1:" + sha1Hex(names.join("\n"))
     };
+    if (plan) result.split = plan.descriptor || splitDescriptor(plan, plan.mode, plan.testRatio, plan.seed);
+    return result;
   }
-  function runId(task, arch, info) {
-    var fp = fingerprint(info);
+  function runId(task, arch, info, plan) {
+    var fp = fingerprint(info, plan);
     var short = fp.fileNamesHash.replace(/^sha1:/, "").slice(0, 8);
-    return String(task || "classify") + "-" + String(arch || "cnn") + "-" + short;
+    var base = String(task || "classify") + "-" + String(arch || "cnn") + "-" + short;
+    if (!plan || plan.mode === "auto") return base;
+    return base + "-" + fp.split.splitHash.replace(/^sha1:/, "").slice(0, 8);
   }
   function fingerprintMatches(a, b) {
     if (!a || !b) return false;
     if (a.sampleCount !== b.sampleCount) return false;
     if ((a.fileNamesHash || "") !== (b.fileNamesHash || "")) return false;
-    return true;
+    if (b.split) return !!(a.split && a.split.splitHash === b.split.splitHash);
+    // 旧断点没有 split：只允许当前“自动 + 默认种子 + 默认 8:2”按旧规则匹配
+    if (!a.split) return true;
+    return a.split.mode === "auto" && Number(a.split.testRatio) === 0.2 && Number(a.split.seed) === 20261202;
   }
 
   // ---------- 早停状态（从 history 推导，仅供 manifest 展示） ----------
@@ -196,7 +224,8 @@
       config: {
         lr: cfg.lr, batch: cfg.batch, epochs: cfg.epochs, patience: cfg.patience,
         seed: cfg.seed, classWeights: cfg.classWeights, counts: cfg.counts ? cfg.counts.slice() : [],
-        vit: cfg.vit || null, nanodet: cfg.nanodet || null
+        vit: cfg.vit || null, nanodet: cfg.nanodet || null,
+        dataSplit: ctx.dataSplit || null
       },
       loss: ctx.loss || null,
       metrics: ctx.metrics || [],
@@ -357,6 +386,7 @@
     abToBase64: abToBase64,
     base64ToAb: base64ToAb,
     fingerprint: fingerprint,
+    splitDescriptor: splitDescriptor,
     runId: runId,
     fingerprintMatches: fingerprintMatches,
     computeEarlyStop: computeEarlyStop,

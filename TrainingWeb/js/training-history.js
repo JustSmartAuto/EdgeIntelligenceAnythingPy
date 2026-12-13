@@ -88,6 +88,17 @@
     var total = Number((run.config || {}).epochs || 0);
     return done + "/" + (total || "?") + " epoch";
   }
+  function splitText(run) {
+    var ds = run.config && run.config.dataSplit;
+    if (!ds) return "自动 8:2（旧版默认）";
+    var counts = "训练 " + (ds.trainCount == null ? "?" : ds.trainCount) + " / 测试 " + (ds.testCount == null ? "?" : ds.testCount);
+    if (ds.mode === "manual") return "手动划分（" + counts + "）";
+    if (ds.mode === "ratio") {
+      var t = Math.round(Number(ds.testRatio || 0.2) * 10);
+      return "训练 " + (10 - t) + " : 测试 " + t + "（" + counts + "）";
+    }
+    return "自动 8:2（" + counts + "）";
+  }
 
   function renderItem(run, host) {
     var item = document.createElement("div");
@@ -107,7 +118,8 @@
     var meta = document.createElement("div");
     meta.className = "th-meta";
     meta.textContent = (TASK_LABEL[run.task] || run.task || "-") + " · " + archText(run) +
-      " · " + (run.inputSize || "-") + "×" + (run.inputSize || "-") + " · " + epochText(run);
+      " · " + (run.inputSize || "-") + "×" + (run.inputSize || "-") + " · " + epochText(run) +
+      " · " + splitText(run);
 
     var info = document.createElement("div");
     info.className = "th-info";
@@ -129,7 +141,9 @@
     params.textContent = JSON.stringify({
       status: status, error: run.error || "",
       arch: { classify: run.arch, locate: run.detArch, segment: run.segArch },
-      inputSize: run.inputSize, classes: run.classes, config: run.config
+      inputSize: run.inputSize, classes: run.classes,
+      dataSplit: (run.config && run.config.dataSplit) || "自动 8:2（旧版默认）",
+      config: run.config
     }, null, 2);
 
     btnParams.onclick = function () { params.hidden = !params.hidden; };

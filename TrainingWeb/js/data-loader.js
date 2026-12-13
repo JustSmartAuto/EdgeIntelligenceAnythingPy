@@ -177,6 +177,59 @@
     return { train: shuffle(train, seed + 1), val: shuffle(val, seed + 2) };
   }
 
+  function sampleKey(s) { return s.splitKey || s.name || ""; }
+
+  function finalizeSplit(train, val, mode, testRatio, seed) {
+    return {
+      train: train,
+      val: val,
+      trainKeys: train.map(sampleKey),
+      testKeys: val.map(sampleKey),
+      mode: mode,
+      testRatio: testRatio,
+      seed: seed
+    };
+  }
+
+  /**
+   * 统一的训练集/测试集划分入口。
+   * options: { mode: auto|ratio|manual, testRatio, seed, task, trainIds: Set }
+   * - auto/ratio：分类按类别分层，其他任务按固定种子打乱后按比例切分。
+   * - manual：trainIds 中的 splitKey 进入训练集，其余进入测试集。
+   */
+  function splitSamples(samples, options) {
+    options = options || {};
+    var mode = options.mode || "auto";
+    var task = options.task || "";
+    var testRatio = typeof options.testRatio === "number" ? options.testRatio : 0.2;
+    if (mode === "auto") testRatio = 0.2;
+    var seed = options.seed || 20261202;
+    samples = samples || [];
+
+    if (mode === "manual") {
+      var ids = options.trainIds;
+      if (!ids || typeof ids.has !== "function") throw new Error("手动划分缺少勾选结果");
+      for (var i = 0; i < samples.length; i++) {
+        if (!samples[i].splitKey) throw new Error("存在无法识别的样本身份，请重新加载数据集后再手动划分");
+      }
+      var train = samples.filter(function (s) { return ids.has(s.splitKey); });
+      var val = samples.filter(function (s) { return !ids.has(s.splitKey); });
+      return finalizeSplit(train, val, mode, testRatio, seed);
+    }
+
+    if (task === "classify") {
+      var result = stratifiedSplit(samples.slice(), testRatio, seed);
+      return finalizeSplit(result.train, result.val, mode, testRatio, seed);
+    }
+
+    var all = shuffle(samples.slice(), seed);
+    var cut = Math.max(1, Math.round(all.length * (1 - testRatio)));
+    var train = all.slice(0, cut);
+    var val = all.slice(cut);
+    if (!val.length && train.length > 1) val = train.splice(0, 1);
+    return finalizeSplit(train, val, mode, testRatio, seed);
+  }
+
   function makeBatchTensor(items, size) {
     return tf.tidy(function () {
       var flat = new Uint8Array(items.length * size * size * 3);
@@ -208,5 +261,5 @@
     return tf.tidy(function () { return tf.tensor4d(flat, [items.length, size, size, 1]).toFloat(); });
   }
 
-  window.DataLoader = { loadBitmap: loadBitmap, toUint8: toUint8, buildClassifySamples: buildClassifySamples, buildDetectSamples: buildDetectSamples, buildSegmentSamples: buildSegmentSamples, rasterizeMask: rasterizeMask, shapeBox: shapeBox, stratifiedSplit: stratifiedSplit, decodeSamples: decodeSamples, attachImages: decodeSamples, makeBatchTensor: makeBatchTensor, makeLabelTensor: makeLabelTensor, makeDetectLabelTensor: makeDetectLabelTensor, makeSegmentBatchTensor: makeSegmentBatchTensor, makeSegmentMaskTensor: makeSegmentMaskTensor, shuffle: shuffle, withoutExt: withoutExt };
+  window.DataLoader = { loadBitmap: loadBitmap, toUint8: toUint8, buildClassifySamples: buildClassifySamples, buildDetectSamples: buildDetectSamples, buildSegmentSamples: buildSegmentSamples, rasterizeMask: rasterizeMask, shapeBox: shapeBox, stratifiedSplit: stratifiedSplit, splitSamples: splitSamples, decodeSamples: decodeSamples, attachImages: decodeSamples, makeBatchTensor: makeBatchTensor, makeLabelTensor: makeLabelTensor, makeDetectLabelTensor: makeDetectLabelTensor, makeSegmentBatchTensor: makeSegmentBatchTensor, makeSegmentMaskTensor: makeSegmentMaskTensor, shuffle: shuffle, withoutExt: withoutExt };
 })();

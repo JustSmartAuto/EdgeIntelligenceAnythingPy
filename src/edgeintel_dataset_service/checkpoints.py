@@ -119,6 +119,7 @@ class CheckpointManager:
                 "sampleCount": fp.get("sampleCount"),
                 "classes": fp.get("classes") or [],
                 "fileNamesHash": fp.get("fileNamesHash"),
+                "split": fp.get("split"),
             },
             "backend": manifest.get("backend"),
             "tfjsVersion": manifest.get("tfjsVersion"),

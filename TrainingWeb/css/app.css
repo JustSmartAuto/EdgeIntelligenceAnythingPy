@@ -514,3 +514,21 @@ code {
   .topbar { background: rgba(255, 255, 255, 0.86); }
   .log { background: #142640; }
 }
+
+/* 训练集/测试集划分 */
+.split-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin: 10px 0 4px; }
+.split-row .f { flex: 0 0 190px; margin: 0; }
+.split-summary { font-size: 12px; color: #6b7280; line-height: 1.6; padding-bottom: 4px; }
+.split-manual { margin: 6px 0 8px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px; background: #fafbfc; }
+.split-manual-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.split-manual-head .muted { font-size: 12px; }
+.split-manual-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-height: 280px; overflow: auto; }
+.split-item { display: flex; gap: 6px; align-items: center; border: 1px solid #e5e7eb; border-radius: 8px; padding: 4px; background: #fff; font-size: 12px; min-width: 0; }
+.split-item.disabled { opacity: .5; }
+.split-item img { width: 36px; height: 36px; object-fit: cover; border-radius: 5px; flex: 0 0 auto; background: #eef1f5; }
+.split-item .split-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.split-item .split-tag { font-size: 11px; color: #6b7280; flex: 0 0 auto; }
+.split-manual-pager { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 12px; color: #6b7280; }
+@media (max-width: 760px) {
+  .split-row .f { flex: 1 1 160px; }
+}

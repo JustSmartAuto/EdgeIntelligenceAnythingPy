@@ -92,7 +92,7 @@ requires-dist = [
     { name = "mysql-connector-python", specifier = ">=9" },
     { name = "numpy", specifier = ">=2" },
     { name = "paho-mqtt", specifier = ">=2" },
-    { name = "pillow", specifier = ">=10" },
+    { name = "pillow", specifier = ">=11" },
     { name = "pywebview", specifier = ">=5.4" },
     { name = "torch", specifier = ">=2.6", index = "https://download.pytorch.org/whl/cpu" },
 ]
