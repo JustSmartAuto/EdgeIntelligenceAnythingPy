@@ -99,6 +99,8 @@ VisionPro 翻译为 Record / PanDuan / BLXM
 
 目标定位训练同样可选两种结构：轻量网格 CNN，或移植自 `reference/nanodet-plus-tfjs` 的 **NanoDet-Plus**（ShuffleNetV2 主干 + GhostPAN 特征金字塔 + 共享检测头，QFL + DFL + GIoU 损失，静态/动态分配器与 NMS 解码）。动态分配首轮使用静态预热，若预测框未收敛导致零正样本会自动回退静态；训练同时支持 EMA 权重平滑（评估与导出使用 EMA 权重）。导出的 NanoDet 模型在推理页根据 `detArch: "nanodet"` 自动使用对应解码。
 
+此外，定位页提供 **YOLO26 工作台**入口：按 `reference/yolo26-tfjs` 的结构逐模块构建 YOLO26n/s/m，补齐端到端检测训练（IoU top-k 分配 + BCE + CIoU）与推理，详见下文「YOLO26 训练与推理工作台」。
+
 分割训练支持两种方式：默认训练轻量 **U-Net-lite**；也可切换到移植自 `reference/nanosam-tfjs` 的 **NanoSAM（MobileSAM ViT-T）提示式分割**，加载 `TrainingWeb/models/nanosam/` 自带权重（约 37 MB）后，在图片上点选正/负点或拖拽画框生成掩码，并导出 X-AnyLabeling 多边形标注 JSON 或二值掩码 PNG，再把标注与图片交给 U-Net-lite 训练。图像编码只需一次，后续提示仅运行解码器。
 
 训练页还内置了三套可独立打开的完整特征工具（弹层或新窗口）：
@@ -108,6 +110,19 @@ VisionPro 翻译为 Record / PanDuan / BLXM
 - **NanoSAM 提示式分割工作台**（`TrainingWeb/nanosam/`）：完整浏览器 Demo，上传本地图片后点/Shift+点/拖框提示，查看 3 个候选掩码、得分、前景面积与编解码耗时；WebGPU 优先，设备丢失时自动回退 WebGL/CPU。
 
 定位与分割工具入口均出现在对应训练任务（`?task=locate` / `?task=segment`）的配置区，不改变原有 CNN / U-Net 训练流程。
+
+## YOLO26 训练与推理工作台
+
+`TrainingWeb/yolo26/` 是 `reference/yolo26-tfjs` 的完整移植与功能补全：原参考工程只提供结构与前向，这里补齐了分类、定位、语义分割三条任务链，训练与推理都在浏览器本地完成。
+
+- **结构**：保留 YOLO26 的 YAML 解析、`Conv/BN/SiLU`、`C3k2`、`SPPF`、`C2PSA`、`Detect`（end2end 双分支）等实现，新增 `Classify` 与 `SemanticSegment` 头，以及训练必需的 He 初始化、BatchNorm 训练态统计与 running 统计更新。
+- **任务**：分类使用 `yolo26-cls.yaml`，定位使用 `yolo26.yaml`，分割使用 `yolo26-sem.yaml`；输入尺寸、尺度（n/s/m）、epoch、batch、学习率与权重衰减均可调。
+- **训练**：分类为带标签平滑的交叉熵；定位为 IoU top-k 分配 + BCE + CIoU；分割为逐像素交叉熵（背景为第 0 类），优化器为 Adam + 余弦退火，并按 epoch 计算准确率 / Macro-F1、mAP@0.5、像素准确率 / mIoU。
+- **数据**：支持数据集管理器（`/api/datasets`）与本地目录。分类按子目录分班；定位读取 X-AnyLabeling 的 rectangle/rotation/polygon；分割把多边形或矩形栅格化为多类掩码。页面内置 16 张合成图的演示数据，便于离线冒烟。
+- **推理**：分类输出 Top-5；定位绘制检测框并显示置信度；分割叠加彩色掩码、统计各类占比并导出掩码 PNG。
+- **模型**：导出 `yolo26-<task>-manifest.json` + `weights.bin`（含配置、类别、参数顺序与 BN 统计），可重新导入继续推理。
+- **集成**：训练页三类任务的配置区均有「YOLO26 训练 / 推理工作台」卡片，按当前 `?task=` 打开对应任务；弹层与 SIFT/DeDoDe/NanoSAM 共用交互。
+- **许可证**：YOLO26 结构与上游 Ultralytics 代码为 AGPL-3.0，本工作台仅用于内部验证与研究，商用前请确认合规边界。
 
 工作台「训练管理器」已通过 `/training/` 内嵌该页面，启动后无需另外打开浏览器。也可以直接用 Chrome 或 Edge 打开 `TrainingWeb/index.html`，无需安装 Python 依赖或启动服务器。训练和推理均在本地执行，不会上传图片；训练页默认使用 WebGL 后端，也可切换到 WebGPU（Chrome/Edge 113+，不可用时自动回退 WebGL）。NanoSAM 的“加载内置权重”通过 fetch 读取，需以 HTTP 方式打开页面（例如 `python -m http.server`）；以 `file://` 打开时请在页面中手动选择 `manifest.json` 与 `weights.bin`。
 
@@ -344,6 +359,7 @@ edgeintelligence/
 │       └── static/                  # 标注与数据集管理页面
 ├── TrainingWeb/                     # TensorFlow.js 浏览器训练与推理
 │   ├── sift/ dedode/ nanosam/       # 定位 / 分割特征与提示式工具
+│   ├── yolo26/                      # YOLO26 分类 / 定位 / 分割训练与推理
 │   └── models/nanosam/              # NanoSAM 权重（manifest.json + weights.bin）
 ├── ModelViewer/                     # 内置 Netron 模型结构查看器
 ├── tools/                           # sync_netron.py 等资源同步脚本

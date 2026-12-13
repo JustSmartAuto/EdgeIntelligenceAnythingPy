@@ -19,7 +19,7 @@
 | `nanosam-tfjs/` | TF.js 移植 | 本项目内部（Apache-2.0，权重源自 MobileSAM） | 115.5 MB | 44 | NanoSAM/MobileSAM 提示式分割的浏览器端实现 |
 | `sift-tfjs/` | TF.js 移植 | 本项目内部（MIT） | 0.1 MB | 11 | SIFT 特征提取/匹配/BoVW 的来源 |
 | `dedodev2_tfjs/` | TF.js 移植 | 本项目内部（MIT） | 0.1 MB | 14 | DeDoDe v2 关键点检测与训练的来源 |
-| `yolo26-tfjs/` | TF.js 结构复刻 | 本项目内部（AGPL-3.0） | 0.1 MB | 23 | YOLO26 结构与前向参考（未接入） |
+| `yolo26-tfjs/` | TF.js 结构复刻 | 本项目内部（AGPL-3.0） | 0.1 MB | 23 | YOLO26 结构来源，已接入训练页并补全训练/推理 |
 | `ultralytics-main/` | 上游检测框架 | Ultralytics（AGPL-3.0） | 12.6 MB | 1 107 | YOLO26 配置与模块定义来源 |
 | `Paddle.js-release-v2.2.5/` | 浏览器推理框架 | PaddlePaddle/Paddle.js（Apache-2.0） | 42.1 MB | 672 | 浏览器端推理运行时参考（未接入） |
 | `netron-main/` | 模型可视化 | lutzroeder/netron 9.4.0（MIT） | 30.8 MB | 277 | `ModelViewer/` 查看器子集的同步来源 |
@@ -166,15 +166,18 @@ DeDoDe v2 关键点检测器的 TF.js 实现，含前向、目标生成、NMS、
   - [demo/train-smoke.js](dedodev2_tfjs/demo/train-smoke.js)：20 步训练冒烟
 - 与主工程关系：**已接入**。`TrainingWeb/dedode/` 完整复制其实现，定位页提供「DeDoDe v2 特征定位」弹层，支持概率热力图、训练冒烟与模型 JSON 导入导出。
 
-## 11. yolo26-tfjs — YOLO26 结构复刻（未接入）
+## 11. yolo26-tfjs — YOLO26 结构复刻与训练移植
 
-按 `ultralytics-main` 的 `cfg/models/26/yolo26.yaml` 与 `nn/modules` 逐模块移植的 YOLO26 完整前向结构，权重用 0 初始化，仅用于校验结构与参数量。
+按 `ultralytics-main` 的 `cfg/models/26/yolo26.yaml` 与 `nn/modules` 逐模块移植的 YOLO26 完整前向结构。原工程不含训练逻辑，权重用 0 初始化；主工程已在此基础上补齐分类/定位/语义分割三套训练与推理。
 
 - 目录：[yolo26-tfjs/](yolo26-tfjs/)，许可证 AGPL-3.0
-- 关键文件：[README.md](yolo26-tfjs/README.md)、`src/`、`demo/node-demo.js`
+- 关键文件：[README.md](yolo26-tfjs/README.md)、`src/`、`demo/node-demo.js`、`configs/`（11 份 yaml）
 - 上游配置来源：[ultralytics-main/](ultralytics-main/)（AGPL-3.0），`cfg/models/26/` 与 `ultralytics/nn/`
-- 与主工程关系：**未接入**，暂作为检测结构升级与参数对照参考。
-- 注意：AGPL-3.0 传染性较强，若要把代码并入产品需先确认合规边界。
+- 与主工程关系：**已接入**。`TrainingWeb/yolo26/` 复制其 `core/ops/block/head/yaml/model`，并：
+  - 新增 `src/heads.js`（`Classify`、`SemanticSegment`、`Linear`）与 `src/loss.js`（分类 CE、检测 BCE+CIoU、分割 CE、mAP / mIoU）；
+  - 扩展 `parseConfig` 支持 `Classify` / `SemanticSegment`，补齐随机初始化、BatchNorm 训练态与参数导入导出；
+  - 训练页分类/定位/分割均提供「YOLO26 训练 / 推理工作台」卡片（`TrainingWeb/js/yolo26-panel.js`），支持数据集管理器、本地目录、内置演示数据、三类推理可视化与模型导出。
+- 注意：AGPL-3.0 传染性较强，若要把代码并入产品需先确认合规边界；浏览器训练建议使用 n 尺度、128 输入与较少 epoch。
 
 ## 12. Paddle.js-release-v2.2.5 — 浏览器推理框架参考（未接入）
 
@@ -237,6 +240,7 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 | `TrainingWeb/sift/` | `sift-tfjs/` | 完整副本，定位页弹层工具 |
 | `TrainingWeb/dedode/` | `dedodev2_tfjs/` | 完整副本，定位页弹层工具 |
 | `TrainingWeb/nanosam/` | `nanosam-tfjs/` | 完整副本，分割页弹层工具 |
+| `TrainingWeb/yolo26/` | `yolo26-tfjs/` | 完整副本 + 分类/分割头与训练/推理实现 |
 | `TrainingWeb/models/nanosam/` | `nanosam-tfjs/models/` | 复用转换后的 `manifest.json` + `weights.bin` |
 | `ModelViewer/`、`tools/sync_netron.py` | `netron-main/source/` | 浏览器子集 + 补丁，模型结构查看器 |
 | `TrainingWeb/vendor/tfjs/*.js` | npm 发行版（非 `tfjs-master` 源码） | 离线运行所需的压缩构建 |
@@ -281,7 +285,7 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 - `nanodet-plus-tfjs_2612101031` 的 `README.md` 未随检测改造更新，仍描述 OK/NG 分类，阅读时以 `config.js` 与源码为准。
 - 该快照内存在大量 `diag-*`、`train-*.log` 与 `.bak` 文件，属于调试痕迹；如需精简可单独整理，不影响主工程。
 - `sift-tfjs`、`dedodev2_tfjs` 已完整接入训练页，但主工程内是副本；上游修复后需要手工重新同步或补一份同步脚本。
-- `yolo26-tfjs`、`ultralytics-main` 为 AGPL-3.0，仅作结构参考，禁止直接并入产品。
+- `yolo26-tfjs`、`ultralytics-main` 为 AGPL-3.0；YOLO26 已接入训练页，但仅作内部验证，禁止直接并入闭源产品。
 - `Paddle.js-release-v2.2.5` 为浏览器推理框架快照，尚未接入，后续若引入需评估包体与后端兼容性。
 - `ModelViewer/` 由 `tools/sync_netron.py` 生成，升级 Netron 后需重跑脚本并对 TFJS LayersModel / GraphModel 各做一次冒烟。
 - `cognex-vidi-icons` 存在许可证风险，不应复制到产品资源或公开仓库。

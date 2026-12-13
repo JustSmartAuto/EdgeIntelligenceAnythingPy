@@ -587,9 +587,10 @@ code {
   color: var(--accent-strong); cursor: pointer; font: inherit; font-size: 13px;
 }
 .sift-modal-head button:hover { background: rgba(10, 132, 255, 0.10); }
-#locateFrame, #nanosamFrame { flex: 1 1 auto; width: 100%; border: 0; background: #f4f7fc; }
+#locateFrame, #nanosamFrame, #yolo26Frame { flex: 1 1 auto; width: 100%; border: 0; background: #f4f7fc; }
 .sift-card.dedode-card { background: linear-gradient(135deg, rgba(122, 92, 255, 0.10), rgba(10, 132, 255, 0.06)); }
 .sift-card.nanosam-card { background: linear-gradient(135deg, rgba(21, 101, 192, 0.10), rgba(46, 125, 50, 0.08)); }
+.sift-card.yolo26-card { background: linear-gradient(135deg, rgba(15, 118, 110, 0.12), rgba(234, 179, 8, 0.08)); }
 body.sift-open { overflow: hidden; }
 @media (max-width: 760px) {
   .sift-modal-shell { width: 100vw; height: 100vh; border-radius: 0; }

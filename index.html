@@ -240,10 +240,11 @@
 
       <section class="details" style="padding-top:0">
         <h2>训练模块新增工具</h2>
-        <div class="grid">
+        <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
           <article class="card"><h3>SIFT 特征定位</h3><p>关键点与描述子提取、Lowe 比率匹配、BoVW 词袋和匹配定位框，适合少样本、可解释的定位验证。</p></article>
           <article class="card"><h3>DeDoDe v2 关键点</h3><p>U-Net 概率热力图、训练期 NMS 与覆盖率正则，支持训练冒烟和模型 JSON 导入导出。</p></article>
           <article class="card"><h3>NanoSAM 提示分割</h3><p>点选或拖框生成候选掩码，查看得分与耗时，导出 X-AnyLabeling 多边形或二值掩码 PNG。</p></article>
+          <article class="card"><h3>YOLO26 全任务工作台</h3><p>分类、定位、语义分割三套结构与训练/推理，支持数据集管理器、本地目录与模型导入导出。</p></article>
         </div>
       </section>
 

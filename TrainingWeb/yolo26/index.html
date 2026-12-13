@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YOLO26 训练与推理工作台</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f4; --panel: #ffffff; --line: #e2e5e0; --text: #1f2933;
+    --muted: #6b7280; --accent: #0f766e; --accent-soft: #ecfdf5; --bad: #b91c1c; --ok: #15803d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 "Segoe UI", "Microsoft YaHei", sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 22px; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header h1 { margin: 0; font-size: 16px; }
+  header .tag { padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+  .spacer { flex: 1; }
+  .topnav a { color: var(--muted); text-decoration: none; font-size: 13px; margin-left: 12px; }
+  .topnav a.active { color: var(--accent); font-weight: 700; }
+  body.embed header { padding: 10px 14px; }
+  body.embed .topnav { display: none; }
+  main { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 16px; padding: 16px 22px 32px; max-width: 1320px; margin: 0 auto; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .panel h2 { margin: 0 0 12px; font-size: 14px; }
+  .stack { display: grid; gap: 12px; }
+  label.f { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+  label.f span { color: var(--text); }
+  input, select, button { font: inherit; }
+  input[type=number], input[type=text], select { padding: 7px 8px; border: 1px solid var(--line); border-radius: 7px; background: #fff; width: 100%; }
+  input[type=file] { font-size: 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  .row > * { flex: 1 1 120px; }
+  button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 7px; background: #fff; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .progress { height: 8px; background: #eef1ee; border-radius: 99px; overflow: hidden; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+  #log { height: 220px; overflow: auto; background: #0b1220; color: #dbeafe; border-radius: 8px; padding: 10px; font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; }
+  #log .ok { color: #86efac; } #log .bad { color: #fca5a5; } #log .warn { color: #fde68a; }
+  #canvas { width: 100%; max-height: 420px; object-fit: contain; background: #e5e7eb; border-radius: 8px; }
+  .pred { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--line); font-size: 13px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .note { font-size: 12px; color: var(--muted); border-left: 3px solid var(--line); padding-left: 8px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>YOLO26 工作台</h1>
+  <span class="tag" id="taskLabel">图像分类</span>
+  <span class="spacer"></span>
+  <nav class="topnav">
+    <a data-task-link="classify" href="?task=classify">分类</a>
+    <a data-task-link="locate" href="?task=locate">定位</a>
+    <a data-task-link="segment" href="?task=segment">分割</a>
+  </nav>
+</header>
+
+<main>
+  <div class="stack">
+    <section class="panel">
+      <h2>1. 训练数据</h2>
+      <div class="stack">
+        <div id="datasetRow" style="display:none">
+          <label class="f"><span>从数据集管理器加载</span></label>
+          <div class="row">
+            <select id="datasetSelect"><option value="">选择数据集…</option></select>
+            <button id="datasetBtn" type="button">加载</button>
+          </div>
+        </div>
+        <label class="f"><span>本地目录（分类按子目录分班；定位/分割读取同名 JSON）</span>
+          <input id="folderInput" type="file" webkitdirectory directory multiple>
+        </label>
+        <button id="demoBtn" type="button">载入内置演示数据（16 张合成图）</button>
+        <p class="muted" id="datasetInfo">尚未加载数据</p>
+        <p class="muted" id="classList"></p>
+        <p class="note">定位读取 X-AnyLabeling 的 rectangle/rotation/polygon；分割把多边形或矩形栅格化为多类掩码，背景为第 0 类。</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>2. 训练参数</h2>
+      <div class="stack">
+        <div class="grid2">
+          <label class="f"><span>模型尺度</span>
+            <select id="scale"><option value="n" selected>n（最快）</option><option value="s">s</option><option value="m">m</option></select>
+          </label>
+          <label class="f"><span>输入尺寸</span>
+            <select id="size"><option value="96">96</option><option value="128" selected>128</option><option value="160">160</option><option value="192">192</option></select>
+          </label>
+          <label class="f"><span>Epoch</span><input id="epochs" type="number" min="1" value="5"></label>
+          <label class="f"><span>Batch</span><input id="batch" type="number" min="1" value="4"></label>
+          <label class="f"><span>学习率</span><input id="lr" type="number" step="0.0001" value="0.001"></label>
+          <label class="f"><span>权重衰减</span><input id="weightDecay" type="number" step="0.0001" value="0.0001"></label>
+        </div>
+        <label class="f"><span>计算后端</span>
+          <select id="backend"><option value="webgl" selected>WebGL</option><option value="webgpu">WebGPU</option><option value="cpu">CPU</option></select>
+        </label>
+        <div class="row">
+          <button class="primary" id="startBtn" type="button" disabled>开始训练</button>
+          <button id="pauseBtn" type="button">暂停</button>
+          <button id="stopBtn" type="button">停止</button>
+        </div>
+        <div class="progress"><div id="progressBar"></div></div>
+        <p class="muted" id="progressText">等待数据</p>
+        <p class="muted" id="modelInfo">尚未构建模型</p>
+      </div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="panel">
+      <h2>3. 训练状态</h2>
+      <p class="muted" id="status">就绪</p>
+      <p id="metrics"></p>
+      <div id="log"></div>
+    </section>
+
+    <section class="panel">
+      <h2>4. 推理</h2>
+      <div class="stack">
+        <div class="row">
+          <label class="f"><span>图片</span><input id="imageInput" type="file" accept="image/*"></label>
+          <label class="f"><span>置信度阈值</span><input id="conf" type="range" min="0.05" max="0.9" step="0.05" value="0.25"></label>
+          <button class="primary" id="inferBtn" type="button" disabled>开始推理</button>
+          <button id="saveMaskBtn" type="button" style="display:none">保存掩码 PNG</button>
+        </div>
+        <canvas id="canvas" width="480" height="320"></canvas>
+        <div id="result"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>5. 模型导出 / 导入</h2>
+      <div class="stack">
+        <div class="row">
+          <button id="saveBtn" type="button">导出 manifest.json + weights.bin</button>
+          <label class="f"><span>导入模型</span><input id="modelInput" type="file" multiple accept=".json,.bin"></label>
+        </div>
+        <p class="note">导出文件为本工作台自定义格式（含配置、类别与参数顺序），可再次导入继续推理或微调。YOLO26 结构参考 Ultralytics（AGPL-3.0），请遵守其许可证。</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="../vendor/tfjs/tf.min.js"></script>
+<script src="../vendor/tfjs/tf-backend-webgpu.min.js"></script>
+<script src="src/core.js"></script>
+<script src="src/ops.js"></script>
+<script src="src/block.js"></script>
+<script src="src/head.js"></script>
+<script src="src/heads.js"></script>
+<script src="src/yaml.js"></script>
+<script src="src/model.js"></script>
+<script src="src/loss.js"></script>
+<script src="index.js"></script>
+<script src="../js/data-loader.js"></script>
+<script src="../js/dataset-source.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
