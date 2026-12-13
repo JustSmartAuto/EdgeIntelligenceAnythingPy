@@ -314,6 +314,17 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .dialog .field{margin-top:0;margin-bottom:12px}
 .dialog .field input,.dialog .field textarea,.dialog .field select{width:100%}
 .dialog .row{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+/* ================= 模型结构查看器 ================= */
+.viewer-modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(17,24,39,.45)}
+.viewer-modal.open{display:flex}
+.viewer-shell{width:92vw;height:92vh;background:#fff;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(16,24,40,.32)}
+.viewer-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:#faf9f6}
+.viewer-title{font-weight:600}
+.viewer-status{font-size:12px;color:var(--muted)}
+.viewer-head .spacer{flex:1 1 auto}
+#viewerFrame{flex:1 1 auto;width:100%;border:0;background:#fff}
+body.viewer-open{overflow:hidden}
+@media (max-width:720px){.viewer-shell{width:100vw;height:100vh;border-radius:0}}
 .toast{
   position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(8px);
   background:rgba(23,32,45,.94);color:#fff;padding:9px 18px;border-radius:9px;
@@ -501,6 +512,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
       <div class="run-panel">
         <div class="run-panel-head">
           <span id="runSummary">正在读取训练记录…</span>
+          <button class="small-btn" id="btnViewerOpen">打开查看器</button>
           <button class="small-btn" id="btnRunsRefresh">刷新</button>
         </div>
         <div class="run-group">
@@ -705,6 +717,20 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 
 <div class="toast" id="toast"></div>
 
+<!-- ================= 模型结构查看器弹层 ================= -->
+<div class="viewer-modal" id="viewerModal">
+  <div class="viewer-shell">
+    <div class="viewer-head">
+      <span class="viewer-title" id="viewerTitle">模型结构查看器</span>
+      <span class="viewer-status" id="viewerStatus">正在加载…</span>
+      <span class="spacer"></span>
+      <button class="small-btn" id="btnViewerNewTab">在新窗口打开</button>
+      <button class="small-btn" id="btnViewerClose">关闭</button>
+    </div>
+    <iframe id="viewerFrame" title="模型结构查看器"></iframe>
+  </div>
+</div>
+
 <!-- ================= 模型卡片编辑弹窗 ================= -->
 <div class="modal" id="cardModal">
   <div class="dialog card-editor" style="width:660px;max-height:88vh;overflow:auto">
@@ -885,13 +911,28 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 
     var acts = document.createElement("div");
     acts.className = "run-acts";
+    var btnView = document.createElement("button");
+    btnView.type = "button"; btnView.className = "small-btn"; btnView.textContent = "结构";
+    if (run.hasModel === 0 || run.hasModel === false) {
+      btnView.disabled = true;
+      btnView.title = "该训练记录缺少模型文件";
+    }
     var btnParams = document.createElement("button");
     btnParams.type = "button"; btnParams.className = "small-btn"; btnParams.textContent = "参数";
     var btnDown = document.createElement("button");
     btnDown.type = "button"; btnDown.className = "small-btn"; btnDown.textContent = "下载模型";
     var btnDel = document.createElement("button");
     btnDel.type = "button"; btnDel.className = "small-btn danger"; btnDel.textContent = "删除";
-    acts.appendChild(btnParams); acts.appendChild(btnDown); acts.appendChild(btnDel);
+    acts.appendChild(btnView); acts.appendChild(btnParams); acts.appendChild(btnDown); acts.appendChild(btnDel);
+
+    btnView.addEventListener("click", function () {
+      openViewer({
+        url: "/api/training-runs/" + run.id + "/model.json",
+        identifier: "model.json",
+        title: name.textContent,
+        source: "training-run:" + run.id
+      });
+    });
 
     var params = document.createElement("pre");
     params.className = "run-params";
@@ -954,13 +995,28 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 
     var acts = document.createElement("div");
     acts.className = "run-acts";
+    var btnView = document.createElement("button");
+    btnView.type = "button"; btnView.className = "small-btn"; btnView.textContent = "结构";
+    if (!cp.hasTopology) {
+      btnView.disabled = true;
+      btnView.title = "该断点只保存了权重，缺少模型结构快照，无法可视化";
+    }
     var btnResume = document.createElement("button");
     btnResume.type = "button"; btnResume.className = "small-btn"; btnResume.textContent = "继续训练";
     var btnParams = document.createElement("button");
     btnParams.type = "button"; btnParams.className = "small-btn"; btnParams.textContent = "参数";
     var btnDel = document.createElement("button");
     btnDel.type = "button"; btnDel.className = "small-btn danger"; btnDel.textContent = "删除断点";
-    acts.appendChild(btnResume); acts.appendChild(btnParams); acts.appendChild(btnDel);
+    acts.appendChild(btnView); acts.appendChild(btnResume); acts.appendChild(btnParams); acts.appendChild(btnDel);
+
+    btnView.addEventListener("click", function () {
+      openViewer({
+        url: "/api/checkpoints/" + encodeURIComponent(cp.runId) + "/model.json",
+        identifier: "model.json",
+        title: cp.runId,
+        source: "checkpoint:" + cp.runId
+      });
+    });
 
     var params = document.createElement("pre");
     params.className = "run-params";
@@ -1012,6 +1068,93 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
       $("runSummary").textContent = text;
     });
   }
+
+  // ================= 模型结构查看器 =================
+  var viewerTimer = 0;
+  var viewerOpened = false;
+  var viewerLastUrl = "";
+
+  function viewerUrl(options) {
+    var params = new URLSearchParams();
+    if (options.url) params.set("url", options.url);
+    if (options.identifier) params.set("identifier", options.identifier);
+    if (TOKEN) params.set("token", TOKEN);
+    if (options.title) params.set("title", options.title);
+    if (options.source) params.set("source", options.source);
+    params.set("theme", "light");
+    return "/viewer/?" + params.toString();
+  }
+
+  function setViewerStatus(text) { $("viewerStatus").textContent = text; }
+
+  function openViewer(options) {
+    var modal = $("viewerModal");
+    var frame = $("viewerFrame");
+    viewerOpened = false;
+    viewerLastUrl = viewerUrl(options);
+    $("viewerTitle").textContent = options.title || "模型结构查看器";
+    setViewerStatus("正在加载…");
+    frame.src = "about:blank";
+    frame.src = viewerLastUrl;
+    modal.classList.add("open");
+    document.body.classList.add("viewer-open");
+    clearTimeout(viewerTimer);
+    viewerTimer = setTimeout(function () {
+      if (viewerOpened) return;
+      setViewerStatus("查看器加载超时，请重试");
+    }, 15000);
+  }
+
+  function closeViewer() {
+    clearTimeout(viewerTimer);
+    viewerTimer = 0;
+    viewerOpened = false;
+    $("viewerModal").classList.remove("open");
+    document.body.classList.remove("viewer-open");
+    $("viewerFrame").src = "about:blank";
+  }
+
+  window.addEventListener("message", function (event) {
+    if (event.origin !== location.origin) return;
+    var data = event.data || {};
+    if (data.type === "viewer-ready") {
+      viewerOpened = true;
+      clearTimeout(viewerTimer);
+      setViewerStatus("就绪");
+    } else if (data.type === "viewer-opened") {
+      viewerOpened = true;
+      clearTimeout(viewerTimer);
+      setViewerStatus((data.format || "模型") + " · " + (data.nodeCount || 0) + " 个节点");
+    } else if (data.type === "viewer-error") {
+      setViewerStatus("打开失败：" + (data.message || "未知错误"));
+    } else if (data.type === "viewer-close") {
+      closeViewer();
+    }
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && $("viewerModal").classList.contains("open")) closeViewer();
+  });
+
+  $("btnViewerOpen").addEventListener("click", function () {
+    openViewer({ title: "打开本地模型", source: "local" });
+  });
+  $("btnViewerClose").addEventListener("click", closeViewer);
+  $("btnViewerNewTab").addEventListener("click", function () {
+    if (!viewerLastUrl) return;
+    var absolute = location.origin + viewerLastUrl;
+    var win = window.open(viewerLastUrl, "_blank");
+    if (!win) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(absolute).then(function () { toast("已复制查看器链接"); }).catch(function () { toast(absolute); });
+      } else {
+        toast(absolute);
+      }
+    }
+  });
+  $("viewerModal").addEventListener("click", function (ev) {
+    if (ev.target === $("viewerModal")) closeViewer();
+  });
 
   // ================= 模块切换 =================
   var trainingLoaded = false;
@@ -1461,6 +1604,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
           '<span class="space-state ' + spaceEsc(s.state) + '">' + spaceEsc(stateText) + "</span>" +
           (s.hasCard ? "" : '<span class="card-badge">卡片待补充</span>') +
           '<label><input type="checkbox" data-space-enable="' + spaceEsc(s.id) + '" ' + (s.enabled ? "checked" : "") + "> 启用</label>" +
+          '<button class="small-btn" data-structure-space="' + spaceEsc(s.id) + '"' +
+          (s.hasModel === false ? ' disabled title="该 Space 缺少模型文件"' : "") + ">结构</button>" +
           '<button class="small-btn card-toggle" data-card-space="' + spaceEsc(s.id) + '">模型卡片</button></div>' +
           '<div class="space-meta mono">' + spaceEsc((s.topics || []).join("  ")) +
           ' <button class="small-btn" data-copy-space="' + spaceEsc((s.topics || [])[0] || "") + '">复制主题</button></div>' +
@@ -1798,6 +1943,18 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
   $("spaceList").addEventListener("click", function (ev) {
     var btn = ev.target.closest ? ev.target.closest("button") : null;
     if (!btn) return;
+    var structId = btn.getAttribute("data-structure-space");
+    if (structId) {
+      var cardEl = btn.closest(".space-card");
+      var titleEl = cardEl ? cardEl.querySelector(".space-title") : null;
+      openViewer({
+        url: "/api/spaces/" + encodeURIComponent(structId) + "/model.json",
+        identifier: "model.json",
+        title: titleEl ? titleEl.textContent : structId,
+        source: "space:" + structId
+      });
+      return;
+    }
     var cardId = btn.getAttribute("data-card-space");
     if (cardId) { toggleCard(cardId); return; }
     cardId = btn.getAttribute("data-card-edit");

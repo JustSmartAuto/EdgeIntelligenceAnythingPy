@@ -125,6 +125,8 @@ class CheckpointManager:
             "tfjsVersion": manifest.get("tfjsVersion"),
             "createdAt": manifest.get("createdAt"),
             "updatedAt": manifest.get("updatedAt"),
+            "hasTopology": isinstance(manifest.get("modelTopology"), dict),
+            "hasWeights": bool(manifest.get("weightsSpecs")),
         }
 
     # ------------- 查询 -------------
@@ -174,6 +176,19 @@ class CheckpointManager:
                 "weightsBase64": weights_b64,
                 "optimizer": optimizer,
             }
+
+    def manifest(self, run_id: str) -> dict[str, Any] | None:
+        """只读取 manifest（不加载权重），供模型结构查看器合成 model.json。"""
+        with self._lock:
+            return self._read_manifest(self._run_dir(run_id))
+
+    def artifact(self, run_id: str, name: str) -> bytes | None:
+        """读取断点目录内的原始产物（白名单），避免整份权重转 Base64。"""
+        if name not in {"weights.bin", "manifest.json", "optimizer.json"}:
+            raise ValueError(f"不支持的断点文件：{name}")
+        with self._lock:
+            path = self._run_dir(run_id) / name
+            return path.read_bytes() if path.is_file() else None
 
     # ------------- 写入 -------------
 

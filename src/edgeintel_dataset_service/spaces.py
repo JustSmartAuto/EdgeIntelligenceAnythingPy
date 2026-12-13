@@ -99,6 +99,7 @@ class Space:
             "lastError": self.last_error,
             "loadedAt": self.loaded_at,
             "hasCard": (self.dir / "model_card.json").is_file(),
+            "hasModel": (self.model_dir / "model.json").is_file(),
         }
 
 

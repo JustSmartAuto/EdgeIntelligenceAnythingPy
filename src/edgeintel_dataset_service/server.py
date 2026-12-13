@@ -21,7 +21,7 @@ from .database import DatasetStore, gzip_text, parse_json_body
 from .human_service import HumanTaskQueue
 from .image_utils import make_display_image, make_thumb
 from .log_stream import get_hub
-from .paths import bundle_dir, executable_dir, static_dir, training_web_dir
+from .paths import bundle_dir, executable_dir, model_viewer_dir, static_dir, training_web_dir
 from .runtime import environment_info
 from .spaces import SpaceManager
 from . import tasks
@@ -213,6 +213,8 @@ def _make_handler(server: DatasetServer):
                     return self.serve_static("annotator.html")
                 if parts[0] == "training":
                     return self.serve_training(parts[1:])
+                if parts[0] == "viewer":
+                    return self.serve_viewer(parts[1:])
                 if parts[0] in {"assets", "webui"}:
                     return self.serve_static(parts[-1])
                 if len(parts) >= 2 and parts[0] == "api":
@@ -274,6 +276,32 @@ def _make_handler(server: DatasetServer):
                 file_path = file_path / "index.html"
             if not file_path.is_file():
                 return self.bad("训练页文件不存在", 404)
+            data = file_path.read_bytes()
+            mime, _ = mimetypes.guess_type(str(file_path))
+            self.send_bytes(200, mime or "application/octet-stream", data)
+
+        def serve_viewer(self, seg: list[str]):
+            """服务工程根目录的 ModelViewer，供模型结构查看器使用。"""
+            root = model_viewer_dir()
+            if root is None:
+                return self.bad("未找到查看器目录", 404)
+            rel = "/".join(seg) if seg else "index.html"
+            root_resolved = root.resolve()
+            file_path = (root / rel).resolve()
+            try:
+                file_path.relative_to(root_resolved)
+            except ValueError:
+                return self.bad("非法的查看器路径", 400)
+            if file_path.is_dir():
+                file_path = file_path / "index.html"
+            if not file_path.is_file():
+                return self.bad("查看器文件不存在", 404)
+            # 仅允许 Web 运行资源，避免源码/配置文件外泄
+            if file_path.suffix.lower() not in {
+                ".html", ".js", ".css", ".json", ".svg", ".png", ".ico",
+                ".txt", ".md", ".woff", ".woff2",
+            }:
+                return self.bad("不支持的查看器文件类型", 403)
             data = file_path.read_bytes()
             mime, _ = mimetypes.guess_type(str(file_path))
             self.send_bytes(200, mime or "application/octet-stream", data)
@@ -363,6 +391,18 @@ def _make_handler(server: DatasetServer):
                 return self.send_json(200, {"spaces": server.spaces.list_dto()})
             if seg == ["model-cards", "presets"]:
                 return self.send_json(200, {"presets": server.spaces.cards.presets()})
+            if len(seg) == 3 and seg[0] == "spaces" and seg[2] in {
+                "model.json", "weights.bin", "train_config.json", "model_card.json",
+            }:
+                space = server.spaces.get(seg[1])
+                if space is None:
+                    return self.bad("Space 不存在", 404)
+                filename = seg[2]
+                path = (space.dir / filename) if filename == "model_card.json" else (space.model_dir / filename)
+                if not path.is_file():
+                    return self.bad(f"Space 缺少 {filename}", 404)
+                mime = "application/octet-stream" if filename == "weights.bin" else "application/json; charset=utf-8"
+                return self.send_bytes(200, mime, path.read_bytes())
             if len(seg) == 3 and seg[0] == "spaces" and seg[2] == "card":
                 try:
                     card = server.spaces.card(seg[1])
@@ -386,6 +426,51 @@ def _make_handler(server: DatasetServer):
                 if not cp:
                     return self.bad("断点不存在", 404)
                 return self.send_json(200, cp)
+            if len(seg) == 3 and seg[0] == "checkpoints" and seg[2] in {
+                "model.json", "weights.bin", "train_config.json",
+            }:
+                run_id = seg[1]
+                try:
+                    manifest = server.checkpoints.manifest(run_id)
+                except ValueError as exc:
+                    return self.bad(str(exc), 400)
+                if manifest is None:
+                    return self.bad("训练断点不存在", 404)
+                if seg[2] == "weights.bin":
+                    data = server.checkpoints.artifact(run_id, "weights.bin")
+                    if data is None:
+                        return self.bad("断点缺少 weights.bin", 404)
+                    return self.send_bytes(200, "application/octet-stream", data)
+                if seg[2] == "train_config.json":
+                    return self.send_json(200, {
+                        "task": manifest.get("task"),
+                        "arch": manifest.get("arch"),
+                        "detArch": manifest.get("detArch"),
+                        "segArch": manifest.get("segArch"),
+                        "inputSize": manifest.get("inputSize"),
+                        "classes": manifest.get("classes") or [],
+                        "config": manifest.get("config") or {},
+                        "metrics": manifest.get("metrics") or [],
+                        "history": manifest.get("history") or [],
+                        "status": manifest.get("status"),
+                    })
+                topology = manifest.get("modelTopology")
+                if not isinstance(topology, dict):
+                    return self.bad("该断点缺少模型结构快照（modelTopology）", 409)
+                model_json = {
+                    "format": "layers-model",
+                    "generatedBy": f"tfjs {manifest.get('tfjsVersion') or ''}".strip(),
+                    "convertedBy": None,
+                    "modelTopology": topology,
+                    "weightsManifest": [{
+                        "paths": ["weights.bin"],
+                        "weights": manifest.get("weightsSpecs") or [],
+                    }],
+                }
+                return self.send_bytes(
+                    200, "application/json; charset=utf-8",
+                    json.dumps(model_json, ensure_ascii=False).encode("utf-8"),
+                )
             if len(seg) == 3 and seg[:2] == ["human", "tasks"]:
                 task = server.human.get_task(int(seg[2]))
                 if not task:
@@ -460,6 +545,13 @@ def _make_handler(server: DatasetServer):
             if seg == ["training-runs"]:
                 return self.send_json(200, {"runs": [training_run_dto(r) for r in store.list_training_runs()]})
             if len(seg) == 2 and seg[0] == "training-runs":
+                row = store.get_training_run(int(seg[1]))
+                if not row:
+                    return self.bad("训练记录不存在", 404)
+                dto = training_run_dto(row)
+                dto["history"] = _json_list(row.get("history_json"))
+                return self.send_json(200, dto)
+            if len(seg) == 3 and seg[0] == "training-runs" and seg[2] == "train_config.json":
                 row = store.get_training_run(int(seg[1]))
                 if not row:
                     return self.bad("训练记录不存在", 404)

@@ -751,7 +751,8 @@ VALUES(:run_key,:name,:task,:arch,:det_arch,:seg_arch,:input_size,:classes_json,
             return self._execute(
                 """
 SELECT id,run_key,name,task,arch,det_arch,seg_arch,input_size,classes_json,config_json,history_json,
-       metrics_json,status,error,backend,tfjs_version,weights_bytes,created_at,updated_at
+       metrics_json,status,error,backend,tfjs_version,weights_bytes,created_at,updated_at,
+       CASE WHEN model_json_gz IS NOT NULL THEN 1 ELSE 0 END AS has_model
 FROM training_run ORDER BY created_at DESC, id DESC LIMIT :limit
 """,
                 {"limit": max(1, int(limit))},
@@ -764,7 +765,8 @@ FROM training_run ORDER BY created_at DESC, id DESC LIMIT :limit
             rows = self._execute(
                 """
 SELECT id,run_key,name,task,arch,det_arch,seg_arch,input_size,classes_json,config_json,
-       history_json,metrics_json,status,error,backend,tfjs_version,weights_bytes,created_at,updated_at
+       history_json,metrics_json,status,error,backend,tfjs_version,weights_bytes,created_at,updated_at,
+       CASE WHEN model_json_gz IS NOT NULL THEN 1 ELSE 0 END AS has_model
 FROM training_run WHERE id=:id
 """,
                 {"id": int(run_id)},
