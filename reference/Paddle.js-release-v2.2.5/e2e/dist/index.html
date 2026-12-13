@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta http-equiv="X-UA-Compatible" content="ie=edge">
+        <title>paddlejs e2e test</title>
+        <style>
+            body img {
+                height: 249px;
+                border: 2px black solid;
+            }
+            #ocr {
+                width: 640px;
+                height: 640px;
+            }
+            #seg_canvas, #back_canvas {
+                width: 398px;
+                height: 224px;
+                border: 2px black solid;
+            }
+            #human, #seg {
+                width: 398px;
+                height: 224px;
+            }
+        </style>
+
+    </head>
+    <body>
+        <img id="car" src="./assets/imgs/car.webp"/>
+        <img id="banana" src="./assets/imgs/banana.jpeg"/>
+        <img id="ok" src="./assets/imgs/ok.jpeg"/>
+        <img id="human" src="./assets/imgs/seg.jpg"/>
+        <img id="seg" src="./assets/imgs/seg_res.png"/>
+        <img id="ocr" src="./assets/imgs/ocr.jpg"/>
+        <img id="detect" src="./assets/imgs/detect.jpeg"/>
+        <canvas id="back_canvas" ></canvas>
+        <canvas id="seg_canvas"></canvas>
+    </body>
+    <script src="./core_bundle.js"></script>
+    <script src="./webgl_bundle.js"></script>
+    <script src="./mobilenet_bundle.js"></script>
+    <script src="./gesture_bundle.js"></script>
+    <script src="./humanseg_bundle.js"></script>
+    <script src="./ocr_bundle.js"></script>
+    <script src="./detect_bundle.js"></script>
+</html>

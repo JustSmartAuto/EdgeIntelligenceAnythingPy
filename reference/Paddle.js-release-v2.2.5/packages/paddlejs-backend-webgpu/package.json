@@ -1,0 +1,16 @@
+{
+  "name": "@paddlejs/paddlejs-backend-webgpu",
+  "version": "0.0.2-beta.3",
+  "description": "",
+  "main": "lib/index",
+  "scripts": {
+    "build": "webpack --config webpack.prod.js",
+    "start": "webpack serve --config webpack.dev.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@webgpu/glslang": "0.0.12",
+    "@webgpu/types": "0.0.32"
+  }
+}
