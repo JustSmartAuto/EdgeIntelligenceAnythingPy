@@ -532,3 +532,21 @@ code {
 @media (max-width: 760px) {
   .split-row .f { flex: 1 1 160px; }
 }
+
+/* 测试样本 ROI 热力图 */
+.heatmap-panel { margin-top: 14px; }
+.heatmap-controls { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 4px 0 8px; font-size: 12px; }
+.heatmap-controls .heatmap-check { display: inline-flex; gap: 6px; align-items: center; }
+.heatmap-controls .f { display: inline-flex; gap: 6px; align-items: center; margin: 0; flex: 0 0 auto; }
+.heatmap-controls select { padding: 4px 8px; border: 1px solid #d3d9e2; border-radius: 6px; background: #fff; }
+.heatmap-meta { font-size: 12px; color: #4b5d75; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heatmap-box { border-radius: 10px; overflow: hidden; background: #0b1220; }
+.heatmap-box canvas { display: block; width: 100%; height: 320px; }
+.heatmap-legend { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 11px; color: #6b7280; }
+.heatmap-bar { display: inline-block; width: 150px; height: 8px; border-radius: 4px; background: linear-gradient(90deg,#0000ff,#00ffff,#00ff00,#ffff00,#ff0000); }
+.heatmap-kind { margin-left: auto; color: #4b5d75; }
+.heatmap-status { font-size: 12px; color: #6b7280; margin-top: 6px; line-height: 1.6; }
+@media (max-width: 760px) {
+  .heatmap-box canvas { height: 240px; }
+  .heatmap-kind { margin-left: 0; }
+}

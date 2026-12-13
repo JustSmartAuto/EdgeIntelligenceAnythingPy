@@ -111,6 +111,103 @@
     }
   }
 
+  var HEAT_STOPS = [[0, 0, 255], [0, 255, 255], [0, 255, 0], [255, 255, 0], [255, 0, 0]];
+  function heatColor(v) {
+    v = Math.max(0, Math.min(1, v));
+    var t = v * (HEAT_STOPS.length - 1);
+    var i = Math.min(HEAT_STOPS.length - 2, Math.floor(t));
+    var f = t - i, a = HEAT_STOPS[i], b = HEAT_STOPS[i + 1];
+    return [
+      Math.round(a[0] + (b[0] - a[0]) * f),
+      Math.round(a[1] + (b[1] - a[1]) * f),
+      Math.round(a[2] + (b[2] - a[2]) * f)
+    ];
+  }
+
+  /** 原图 + 热力图 + GT/预测标注叠加 */
+  function drawHeatmap(canvas, sample, result) {
+    result = result || {};
+    var p = prep(canvas), ctx = p.ctx, w = p.w, h = p.h;
+    ctx.fillStyle = "#0b1220";
+    ctx.fillRect(0, 0, w, h);
+    if (!sample || !sample.data) return;
+    var n = Math.round(Math.sqrt(sample.data.length / 3));
+    if (!n || n * n * 3 !== sample.data.length) return;
+
+    var pad = 10;
+    var side = Math.max(40, Math.min(w - pad * 2, h - pad * 2));
+    var x0 = (w - side) / 2, y0 = (h - side) / 2;
+
+    var base = document.createElement("canvas");
+    base.width = base.height = n;
+    var bctx = base.getContext("2d");
+    var img = bctx.createImageData(n, n);
+    for (var i = 0, j = 0; i < n * n; i++, j += 3) {
+      img.data[i * 4] = sample.data[j];
+      img.data[i * 4 + 1] = sample.data[j + 1];
+      img.data[i * 4 + 2] = sample.data[j + 2];
+      img.data[i * 4 + 3] = 255;
+    }
+    bctx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(base, x0, y0, side, side);
+
+    var hw = result.width | 0, hh = result.height | 0;
+    if (result.values && hw > 0 && hh > 0 && result.values.length === hw * hh) {
+      var heat = document.createElement("canvas");
+      heat.width = hw;
+      heat.height = hh;
+      var hctx = heat.getContext("2d");
+      var hid = hctx.createImageData(hw, hh);
+      for (var k = 0; k < hw * hh; k++) {
+        var v = result.values[k];
+        if (!isFinite(v) || v < 0.02) continue;
+        var c = heatColor(v);
+        hid.data[k * 4] = c[0];
+        hid.data[k * 4 + 1] = c[1];
+        hid.data[k * 4 + 2] = c[2];
+        hid.data[k * 4 + 3] = 115;
+      }
+      hctx.putImageData(hid, 0, 0);
+      ctx.drawImage(heat, x0, y0, side, side);
+    }
+
+    function drawBox(b, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x0 + b.x * side, y0 + b.y * side, b.w * side, b.h * side);
+    }
+    var gt = result.gt || {};
+    if (gt.boxes) gt.boxes.forEach(function (b) { drawBox(b, "#16a34a"); });
+    if (result.predictions) result.predictions.forEach(function (b) { drawBox(b, "#2563eb"); });
+
+    if (gt.mask && gt.size) {
+      var maskCanvas = document.createElement("canvas");
+      maskCanvas.width = maskCanvas.height = gt.size;
+      var mctx = maskCanvas.getContext("2d");
+      var mid = mctx.createImageData(gt.size, gt.size);
+      for (var y = 0; y < gt.size; y++) {
+        for (var x = 0; x < gt.size; x++) {
+          var idx = y * gt.size + x;
+          if (!gt.mask[idx]) continue;
+          var edge = x === 0 || y === 0 || x === gt.size - 1 || y === gt.size - 1 ||
+            !gt.mask[idx - 1] || !gt.mask[idx + 1] || !gt.mask[idx - gt.size] || !gt.mask[idx + gt.size];
+          if (!edge) continue;
+          mid.data[idx * 4] = 22;
+          mid.data[idx * 4 + 1] = 163;
+          mid.data[idx * 4 + 2] = 74;
+          mid.data[idx * 4 + 3] = 255;
+        }
+      }
+      mctx.putImageData(mid, 0, 0);
+      ctx.drawImage(maskCanvas, x0, y0, side, side);
+    }
+
+    ctx.strokeStyle = "rgba(255,255,255,.18)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0 + .5, y0 + .5, side - 1, side - 1);
+  }
+
   /** canvas → PNG base64（去掉 data:image/png;base64, 前缀） */
   function canvasPngBase64(canvas) {
     var url = canvas.toDataURL("image/png");
@@ -121,6 +218,7 @@
   window.Plot = {
     drawLines: drawLines,
     drawConfusion: drawConfusion,
+    drawHeatmap: drawHeatmap,
     canvasPngBase64: canvasPngBase64
   };
 })();

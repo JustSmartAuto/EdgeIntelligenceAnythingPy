@@ -132,6 +132,7 @@
         valF1: val.f1
       };
       history.push(rec);
+      if (cb.onPreview) await cb.onPreview(rec, val);
       cb.onEpoch && cb.onEpoch(rec, val);
 
       if (val.accuracy > bestAcc + 0.0001) {

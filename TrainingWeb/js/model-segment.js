@@ -151,6 +151,7 @@
       var val = await evaluate(model, valSamples, { inputSize: size });
       var rec = { epoch: ep + 1, loss: batches ? lossSum / batches : 0, valDice: val.dice, valIoU: val.iou };
       history.push(rec);
+      if (cb.onPreview) await cb.onPreview(rec, val);
       cb.onEpoch && cb.onEpoch(rec, val);
 
       if (val.dice > best + 1e-4) {

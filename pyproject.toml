@@ -19,6 +19,7 @@ dev = [
 
 [project.scripts]
 edgeintel-dataset-service = "edgeintel_dataset_service.main:main"
+edgeintel-cli = "edgeintel_dataset_service.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Optional
@@ -28,6 +29,10 @@ class MqttInferenceService:
             "classify": (mqtt_config.topics or {}).get("classify", "/justsmart/edgeintelligence/classify/raw"),
             "locate": (mqtt_config.topics or {}).get("locate", "/justsmart/edgeintelligence/locate/raw"),
         }
+        # CLI 命令主题：与推理主题分开处理，避免被当成模型任务路由。
+        self._cli_topic = (mqtt_config.topics or {}).get(
+            "cli", "/justsmart/edgeintelligence/cli/raw"
+        )
         self._lock = threading.Lock()
         self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="InferenceWorker")
         self._client: Any = None
@@ -37,6 +42,12 @@ class MqttInferenceService:
         self._subscribed: set[str] = set()
         # 人工处理队列由 main 注入；enabled 时除 _test 请求外都转人工标注。
         self.human: Any = None
+        # CLI 命令执行器由 main 注入（DatasetServer.cli）。
+        self.cli: Any = None
+
+    @property
+    def cli_topic(self) -> str:
+        return self._cli_topic
 
     # ------------- 生命周期 -------------
 
@@ -87,6 +98,7 @@ class MqttInferenceService:
 
     def _all_topics(self) -> set[str]:
         topics = set(self._topics.values())
+        topics.add(self._cli_topic)
         if self.spaces is not None:
             topics.update(self.spaces.topics())
         return topics
@@ -116,6 +128,7 @@ class MqttInferenceService:
             "clientId": self._client_id,
             "qos": self.config.mqtt.qos,
             "topics": dict(self._topics),
+            "cliTopic": self._cli_topic,
             "databaseNamePrefix": self.config.database_name_prefix,
             "recordTable": self.store.inference_table(),
             "lastError": self._last_error,
@@ -178,13 +191,19 @@ class MqttInferenceService:
         """处理一条请求消息并返回响应；publish 为空时只处理不发送（便于测试）。"""
         started_text = payload.decode("utf-8", "ignore") if isinstance(payload, bytes) else str(payload)
         request_id = ""
+        is_cli = topic == self._cli_topic
         try:
             body = json.loads(started_text) if started_text.strip() else {}
         except Exception:
-            return self._respond(topic, "", self._error_response("", "请求不是合法 JSON"), publish)
+            if not is_cli:
+                return self._respond(topic, "", self._error_response("", "请求不是合法 JSON"), publish)
+            # CLI 主题允许直接发送纯文本命令行，例如 "status" 或 "infer demo a.jpg"
+            body = {"line": started_text.strip()}
 
         if not isinstance(body, dict):
-            return self._respond(topic, "", self._error_response("", "请求必须是 JSON 对象"), publish)
+            if not is_cli:
+                return self._respond(topic, "", self._error_response("", "请求必须是 JSON 对象"), publish)
+            body = {"line": started_text.strip()}
 
         if body.get("payload") is not None and isinstance(body.get("payload"), str):
             request_id = str(body.get(WRAPPER_ID_KEY) or "")
@@ -198,9 +217,13 @@ class MqttInferenceService:
         else:
             request_id = str(body.get(WRAPPER_ID_KEY) or "")
 
+        # 回执也在同一主题发布，必须忽略，否则 CLI 主题会把自己的响应当命令再执行一次。
         flags = body.get("flags")
         if isinstance(flags, dict) and flags.get("isResponse"):
             return None
+
+        if is_cli:
+            return self._handle_cli(topic, body, request_id, publish)
 
         space = self.spaces.route(topic) if self.spaces is not None else None
         if space is not None:
@@ -227,6 +250,36 @@ class MqttInferenceService:
         response["flags"]["topic"] = topic
         response["flags"]["requestId"] = request_id or None
         self._record(task, topic, request_id, body, response)
+        return self._respond(topic, request_id, response, publish)
+
+    def _handle_cli(self, topic: str, body: dict[str, Any], request_id: str,
+                    publish: Optional[Callable[[str, str, int], Any]]) -> dict[str, Any]:
+        """执行 CLI 命令并回执 JSON，主题与推理主题共用包装格式。"""
+        started = time.time()
+        command = str(body.get("command") or body.get("cmd") or "")
+        if not command and isinstance(body.get("line"), str):
+            command = body["line"].strip().split(" ")[0]
+        try:
+            if self.cli is None:
+                raise RuntimeError("CLI 未初始化")
+            response = self.cli.execute(body)
+        except Exception as exc:  # noqa: BLE001
+            response = {"ok": False, "command": command, "error": str(exc)}
+        response["command"] = response.get("command") or command
+        response["elapsedMs"] = int((time.time() - started) * 1000)
+        response["topic"] = topic
+        response["version"] = __version__
+        response["flags"] = {
+            "task": "cli",
+            "isResponse": True,
+            "status": "ok" if response.get("ok") else "failed",
+            "command": response["command"],
+            "elapsedMs": response["elapsedMs"],
+        }
+        log_info(
+            f"MQTT CLI 命令 {response['command'] or '<空>'} → "
+            + ("ok" if response.get("ok") else f"failed：{response.get('error')}")
+        )
         return self._respond(topic, request_id, response, publish)
 
     def _respond(self, topic: str, request_id: str, response: dict[str, Any],

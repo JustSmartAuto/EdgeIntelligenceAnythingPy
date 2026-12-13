@@ -15,6 +15,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 from .app_log import log_error, log_info
 from .checkpoints import CheckpointManager
+from .cli import CliService
 from .config import ServiceConfig
 from .database import DatasetStore, gzip_text, parse_json_body
 from .human_service import HumanTaskQueue
@@ -70,6 +71,7 @@ class DatasetServer:
         self.spaces = SpaceManager()
         self.checkpoints = CheckpointManager()
         self.human = HumanTaskQueue(config, self.store)
+        self.cli = CliService(self)
 
     def _build_base_url(self) -> str:
         host = "127.0.0.1"
@@ -486,6 +488,13 @@ def _make_handler(server: DatasetServer):
         # ---- API 写 ----
         def route_api_write(self, seg: list[str], method: str):
             store = server.store
+            if seg == ["cli"] and method == "POST":
+                body = self.body_json()
+                try:
+                    result = server.cli.execute(body)
+                except Exception as exc:  # noqa: BLE001
+                    return self.send_json(400, {"ok": False, "error": str(exc)})
+                return self.send_json(200, result)
             if seg == ["spaces", "import"] and method == "POST":
                 body = self.body_json()
                 try:

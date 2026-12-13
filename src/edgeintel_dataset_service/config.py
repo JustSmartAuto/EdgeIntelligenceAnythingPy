@@ -40,6 +40,7 @@ class MqttConfig:
         "segment": "/justsmart/edgeintelligence/segment/raw",
         "classify": "/justsmart/edgeintelligence/classify/raw",
         "locate": "/justsmart/edgeintelligence/locate/raw",
+        "cli": "/justsmart/edgeintelligence/cli/raw",
     })
 
 

@@ -142,6 +142,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--port", type=int, default=0, help="覆盖监听端口")
     parser.add_argument("--host", default="", help="覆盖监听地址")
     parser.add_argument("--console", action="store_true", help="保留控制台窗口（调试用）")
+    parser.add_argument("--url", default="", help="CLI 客户端连接的服务地址（默认 http://127.0.0.1:19090）")
+    parser.add_argument(
+        "--cli",
+        nargs=argparse.REMAINDER,
+        help="执行内置 CLI 命令后退出，例如 --cli status；其他参数需放在 --cli 之前",
+    )
     parser.add_argument("--no-banner", action="store_true", help=argparse.SUPPRESS)
     return parser.parse_args(argv)
 
@@ -171,6 +177,10 @@ def _start_banner(args: argparse.Namespace):
 def main(argv: list[str] | None = None) -> int:
     _ensure_stdio()
     args = parse_args(argv)
+    if args.cli is not None:
+        from .cli import run_client
+
+        return run_client(list(args.cli), url=args.url)
     if _relaunch_without_console(args):
         return 0
 
@@ -226,6 +236,7 @@ def main(argv: list[str] | None = None) -> int:
     server.mqtt = mqtt_service
     server.human.set_publisher(mqtt_service.publish_response)
     mqtt_service.human = server.human
+    mqtt_service.cli = server.cli
     try:
         mqtt_service.start()
     except Exception as exc:  # noqa: BLE001
@@ -237,7 +248,10 @@ def main(argv: list[str] | None = None) -> int:
         ipc.status("正在加载运行时环境…")
     log_info(f"PyTorch: {torch_info()}")
     print(f"数据集服务已启动：{server.base_url}", flush=True)
-    print(f"MQTT 推理主题：{', '.join(config.mqtt.topics.values())}", flush=True)
+    inference_topics = [v for k, v in config.mqtt.topics.items() if k != "cli"]
+    print(f"MQTT 推理主题：{', '.join(inference_topics)}", flush=True)
+    print(f"MQTT CLI 主题：{mqtt_service.cli_topic}", flush=True)
+    print(f"CLI 示例：edgeintel-cli --url {server.base_url} status", flush=True)
 
     if args.serve:
         try:

@@ -407,6 +407,7 @@
       var val = await evaluate(model, valSamples, size, classCount);
       var rec = { epoch: ep + 1, loss: batches ? lossSum / seen : 0, valAccuracy: val.accuracy, valF1: val.f1 };
       history.push(rec);
+      if (cb.onPreview) await cb.onPreview(rec, val);
       cb.onEpoch && cb.onEpoch(rec, val);
       await TF.nextFrame();
     }

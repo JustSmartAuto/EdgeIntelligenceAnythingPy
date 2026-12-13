@@ -189,6 +189,7 @@
       });
       var rec = { epoch: ep + 1, loss: batches ? lossSum / batches : 0, valMAP50: val.mAP50 };
       history.push(rec);
+      if (cb.onPreview) await cb.onPreview(rec, val);
       cb.onEpoch && cb.onEpoch(rec, val);
 
       if (val.mAP50 > best + 1e-4) {

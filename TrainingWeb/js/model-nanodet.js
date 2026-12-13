@@ -553,17 +553,25 @@
         if (batches % 2 === 0) await TF.nextFrame();
       }
 
-      var val;
+      var val, rec;
       if (emaVars) {
         var backup = snapshotWeights(model);
         applyWeights(model, emaVars);
-        try { val = await evaluate(model, valSamples, { threshold: cfg.scoreThr }); }
-        finally { applyWeights(model, backup); backup.forEach(function (t) { t.dispose(); }); }
+        try {
+          val = await evaluate(model, valSamples, { threshold: cfg.scoreThr });
+          rec = { epoch: ep + 1, loss: batches ? lossSum / (batches * batch) : 0, valMAP50: val.mAP50 };
+          history.push(rec);
+          if (cb.onPreview) await cb.onPreview(rec, val);
+        } finally {
+          applyWeights(model, backup);
+          backup.forEach(function (t) { t.dispose(); });
+        }
       } else {
         val = await evaluate(model, valSamples, { threshold: cfg.scoreThr });
+        rec = { epoch: ep + 1, loss: batches ? lossSum / (batches * batch) : 0, valMAP50: val.mAP50 };
+        history.push(rec);
+        if (cb.onPreview) await cb.onPreview(rec, val);
       }
-      var rec = { epoch: ep + 1, loss: batches ? lossSum / (batches * batch) : 0, valMAP50: val.mAP50 };
-      history.push(rec);
       cb.onEpoch && cb.onEpoch(rec, val);
       if (val.mAP50 > best + 1e-4) { best = val.mAP50; badEpochs = 0; }
       else {
@@ -582,6 +590,63 @@
     }
     cb.onFinish && cb.onFinish(history);
     return { paused: false, history: history };
+  }
+
+  function upsampleBilinear(src, n, size) {
+    var out = new Float32Array(size * size);
+    for (var y = 0; y < size; y++) {
+      var sy = (y + 0.5) * n / size - 0.5;
+      var y0 = Math.max(0, Math.floor(sy)), y1 = Math.min(n - 1, y0 + 1), fy = Math.max(0, sy - y0);
+      for (var x = 0; x < size; x++) {
+        var sx = (x + 0.5) * n / size - 0.5;
+        var x0 = Math.max(0, Math.floor(sx)), x1 = Math.min(n - 1, x0 + 1), fx = Math.max(0, sx - x0);
+        var v00 = src[y0 * n + x0], v01 = src[y0 * n + x1];
+        var v10 = src[y1 * n + x0], v11 = src[y1 * n + x1];
+        out[y * size + x] = (v00 * (1 - fx) + v01 * fx) * (1 - fy) + (v10 * (1 - fx) + v11 * fx) * fy;
+      }
+    }
+    return out;
+  }
+
+  /** 单图多尺度类别响应，返回普通数组，供训练热力图预览使用 */
+  function preview(model, sample) {
+    var cfg = model.__nanodetCfg, priors = model.__nanodetPriors;
+    var size = cfg.inputSize, C = cfg.numClasses, strides = cfg.head.strides;
+    var made = makeBatch([sample], size, null, null);
+    var out = model.predict(made.xs);
+    var arr = out.arraySync()[0];
+    out.dispose();
+    made.xs.dispose();
+
+    var maps = {};
+    for (var si = 0; si < strides.length; si++) {
+      var n = Math.ceil(size / strides[si]);
+      maps[strides[si]] = { n: n, values: new Float32Array(n * n) };
+    }
+    for (var i = 0; i < priors.length; i++) {
+      var stride = priors[i][2], m = maps[stride];
+      if (!m) continue;
+      var xi = Math.min(m.n - 1, Math.max(0, Math.floor(priors[i][0] / stride)));
+      var yi = Math.min(m.n - 1, Math.max(0, Math.floor(priors[i][1] / stride)));
+      var row = arr[i], best = row[0];
+      for (var c = 1; c < C; c++) if (row[c] > best) best = row[c];
+      var score = 1 / (1 + Math.exp(-best));
+      var mi = yi * m.n + xi;
+      if (score > m.values[mi]) m.values[mi] = score;
+    }
+
+    var values = new Float32Array(size * size);
+    for (var s2 = 0; s2 < strides.length; s2++) {
+      var map = maps[strides[s2]];
+      var up = upsampleBilinear(map.values, map.n, size);
+      for (var p = 0; p < values.length; p++) if (up[p] > values[p]) values[p] = up[p];
+    }
+
+    var dets = decodePreds(arr, priors, cfg, cfg.scoreThr, cfg.nmsIouThr);
+    var predictions = dets.map(function (d) {
+      return { classId: d.classId, score: d.score, x: d.x / size, y: d.y / size, w: d.w / size, h: d.h / size };
+    });
+    return { width: size, height: size, values: values, predictions: predictions };
   }
 
   async function predict(model, bitmap, opts) {
@@ -641,6 +706,7 @@
     train: train,
     evaluate: evaluate,
     predict: predict,
+    preview: preview,
     save: save,
     buildCenterPriors: buildCenterPriors,
     decodePreds: decodePreds,

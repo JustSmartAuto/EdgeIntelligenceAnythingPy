@@ -225,7 +225,8 @@
         lr: cfg.lr, batch: cfg.batch, epochs: cfg.epochs, patience: cfg.patience,
         seed: cfg.seed, classWeights: cfg.classWeights, counts: cfg.counts ? cfg.counts.slice() : [],
         vit: cfg.vit || null, nanodet: cfg.nanodet || null,
-        dataSplit: ctx.dataSplit || null
+        dataSplit: ctx.dataSplit || null,
+        heatmapPreview: cfg.heatmapPreview || null
       },
       loss: ctx.loss || null,
       metrics: ctx.metrics || [],
