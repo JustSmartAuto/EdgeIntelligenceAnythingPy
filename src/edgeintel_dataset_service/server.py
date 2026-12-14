@@ -13,16 +13,16 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from .app_log import log_error, log_info
+from .app_log import log_error, log_info, log_warning
 from .checkpoints import CheckpointManager
 from .cli import CliService
-from .config import ServiceConfig
+from .config import ServiceConfig, save_config
 from .database import DatasetStore, gzip_text, parse_json_body
 from .human_service import HumanTaskQueue
 from .image_utils import make_display_image, make_thumb
 from .log_stream import get_hub
 from .paths import bundle_dir, executable_dir, model_viewer_dir, static_dir, training_web_dir
-from .runtime import environment_info
+from .runtime import build_info, environment_info
 from .spaces import SpaceManager
 from . import tasks
 
@@ -370,9 +370,23 @@ def _make_handler(server: DatasetServer):
                     "dbPath": store.path,
                     "backend": store.backend,
                     "environment": environment_info(),
+                    "build": build_info(),
                 })
             if seg == ["environment"]:
                 return self.send_json(200, environment_info())
+            if seg == ["mariadb"]:
+                cfg = server.config.mariadb
+                return self.send_json(200, {
+                    "enabled": bool(cfg.enabled),
+                    "host": cfg.host,
+                    "port": int(cfg.port),
+                    "user": cfg.user,
+                    "database": cfg.database,
+                    "passwordSet": bool(cfg.password),
+                    "backend": store.backend,
+                    "dbPath": store.path,
+                    "lastError": getattr(store, "last_error", ""),
+                })
             if seg == ["mqtt", "status"]:
                 status = server.mqtt.status() if server.mqtt is not None else {"enabled": False, "connected": False}
                 try:
@@ -578,8 +592,98 @@ def _make_handler(server: DatasetServer):
             self.bad("接口不存在：/" + "/".join(seg), 404)
 
         # ---- API 写 ----
+        def apply_mariadb(self):
+            """应用设置页提交的 MariaDB 参数：持久化后立即重连，失败回退本机 SQLite。"""
+            body = self.body_json()
+            store = server.store
+            cfg = server.config.mariadb
+            if body.get("enabled") is False:
+                cfg.enabled = False
+                try:
+                    store.reconnect()
+                except Exception as exc:  # noqa: BLE001
+                    log_error("切换本机 SQLite 失败", exc)
+                    return self.send_json(200, {
+                        "ok": False,
+                        "backend": store.backend,
+                        "dbPath": store.path,
+                        "enabled": False,
+                        "message": f"切换本机 SQLite 失败：{exc}",
+                    })
+                save_config(server.config)
+                log_info("数据库已切换到本机 SQLite")
+                return self.send_json(200, {
+                    "ok": True,
+                    "backend": store.backend,
+                    "dbPath": store.path,
+                    "enabled": False,
+                    "message": "已切换到本机 SQLite",
+                })
+
+            host = str(body.get("host") or "").strip()
+            user = str(body.get("user") or "").strip()
+            if not host:
+                return self.bad("MariaDB 主机地址不能为空")
+            if not user:
+                return self.bad("MariaDB 用户名不能为空")
+            try:
+                port = int(body.get("port") or cfg.port)
+            except (TypeError, ValueError):
+                return self.bad("MariaDB 端口必须是数字")
+            if not 0 < port < 65536:
+                return self.bad("MariaDB 端口超出范围")
+            database = str(body.get("database") or "").strip() or server.config.database_name_prefix
+            password = body.get("password")
+
+            cfg.enabled = True
+            cfg.host = host
+            cfg.port = port
+            cfg.user = user
+            cfg.database = database
+            # 密码留空表示沿用当前密码，避免设置页回填明文密码
+            if isinstance(password, str) and password:
+                cfg.password = password
+            # 先持久化，保证训练机重启后仍按填写的地址重试
+            save_config(server.config)
+            try:
+                store.reconnect()
+            except Exception as exc:  # noqa: BLE001
+                log_error("MariaDB 连接失败，本次回退本机 SQLite", exc)
+                cfg.enabled = False
+                try:
+                    store.reconnect()
+                except Exception:  # noqa: BLE001
+                    pass
+                cfg.enabled = True
+                save_config(server.config)
+                return self.send_json(200, {
+                    "ok": False,
+                    "backend": store.backend,
+                    "dbPath": store.path,
+                    "enabled": True,
+                    "message": f"连接失败，已回退本机 SQLite：{exc}",
+                })
+
+            ok = store.backend == "mariadb"
+            if ok:
+                log_info(f"MariaDB 已连接：{store.path}")
+                message = "MariaDB 连接成功"
+            else:
+                message = f"连接失败，已回退本机 SQLite：{getattr(store, 'last_error', '') or '未知错误'}"
+                log_warning(message)
+            return self.send_json(200, {
+                "ok": ok,
+                "backend": store.backend,
+                "dbPath": store.path,
+                "enabled": True,
+                "lastError": getattr(store, "last_error", ""),
+                "message": message,
+            })
+
         def route_api_write(self, seg: list[str], method: str):
             store = server.store
+            if seg == ["mariadb"] and method == "POST":
+                return self.apply_mariadb()
             if seg == ["cli"] and method == "POST":
                 body = self.body_json()
                 try:

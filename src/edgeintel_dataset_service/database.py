@@ -23,6 +23,7 @@ class DatasetStore:
         self.lock = threading.RLock()
         self.backend = "sqlite"
         self.path = str(config.resolved_db_path())
+        self.last_error = ""
         self._conn: Any = None
 
     # ------------- 连接与 schema -------------
@@ -34,9 +35,23 @@ class DatasetStore:
                 self._ensure_schema_locked()
                 self._mark_interrupted_tasks_failed_locked()
 
+    def reconnect(self) -> None:
+        """按当前配置重新连接数据库并补齐 schema，用于运行时切换 MariaDB / SQLite。"""
+        with self.lock:
+            if self._conn is not None:
+                try:
+                    self._conn.close()
+                except Exception:
+                    pass
+                self._conn = None
+            self._open_locked()
+            if not self.read_only:
+                self._ensure_schema_locked()
+
     def _open_locked(self) -> None:
         if self._conn is not None:
             return
+        self.last_error = ""
         if self.config.mariadb.enabled:
             try:
                 import mysql.connector  # type: ignore
@@ -53,6 +68,7 @@ class DatasetStore:
                 self.path = f"mysql://{self.config.mariadb.host}:{self.config.mariadb.port}/{self.config.mariadb.database or self.config.database_name_prefix}"
                 return
             except Exception as exc:  # noqa: BLE001
+                self.last_error = str(exc)
                 self._log(f"MariaDB 连接失败，回退 SQLite：{exc}")
         db_path = Path(self.config.resolved_db_path())
         db_path.parent.mkdir(parents=True, exist_ok=True)

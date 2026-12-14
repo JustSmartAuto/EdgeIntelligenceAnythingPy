@@ -142,11 +142,15 @@ def load_config(path: str | Path | None = None) -> ServiceConfig:
     config = ServiceConfig(**data, mariadb=mariadb, mqtt=mqtt, human=human)
     if not config.mariadb.database:
         config.mariadb.database = config.database_name_prefix
+    # 记录实际加载路径，运行时保存配置时写回同一文件（支持 --config 自定义路径）
+    config.config_path = str(config_path)
     save_config(config, config_path)
     return config
 
 
 def save_config(config: ServiceConfig, path: str | Path | None = None) -> None:
+    if path is None:
+        path = getattr(config, "config_path", "") or None
     config_path = Path(path) if path else default_config_path()
     try:
         config_path.parent.mkdir(parents=True, exist_ok=True)

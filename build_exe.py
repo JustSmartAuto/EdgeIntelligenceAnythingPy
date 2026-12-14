@@ -1,8 +1,9 @@
 """PyInstaller + .NET 4.8 打包：生成自解压单文件 exe，命名 EdgeIntelligenceStudio_{时间}。
 
 流程：
-  1. PyInstaller 生成主程序 EdgeIntelligenceStudio.exe（不压缩、不裁剪，优先打包速度）
-  2. csc 将主程序内嵌进 .NET 4.8 启动横幅，输出单个自解压 exe
+  1. 生成 build_hash.json（构建时间、commit、分支），随主程序一起打包
+  2. PyInstaller 生成主程序 EdgeIntelligenceStudio.exe（不压缩、不裁剪，优先打包速度）
+  3. csc 将主程序内嵌进 .NET 4.8 启动横幅，输出单个自解压 exe
 
 产物（dist/）：
   EdgeIntelligenceStudio_{stamp}.exe
@@ -18,7 +19,9 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import logging
+import re
 import subprocess
 import sys
 from datetime import datetime
@@ -40,6 +43,7 @@ APP_NAME = "EdgeIntelligenceStudio"
 CSC = Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
 VENV_PYTHON = (ROOT / ".venv" / "Scripts" / "python.exe").resolve()
 LOG_FILE = ROOT / "build_exe.log"
+BUILD_HASH = ROOT / "build_hash.json"
 LOGGER = logging.getLogger("build_exe")
 
 
@@ -103,6 +107,58 @@ def check_deps() -> None:
         sys.exit(f"缺少依赖：{', '.join(missing)}，请先运行 `uv sync`")
 
 
+def git_output(*args: str) -> str:
+    """读取当前仓库的 git 信息，git 不可用时返回空字符串。"""
+    try:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+        )
+    except Exception:
+        return ""
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def project_version() -> str:
+    """从 pyproject.toml 读取项目版本号，解析失败时返回空字符串。"""
+    try:
+        text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    match = re.search(r'(?m)^\s*version\s*=\s*"([^"]+)"', text)
+    return match.group(1) if match else ""
+
+
+def write_build_hash() -> Path:
+    """生成 build_hash.json，记录构建时间与 commit，并在打包时嵌入主程序。"""
+    commit = git_output("rev-parse", "HEAD")
+    branch = git_output("rev-parse", "--abbrev-ref", "HEAD")
+    dirty = bool(git_output("status", "--porcelain"))
+    data = {
+        "builtAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "version": project_version(),
+        "commit": commit[:12],
+        "commitFull": commit,
+        "branch": branch,
+        "dirty": dirty,
+    }
+    BUILD_HASH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    LOGGER.info(
+        "构建信息：时间=%s commit=%s 分支=%s 未提交改动=%s",
+        data["builtAt"],
+        data["commit"] or "未知",
+        data["branch"] or "未知",
+        "是" if dirty else "否",
+    )
+    LOGGER.info("构建信息文件：%s", BUILD_HASH)
+    return BUILD_HASH
+
+
 def build_launcher(name: str, app_exe: Path) -> Path:
     """把主程序内嵌进 .NET 4.8 启动横幅，生成自解压单文件 exe。"""
     if not LAUNCHER.exists():
@@ -156,6 +212,7 @@ def main() -> None:
 
     stamp = datetime.now().strftime("%Y%m%d%H%M%S")
     name = f"{APP_NAME}_{stamp}"
+    build_hash = write_build_hash()
     cmd = [
         sys.executable, "-m", "PyInstaller",
         "--onefile", "--windowed", "--noconfirm",
@@ -169,6 +226,7 @@ def main() -> None:
         "--icon", str(ICON),
         "--paths", str(SRC),
         "--add-data", f"{ASSETS};assets",
+        "--add-data", f"{build_hash};.",
         "--add-data", f"{STATIC};static",
         "--add-data", f"{TRAINING_WEB};TrainingWeb",
         "--add-data", f"{MODEL_VIEWER};ModelViewer",

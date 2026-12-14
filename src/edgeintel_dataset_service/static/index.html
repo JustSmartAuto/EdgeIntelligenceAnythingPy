@@ -236,6 +236,14 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 .kv-row:last-child{border-bottom:0}
 .kv-row span{color:var(--muted);width:150px;flex:0 0 auto}
 .kv-row b{font-weight:500;word-break:break-all}
+.settings-form{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow);
+}
+.settings-form label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted)}
+.settings-form input{width:100%}
+.settings-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.settings-actions .muted{font-size:12px}
 .mono{font-family:"Cascadia Code","Consolas",monospace;font-size:12px}
 .status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
 .status-tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
@@ -670,7 +678,7 @@ body.viewer-open{overflow:hidden}
     <div class="page-inner">
       <div class="page-head">
         <h2>设置</h2>
-        <p>查看服务运行参数与环境信息。修改配置文件后重启服务生效。</p>
+        <p>查看服务运行参数、构建信息与环境信息，并可直接连接工控机 MariaDB。</p>
       </div>
       <div class="section-title">服务</div>
       <div class="kv">
@@ -679,6 +687,30 @@ body.viewer-open{overflow:hidden}
         <div class="kv-row"><span>数据存储</span><b class="mono" id="setDbPath">-</b></div>
         <div class="kv-row"><span>数据库后端</span><b id="setBackend">-</b></div>
         <div class="kv-row"><span>配置文件</span><b class="mono">data/config.json</b></div>
+      </div>
+      <div class="section-title">构建信息</div>
+      <div class="kv">
+        <div class="kv-row"><span>构建时间</span><b class="mono" id="setBuildTime">-</b></div>
+        <div class="kv-row"><span>构建提交</span><b class="mono" id="setBuildCommit">-</b></div>
+        <div class="kv-row"><span>分支</span><b class="mono" id="setBuildBranch">-</b></div>
+        <div class="kv-row"><span>工作区</span><b id="setBuildDirty">-</b></div>
+        <div class="kv-row"><span>版本</span><b class="mono" id="setBuildVersion">-</b></div>
+      </div>
+      <div class="section-title">数据库连接</div>
+      <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.7">
+        填写工控机 MariaDB 地址后可共享数据集与标注；连接失败会自动回退本机 SQLite，配置仍会保存。
+      </p>
+      <div class="settings-form">
+        <label><span>主机 IP</span><input id="dbHost" placeholder="127.0.0.1" autocomplete="off"></label>
+        <label><span>端口</span><input id="dbPort" type="number" min="1" max="65535" placeholder="8306"></label>
+        <label><span>用户名</span><input id="dbUser" placeholder="justsmart" autocomplete="off"></label>
+        <label><span>密码</span><input id="dbPassword" type="password" placeholder="留空保持当前密码" autocomplete="new-password"></label>
+        <label><span>数据库名</span><input id="dbDatabase" placeholder="edge_intelligence" autocomplete="off"></label>
+      </div>
+      <div class="settings-actions">
+        <button class="btn primary" id="btnDbConnect">连接</button>
+        <button class="btn" id="btnDbLocal">改用本机 SQLite</button>
+        <span class="muted" id="dbConnState">-</span>
       </div>
       <div class="section-title">运行环境</div>
       <div class="kv">
@@ -689,7 +721,7 @@ body.viewer-open{overflow:hidden}
         <div class="kv-row"><span>打包运行</span><b id="setFrozen">-</b></div>
       </div>
       <div class="notice" style="margin-top:16px">
-        端口、令牌、MQTT、MariaDB 等参数在 <b>data/config.json</b> 中配置；保存后重启数据集服务。
+        端口、令牌、MQTT 等参数在 <b>data/config.json</b> 中配置；MariaDB 连接在上方修改后会立即生效并持久化保存。
       </div>
     </div>
   </div>
@@ -1195,6 +1227,7 @@ body.viewer-open{overflow:hidden}
       loadModelRuns();
     } else if (name === "settings") {
       loadHealth();
+      loadMariaDb();
     } else if (name === "logs") {
       ensureTerminal();
       setTimeout(fitTerminal, 60);
@@ -1261,7 +1294,83 @@ body.viewer-open{overflow:hidden}
     $("setPython").textContent = env.python || "-";
     $("setPlatform").textContent = env.platform || "-";
     $("setFrozen").textContent = env.frozen ? "是" : "否（源码运行）";
+    renderBuild();
   }
+
+  function renderBuild() {
+    var b = (state.health && state.health.build) || {};
+    var source = !!b.source;
+    $("setBuildTime").textContent = b.available
+      ? (source ? "源码运行（未打包）" : (b.builtAt || "-"))
+      : "未知";
+    $("setBuildCommit").textContent = b.commit || "-";
+    $("setBuildCommit").title = b.commitFull || "";
+    $("setBuildBranch").textContent = b.branch || "-";
+    $("setBuildDirty").textContent = b.available ? (b.dirty ? "有未提交改动" : "干净") : "-";
+    $("setBuildVersion").textContent = b.version || "-";
+  }
+
+  // ================= MariaDB 连接 =================
+  function setDbBusy(busy) {
+    $("btnDbConnect").disabled = busy;
+    $("btnDbLocal").disabled = busy;
+  }
+
+  function currentDbText(d) {
+    var used = d.backend === "mariadb" ? "MariaDB" : "本机 SQLite";
+    var extra = "";
+    if (d.backend !== "mariadb" && d.enabled && d.lastError) extra = "（MariaDB 连接失败）";
+    else if (!d.enabled) extra = "（MariaDB 已停用）";
+    return "当前：" + used + extra;
+  }
+
+  function loadMariaDb() {
+    return api("/api/mariadb").then(function (d) {
+      state.mariadb = d;
+      $("dbHost").value = d.host || "";
+      $("dbPort").value = d.port || "";
+      $("dbUser").value = d.user || "";
+      $("dbDatabase").value = d.database || "";
+      $("dbPassword").value = "";
+      $("dbPassword").placeholder = d.passwordSet ? "留空保持当前密码" : "密码";
+      $("dbConnState").textContent = currentDbText(d);
+      $("dbConnState").title = d.lastError || d.dbPath || "";
+    }).catch(function (e) {
+      $("dbConnState").textContent = "读取数据库配置失败：" + e.message;
+    });
+  }
+
+  function submitMariaDb(body) {
+    setDbBusy(true);
+    $("dbConnState").textContent = "正在连接…";
+    api("/api/mariadb", { method: "POST", body: body }).then(function (r) {
+      setDbBusy(false);
+      $("dbConnState").textContent = currentDbText(r);
+      $("dbConnState").title = r.lastError || r.dbPath || "";
+      toast(r.message || (r.ok ? "设置已应用" : "连接失败"));
+      loadHealth().then(function () { loadDatasets(true); });
+      loadMariaDb();
+    }).catch(function (e) {
+      setDbBusy(false);
+      $("dbConnState").textContent = "连接失败：" + e.message;
+      toast(e.message);
+    });
+  }
+
+  $("btnDbConnect").addEventListener("click", function () {
+    submitMariaDb({
+      enabled: true,
+      host: $("dbHost").value.trim(),
+      port: $("dbPort").value ? Number($("dbPort").value) : 0,
+      user: $("dbUser").value.trim(),
+      password: $("dbPassword").value,
+      database: $("dbDatabase").value.trim()
+    });
+  });
+
+  $("btnDbLocal").addEventListener("click", function () {
+    submitMariaDb({ enabled: false });
+  });
 
   // ================= 数据集列表 =================
   function renderDatasetList() {
