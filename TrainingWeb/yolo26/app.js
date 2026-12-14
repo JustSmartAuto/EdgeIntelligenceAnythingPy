@@ -10,6 +10,8 @@
   var PALETTE = ['#000000', '#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#eab308', '#6366f1'];
   var IMAGE_RE = /\.(jpe?g|png|webp|bmp)$/i;
 
+  var computeInitPromise = null;
+
   var state = {
     task: 'classify', model: null, classes: [], samples: [], train: [], val: [],
     size: 128, nc: 0, running: false, paused: false, stop: false,
@@ -422,6 +424,9 @@
       if (!state.train.length) throw new Error('请先加载训练数据');
       await loadConfigText();
       state.running = true; state.stop = false; state.paused = false;
+      $('backend').disabled = true;
+      $('computeDevice').disabled = true;
+      await initBackend();
       var epochs = Math.max(1, +$('epochs').value || 5);
       var batchSize = Math.max(1, +$('batch').value || 4);
       var baseLr = +$('lr').value || 0.001;
@@ -477,6 +482,8 @@
       status('训练失败');
     } finally {
       state.running = false;
+      $('backend').disabled = false;
+      $('computeDevice').disabled = false;
     }
   }
 
@@ -706,10 +713,29 @@
 
   // ---------------- 后端 ----------------
   async function initBackend() {
-    await tf.ready();
-    var want = ($('backend') && $('backend').value) || 'webgl';
-    try { await tf.setBackend(want); await tf.ready(); } catch (e) { /* 保持默认 */ }
-    log('计算后端：' + tf.getBackend());
+    if (!computeInitPromise) {
+      computeInitPromise = ComputeDevice.init({
+        backend: 'backend', device: 'computeDevice', status: 'computeDeviceStatus', onLog: log
+      });
+    }
+    await computeInitPromise;
+    var result = await ComputeDevice.activate({ backend: $('backend').value, device: $('computeDevice').value });
+    log('计算后端：' + result.backend + '；设备：' + result.device.label);
+    return result;
+  }
+
+  function computeSelectionChanged() {
+    if (state.running) return;
+    if (state.model) {
+      var message = '计算设备将在下次训练时应用，当前模型仍可用于推理';
+      $('computeDeviceStatus').textContent = message;
+      log(message);
+      return;
+    }
+    initBackend().catch(function (e) {
+      log('计算设备初始化失败：' + e.message, 'bad');
+      status('计算设备初始化失败');
+    });
   }
 
   function bind() {
@@ -740,12 +766,16 @@
       if (!state.lastMaskCanvas) return;
       state.lastMaskCanvas.toBlob(function (b) { download('yolo26-segment-mask.png', b); });
     });
-    $('backend').addEventListener('change', initBackend);
+    $('backend').addEventListener('change', computeSelectionChanged);
+    $('computeDevice').addEventListener('change', computeSelectionChanged);
     initBackend().then(function () {
       initDatasetPicker();
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({ type: 'yolo26-ready', task: state.task, backend: tf.getBackend() }, '*');
       }
+    }).catch(function (e) {
+      log('计算设备初始化失败：' + e.message, 'bad');
+      status('计算设备初始化失败');
     });
     log('工作台就绪：' + TASK_CFG[state.task].title + '。请加载数据集（本地目录或数据集管理器）。');
   }

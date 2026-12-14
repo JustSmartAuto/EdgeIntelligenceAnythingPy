@@ -98,6 +98,10 @@
         <label class="f"><span>计算后端</span>
           <select id="backend"><option value="webgl" selected>WebGL</option><option value="webgpu">WebGPU</option><option value="cpu">CPU</option></select>
         </label>
+        <label class="f"><span>计算设备</span>
+          <select id="computeDevice"><option value="auto">自动选择</option></select>
+        </label>
+        <p class="muted" id="computeDeviceStatus">正在扫描 GPU 与 CPU…</p>
         <div class="row">
           <button class="primary" id="startBtn" type="button" disabled>开始训练</button>
           <button id="pauseBtn" type="button">暂停</button>
@@ -158,6 +162,7 @@
 <script src="index.js"></script>
 <script src="../js/data-loader.js"></script>
 <script src="../js/dataset-source.js"></script>
+<script src="../js/compute-device.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
