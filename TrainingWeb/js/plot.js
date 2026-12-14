@@ -15,6 +15,30 @@
     return { ctx: ctx, w: w, h: h };
   }
 
+  function colorWithAlpha(color, alpha) {
+    var match = /^#([0-9a-f]{6})$/i.exec(color || "");
+    if (!match) return "rgba(10,132,255," + alpha + ")";
+    var hex = match[1];
+    return "rgba(" + parseInt(hex.slice(0, 2), 16) + "," +
+      parseInt(hex.slice(2, 4), 16) + "," + parseInt(hex.slice(4, 6), 16) + "," + alpha + ")";
+  }
+
+  /** Catmull-Rom 转三次贝塞尔：曲线经过每个真实数据点，避免折线生硬转折。 */
+  function traceSmoothPath(ctx, points) {
+    ctx.moveTo(points[0].x, points[0].y);
+    for (var i = 0; i < points.length - 1; i++) {
+      var p0 = points[i - 1] || points[i];
+      var p1 = points[i];
+      var p2 = points[i + 1];
+      var p3 = points[i + 2] || p2;
+      ctx.bezierCurveTo(
+        p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6,
+        p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6,
+        p2.x, p2.y
+      );
+    }
+  }
+
   function drawLines(canvas, series, options) {
     options = options || {};
     var p = prep(canvas), ctx = p.ctx, w = p.w, h = p.h;
@@ -48,17 +72,51 @@
     var yFor = function (v) { return padT + plotH * (1 - Math.max(0, v) / maxY); };
 
     series.forEach(function (s) {
-      ctx.strokeStyle = s.color || "#d97757";
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      var started = false;
+      var color = s.color || "#d97757";
+      var points = [];
       s.data.forEach(function (v, idx) {
         if (!isFinite(v)) return;
-        var x = xFor(idx), y = yFor(v);
-        if (!started) { ctx.moveTo(x, y); started = true; }
-        else ctx.lineTo(x, y);
+        points.push({ x: xFor(idx), y: yFor(v) });
       });
-      ctx.stroke();
+      if (!points.length) return;
+
+      if (points.length > 1) {
+        var baseY = padT + plotH;
+        var fill = ctx.createLinearGradient(0, padT, 0, baseY);
+        fill.addColorStop(0, colorWithAlpha(color, 0.16));
+        fill.addColorStop(1, colorWithAlpha(color, 0));
+        ctx.beginPath();
+        traceSmoothPath(ctx, points);
+        ctx.lineTo(points[points.length - 1].x, baseY);
+        ctx.lineTo(points[0].x, baseY);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        traceSmoothPath(ctx, points);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.shadowColor = colorWithAlpha(color, 0.24);
+        ctx.shadowBlur = 6;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 曲线保留真实峰值位置，数据点避免平滑后误读；末点稍大以突出当前 epoch。
+      points.forEach(function (point, idx) {
+        var last = idx === points.length - 1;
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, last ? 3.4 : 2.1, 0, Math.PI * 2);
+        ctx.fillStyle = "#fff";
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = last ? 2 : 1.3;
+        ctx.stroke();
+      });
     });
 
     // 图例
