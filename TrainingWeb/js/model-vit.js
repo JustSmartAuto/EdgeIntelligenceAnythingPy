@@ -326,9 +326,10 @@
       var chunk = samples.slice(i, i + batch);
       var xs = TF.tensor4d(makeBatch(chunk, size, null, null), [chunk.length, size, size, 3]);
       var out = model.predict(xs);
-      var arr = out.argMax(1).dataSync();
+      var idx = out.argMax(1);
+      var arr = idx.dataSync();
       for (var k = 0; k < arr.length; k++) { preds.push(arr[k]); truths.push(chunk[k].labelIndex); }
-      out.dispose(); xs.dispose();
+      idx.dispose(); out.dispose(); xs.dispose();
       await TF.nextFrame();
     }
     var m = Metrics.confusion(preds, truths, classCount);
@@ -348,8 +349,23 @@
     var augment = opts.augment;
     var optimizer = tf.train.adam(baseLr);
     var stepsPerEpoch = Math.ceil(working.length / batch);
-    var totalSteps = Math.max(1, epochs * stepsPerEpoch);
-    var step = 0;
+    var totalSteps = Math.max(1, (startEpoch + epochs) * stepsPerEpoch);
+    // 续训时接着断点轮次继续余弦学习率曲线，避免重新从峰值学习率开始
+    var step = startEpoch * stepsPerEpoch;
+    var stepsInRun = 0;
+    // 优化器动量未恢复时先做两轮学习率热身，避免冷动量击穿已收敛的权重
+    var warmupSteps = opts.coldOptimizer ? Math.max(1, 2 * stepsPerEpoch) : 0;
+    var bestWeights = null, bestAcc = -1;
+
+    function dropBest() {
+      if (!bestWeights) return;
+      bestWeights.forEach(function (t) { try { t.dispose(); } catch (e) { /* ignore */ } });
+      bestWeights = null;
+    }
+    function keepBest() {
+      dropBest();
+      bestWeights = model.getWeights().map(function (t) { return TF.keep(t.clone()); });
+    }
 
     for (var ep = startEpoch; ep < startEpoch + epochs; ep++) {
       var rng = mulberry32(seed + ep);
@@ -360,6 +376,7 @@
       var lossSum = 0, seen = 0, batches = 0;
       for (var bi = 0; bi < order.length; bi += batch) {
         if (opts.isStop && opts.isStop()) {
+          dropBest();
           cb.onLog && cb.onLog("已暂停：完成 " + (ep - startEpoch) + " 个 epoch");
           return { paused: true, epochsDone: ep - startEpoch, history: history };
         }
@@ -367,7 +384,9 @@
         var chunk = order.slice(bi, bi + batch);
         var xs = TF.tensor4d(makeBatch(chunk, size, augment, rng), [chunk.length, size, size, 3]);
         var yt = TF.tensor1d(makeLabels(chunk), "int32");
-        var lr = baseLr * (1 + Math.cos(Math.PI * (step / totalSteps))) / 2;
+        var progress = Math.min(1, step / totalSteps);
+        var lr = baseLr * (1 + Math.cos(Math.PI * progress)) / 2;
+        if (warmupSteps && stepsInRun < warmupSteps) lr *= 0.15 + 0.85 * (stepsInRun / warmupSteps);
         optimizer.learningRate = lr;
 
         var lg = TF.variableGrads(function () {
@@ -377,40 +396,63 @@
           });
         });
         var grads = lg.grads;
+        var gradNorm = 0;
         if (clip > 0) {
           var sq = 0;
-          for (var gn in grads) sq += TF.sum(TF.square(grads[gn])).dataSync()[0];
-          var norm = Math.sqrt(sq);
-          if (norm > clip) {
-            var scale = clip / (norm + 1e-6);
+          for (var gn in grads) {
+            var gsq = TF.tidy(function () { return TF.sum(TF.square(grads[gn])); });
+            sq += gsq.dataSync()[0];
+            gsq.dispose();
+          }
+          gradNorm = Math.sqrt(sq);
+          if (gradNorm > clip) {
+            var scale = clip / (gradNorm + 1e-6);
             for (var gk in grads) { var g2 = grads[gk].mul(scale); grads[gk].dispose(); grads[gk] = g2; }
           }
         }
-        optimizer.applyGradients(grads);
-        if (wd > 0) {
+        // 先取损失再更新，数值异常时不再写入权重
+        var lv = lg.value.dataSync()[0];
+        var finite = isFinite(lv) && isFinite(gradNorm);
+        if (finite) optimizer.applyGradients(grads);
+        if (finite && wd > 0) {
           for (var wi = 0; wi < model.trainableWeights.length; wi++) {
             var w = model.trainableWeights[wi];
-            var v = w.read(), shrunk = v.sub(v.mul(lr * wd));
-            w.write(shrunk); shrunk.dispose();
+            var v = w.read(), scaled = v.mul(lr * wd), shrunk = v.sub(scaled);
+            w.write(shrunk); scaled.dispose(); shrunk.dispose();
           }
         }
 
-        var lv = lg.value.dataSync()[0];
-        lossSum += lv * chunk.length; seen += chunk.length; batches++;
+        lossSum += finite ? lv * chunk.length : 0; seen += chunk.length; batches++;
         lg.value.dispose();
         for (var dk in grads) grads[dk].dispose();
         xs.dispose(); yt.dispose();
-        step++;
+        step++; stepsInRun++;
+        if (!finite) {
+          if (bestWeights) model.setWeights(bestWeights);
+          dropBest();
+          cb.onLog && cb.onLog("训练数值异常（loss=" + lv + "），已回滚到最佳权重并停止");
+          return { paused: true, collapsed: true, history: history };
+        }
         if (cb.onBatch) cb.onBatch(ep + 1, Math.min(bi + chunk.length, order.length), order.length, lossSum / seen);
       }
 
       var val = await evaluate(model, valSamples, size, classCount);
+      // 指标塌陷：回滚到最佳权重并停止，避免继续训练把好模型覆盖掉
+      if (bestWeights && bestAcc >= 0.5 && val.accuracy < bestAcc - 0.4) {
+        model.setWeights(bestWeights);
+        dropBest();
+        cb.onLog && cb.onLog("检测到训练塌陷：验证准确率 " + val.accuracy.toFixed(2) + " 远低于最佳 " + bestAcc.toFixed(2) + "，已回滚到最佳权重并停止");
+        cb.onFinish && cb.onFinish(history);
+        return { paused: true, collapsed: true, history: history };
+      }
       var rec = { epoch: ep + 1, loss: batches ? lossSum / seen : 0, valAccuracy: val.accuracy, valF1: val.f1 };
       history.push(rec);
+      if (val.accuracy > bestAcc) { bestAcc = val.accuracy; keepBest(); }
       if (cb.onPreview) await cb.onPreview(rec, val);
       cb.onEpoch && cb.onEpoch(rec, val);
       await TF.nextFrame();
     }
+    dropBest();
     cb.onFinish && cb.onFinish(history);
     return { paused: false, epochsDone: history.length - startEpoch, history: history };
   }
@@ -418,9 +460,10 @@
   async function predict(model, bitmap, size, classes) {
     var data = DataLoader.toUint8(bitmap, size);
     var xs = TF.tensor4d(makeBatch([{ data: data }], size, null, null), [1, size, size, 3]);
-    var logits = model.predict(xs);
-    var probs = TF.softmax(logits.reshape([-1])).dataSync();
-    logits.dispose(); xs.dispose();
+    var probs = TF.tidy(function () {
+      return Array.from(TF.softmax(model.predict(xs).reshape([-1])).dataSync());
+    });
+    xs.dispose();
     var out = [];
     for (var i = 0; i < probs.length; i++) out.push({ name: classes[i] || ("C" + i), prob: probs[i] });
     out.sort(function (a, b) { return b.prob - a.prob; });

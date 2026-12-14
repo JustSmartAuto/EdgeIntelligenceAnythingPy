@@ -55,11 +55,13 @@
       var chunk = samples.slice(i, i + batch);
       var xs = DataLoader.makeBatchTensor(chunk, size);
       var out = model.predict(xs);
-      var arr = out.argMax(1).dataSync();
+      var idx = out.argMax(1);
+      var arr = idx.dataSync();
       for (var k = 0; k < arr.length; k++) {
         preds.push(arr[k]);
         truths.push(chunk[k].labelIndex);
       }
+      idx.dispose();
       out.dispose();
       xs.dispose();
       await tf.nextFrame();
@@ -117,7 +119,12 @@
           xs.dispose();
           ys.dispose();
         }
-        lossSum += Array.isArray(loss) ? loss[0] : loss;
+        var lv = Array.isArray(loss) ? loss[0] : loss;
+        if (!isFinite(lv)) {
+          cb.onLog && cb.onLog("训练数值异常（loss=" + lv + "），已停止训练");
+          return { paused: true, history: history };
+        }
+        lossSum += lv;
         batches++;
         if (cb.onBatch)
           cb.onBatch(ep + 1, i + chunk.length, order.length, lossSum / batches);
