@@ -363,6 +363,7 @@
           cb.onLog && cb.onLog("已暂停：完成 " + (ep - startEpoch) + " 个 epoch");
           return { paused: true, epochsDone: ep - startEpoch, history: history };
         }
+        await (opts.onYield ? opts.onYield() : TF.nextFrame());
         var chunk = order.slice(bi, bi + batch);
         var xs = TF.tensor4d(makeBatch(chunk, size, augment, rng), [chunk.length, size, size, 3]);
         var yt = TF.tensor1d(makeLabels(chunk), "int32");
@@ -401,7 +402,6 @@
         xs.dispose(); yt.dispose();
         step++;
         if (cb.onBatch) cb.onBatch(ep + 1, Math.min(bi + chunk.length, order.length), order.length, lossSum / seen);
-        if (batches % 2 === 0) await TF.nextFrame();
       }
 
       var val = await evaluate(model, valSamples, size, classCount);

@@ -493,6 +493,7 @@
           if (emaVars) { emaVars.forEach(function (v) { v.dispose(); }); emaVars = null; }
           return { paused: true, history: history };
         }
+        await (opts.onYield ? opts.onYield() : TF.nextFrame());
         var chunk = order.slice(bi, bi + batch);
         var made = makeBatch(chunk, size, augment, rng);
         var targets;
@@ -550,7 +551,6 @@
         made.xs.dispose();
         batches++; step++;
         if (cb.onBatch) cb.onBatch(ep + 1, Math.min(bi + chunk.length, order.length), order.length, lossSum / (batches * batch), _lastParts);
-        if (batches % 2 === 0) await TF.nextFrame();
       }
 
       var val, rec;

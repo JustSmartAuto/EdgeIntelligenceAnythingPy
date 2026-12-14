@@ -106,6 +106,7 @@
           cb.onLog && cb.onLog("已暂停：完成 " + (ep - startEpoch) + " 个 epoch");
           return { paused: true, epochsDone: ep - startEpoch, history: history };
         }
+        await (opts.onYield ? opts.onYield() : tf.nextFrame());
         var chunk = order.slice(i, i + batch);
         var xs = DataLoader.makeBatchTensor(chunk, size);
         var ys = DataLoader.makeLabelTensor(chunk, classCount);
@@ -120,8 +121,6 @@
         batches++;
         if (cb.onBatch)
           cb.onBatch(ep + 1, i + chunk.length, order.length, lossSum / batches);
-        if (batches % 2 === 0)
-          await tf.nextFrame();
       }
 
       var val = await evaluate(model, valSamples, size, classCount);

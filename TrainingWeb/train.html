@@ -600,16 +600,17 @@ async function restoreFromCheckpoint(){
   log("断点已恢复：从 epoch "+res.startEpoch+" 续训"+(res.restoredOptimizer?"（优化器状态已恢复）":"（优化器未恢复，曲线可能轻微偏移）"));
 }
 $("start").onclick=async function(){
-  if(state.running)return;state.stop=false;state.lastRunError="";
+  if(state.running)return;state.running=true;state.stop=false;state.lastRunError="";buttons();
+  $("epoch").textContent="正在准备训练…";await yieldUI();
   try{
     if(state.paused){state.heatmapDirty=true}
     else if(state.cpAvailable&&!state.cpDiscarded){await restoreFromCheckpoint()}
     else{state.cpDiscarded=false;state.paused=false;await prepare()}
-    state.running=true;buttons();await yieldUI();await run()
+    await yieldUI();await run()
   }catch(e){$("epochBar").classList.remove("busy");log("训练失败："+e.message);alert(e.message);state.running=false;buttons()}
 };
 async function run(){
-  var losses=[],m1=[],m2=[],start=state.history.length,common={epochs:state.paused?Math.max(1,+$("epochs").value-start):+$("epochs").value,batch:+$("batch").value,inputSize:+$("size").value,patience:+$("patience").value,startEpoch:start,history:state.history,isStop:function(){return state.stop}};
+  var losses=[],m1=[],m2=[],start=state.history.length,common={epochs:state.paused?Math.max(1,+$("epochs").value-start):+$("epochs").value,batch:+$("batch").value,inputSize:+$("size").value,patience:+$("patience").value,startEpoch:start,history:state.history,isStop:function(){return state.stop},onYield:yieldUI};
   var callbacks={onBatch:function(ep,done,all){$("epochBar").classList.remove("busy");$("epoch").textContent="Epoch "+ep;$("batchBar").style.width=(done*100/all)+"%";memory()},onEpoch:function(rec,val){losses.push(rec.loss);m1.push(task==="classify"?val.accuracy:task==="locate"?val.mAP50:val.dice);m2.push(task==="classify"?val.f1:task==="locate"?val.boxCount:val.iou);$("primary").textContent=(m1[m1.length-1]*100).toFixed(1)+"%";$("secondary").textContent=task==="classify"?val.f1.toFixed(3):task==="locate"?val.boxCount:val.iou.toFixed(3);$("epochBar").style.width=(rec.epoch*100/(start+common.epochs))+"%";Plot.drawLines($("lossChart"),[{name:"loss",color:"#7a5cff",data:losses}]);Plot.drawLines($("metricChart"),[{name:meta.primary,color:"#0a84ff",data:m1},{name:meta.secondary,color:"#12a875",data:m2}]);if(task==="classify")Plot.drawConfusion($("confusion"),val.matrix,state.info.classes);log("Epoch "+rec.epoch+" loss="+rec.loss.toFixed(4)+" "+meta.primary+"="+m1[m1.length-1].toFixed(4));memory();if(state.runId){state.saveChain=state.saveChain.then(function(){return Checkpoint.save(state,state.runId,buildSaveCtx("training")).then(function(){},function(e){log("断点保存失败："+e.message)})})}},onPreview:onHeatmapPreview,onLog:log};
   try{
     var result;
