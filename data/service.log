@@ -137,3 +137,70 @@
 2026-12-13 20:15:20,120 INFO MQTT 推理服务启动：127.0.0.1:8907 topics=['/justsmart/edgeintelligence/segment/raw', '/justsmart/edgeintelligence/classify/raw', '/justsmart/edgeintelligence/locate/raw']
 2026-12-13 20:15:20,121 INFO MQTT 已连接并订阅推理主题：/justsmart/edgeintelligence/classify/raw, /justsmart/edgeintelligence/locate/raw, /justsmart/edgeintelligence/segment/raw, /justsmart/edgeintelligence/space/test-cnn/classify/raw
 2026-12-13 20:15:22,454 INFO PyTorch: {'available': True, 'version': '2.15.0+cpu', 'cudaAvailable': False, 'cudaVersion': None}
+2026-12-14 11:37:43,233 ERROR GET 请求失败
+Traceback (most recent call last):
+  File "d:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 221, in do_GET
+    return self.route_api_get(parts[1:], query)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "d:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 366, in route_api_get
+    return self.send_json(200, {
+           ~~~~~~~~~~~~~~^^^^^^^
+        "status": "ok",
+        ^^^^^^^^^^^^^^^
+    ...<5 lines>...
+        "build": build_info(),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    })
+    ^^
+  File "d:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 151, in send_json
+    self.wfile.write(body)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\Lenovo\AppData\Local\Programs\Python\Python313\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+2026-12-14 11:37:43,271 ERROR GET 请求失败
+Traceback (most recent call last):
+  File "d:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 221, in do_GET
+    return self.route_api_get(parts[1:], query)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "d:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 366, in route_api_get
+    return self.send_json(200, {
+           ~~~~~~~~~~~~~~^^^^^^^
+        "status": "ok",
+        ^^^^^^^^^^^^^^^
+    ...<5 lines>...
+        "build": build_info(),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    })
+    ^^
+  File "d:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 151, in send_json
+    self.wfile.write(body)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\Lenovo\AppData\Local\Programs\Python\Python313\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+2026-12-14 11:37:43,278 ERROR GET 请求失败
+Traceback (most recent call last):
+  File "d:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 221, in do_GET
+    return self.route_api_get(parts[1:], query)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "d:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 366, in route_api_get
+    return self.send_json(200, {
+           ~~~~~~~~~~~~~~^^^^^^^
+        "status": "ok",
+        ^^^^^^^^^^^^^^^
+    ...<5 lines>...
+        "build": build_info(),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    })
+    ^^
+  File "d:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 151, in send_json
+    self.wfile.write(body)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\Lenovo\AppData\Local\Programs\Python\Python313\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+2026-12-14 11:40:02,621 INFO MariaDB 已连接：mysql://192.168.1.99:8306/edge_intelligence

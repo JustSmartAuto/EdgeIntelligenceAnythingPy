@@ -63,6 +63,8 @@ class DatasetStore:
                     password=self.config.mariadb.password,
                     database=self.config.mariadb.database or self.config.database_name_prefix,
                     autocommit=False,
+                    # 避免原生 C 扩展在桌面进程内连接或查询时直接崩溃。
+                    use_pure=True,
                 )
                 self.backend = "mariadb"
                 self.path = f"mysql://{self.config.mariadb.host}:{self.config.mariadb.port}/{self.config.mariadb.database or self.config.database_name_prefix}"
