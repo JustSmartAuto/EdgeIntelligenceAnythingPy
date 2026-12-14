@@ -702,7 +702,7 @@ body.viewer-open{overflow:hidden}
       </p>
       <div class="settings-form">
         <label><span>主机 IP</span><input id="dbHost" placeholder="127.0.0.1" autocomplete="off"></label>
-        <label><span>端口</span><input id="dbPort" type="number" min="1" max="65535" placeholder="8306"></label>
+        <label><span>端口</span><input id="dbPort" type="number" min="1" max="65535" value="8306" placeholder="8306"></label>
         <label><span>用户名</span><input id="dbUser" placeholder="justsmart" autocomplete="off"></label>
         <label><span>密码</span><input id="dbPassword" type="password" placeholder="留空保持当前密码" autocomplete="new-password"></label>
         <label><span>数据库名</span><input id="dbDatabase" placeholder="edge_intelligence" autocomplete="off"></label>
@@ -1327,8 +1327,9 @@ body.viewer-open{overflow:hidden}
   function loadMariaDb() {
     return api("/api/mariadb").then(function (d) {
       state.mariadb = d;
+      var port = Number(d.port);
       $("dbHost").value = d.host || "";
-      $("dbPort").value = d.port || "";
+      $("dbPort").value = (port > 0 && port < 65536) ? port : 8306;
       $("dbUser").value = d.user || "";
       $("dbDatabase").value = d.database || "";
       $("dbPassword").value = "";

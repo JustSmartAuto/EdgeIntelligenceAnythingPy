@@ -376,10 +376,13 @@ def _make_handler(server: DatasetServer):
                 return self.send_json(200, environment_info())
             if seg == ["mariadb"]:
                 cfg = server.config.mariadb
+                port = int(cfg.port)
+                if not 0 < port < 65536:
+                    port = 8306
                 return self.send_json(200, {
                     "enabled": bool(cfg.enabled),
                     "host": cfg.host,
-                    "port": int(cfg.port),
+                    "port": port,
                     "user": cfg.user,
                     "database": cfg.database,
                     "passwordSet": bool(cfg.password),
