@@ -11,11 +11,14 @@
 %LOCALAPPDATA%\\EdgeIntelligenceStudio\\App 并启动，主窗口出现后横幅自动关闭。
 
 用法：uv run python build_exe.py
+
+详细构建日志追加保存到项目根目录的 build_exe.log。
 """
 
 from __future__ import annotations
 
 import importlib.util
+import logging
 import subprocess
 import sys
 from datetime import datetime
@@ -36,6 +39,48 @@ PUBLISH = ROOT / "build" / "publish"
 APP_NAME = "EdgeIntelligenceStudio"
 CSC = Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
 VENV_PYTHON = (ROOT / ".venv" / "Scripts" / "python.exe").resolve()
+LOG_FILE = ROOT / "build_exe.log"
+LOGGER = logging.getLogger("build_exe")
+
+
+def setup_logging() -> None:
+    """详细日志同时输出到控制台和项目根目录的 build_exe.log。"""
+    if LOGGER.handlers:
+        return
+    LOGGER.setLevel(logging.DEBUG)
+    LOGGER.propagate = False
+    formatter = logging.Formatter(
+        "%(asctime)s [%(levelname)s] %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
+    )
+    file_handler = logging.FileHandler(LOG_FILE, mode="a", encoding="utf-8")
+    file_handler.setFormatter(formatter)
+    console_handler = logging.StreamHandler()
+    console_handler.setFormatter(formatter)
+    LOGGER.addHandler(file_handler)
+    LOGGER.addHandler(console_handler)
+
+
+def run_command(cmd: list[str]) -> None:
+    """执行外部命令，实时记录合并后的标准输出与标准错误。"""
+    LOGGER.info("工作目录：%s", ROOT)
+    LOGGER.info("执行命令：%s", subprocess.list2cmdline(cmd))
+    process = subprocess.Popen(
+        cmd,
+        cwd=ROOT,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        bufsize=1,
+    )
+    assert process.stdout is not None
+    for line in process.stdout:
+        LOGGER.info("%s", line.rstrip("\r\n"))
+    returncode = process.wait()
+    LOGGER.info("命令退出码：%d", returncode)
+    if returncode:
+        raise subprocess.CalledProcessError(returncode, cmd)
 
 
 def reexec_in_venv() -> None:
@@ -85,14 +130,21 @@ def build_launcher(name: str, app_exe: Path) -> Path:
         str(LAUNCHER),
         str(LAUNCHER_IPC),
     ]
-    print(" ".join(cmd))
-    subprocess.run(cmd, cwd=ROOT, check=True)
+    run_command(cmd)
     return output
 
 
 def main() -> None:
     reexec_in_venv()
+    setup_logging()
+    LOGGER.info("%s", "=" * 78)
+    LOGGER.info("开始构建，日志文件：%s", LOG_FILE)
+    LOGGER.info("项目目录：%s", ROOT)
+    LOGGER.info("Python：%s", sys.executable)
+    LOGGER.info("Python 版本：%s", sys.version.replace("\n", " "))
+    LOGGER.info("启动参数：%s", subprocess.list2cmdline(sys.argv))
     check_deps()
+    LOGGER.info("依赖检查通过")
     if not ICON.exists():
         sys.exit(f"未找到图标文件：{ICON}")
     if not ENTRY.exists():
@@ -139,14 +191,22 @@ def main() -> None:
         "--hidden-import", "webview.platforms.edgechromium",
         str(ENTRY),
     ]
-    print(" ".join(cmd))
-    subprocess.run(cmd, cwd=ROOT, check=True)
+    run_command(cmd)
 
     launcher = build_launcher(name, PUBLISH / f"{APP_NAME}.exe")
-    print("打包完成：")
-    print(f"  自解压单文件: {launcher}")
-    print(f"  内嵌主程序:   {PUBLISH / (APP_NAME + '.exe')}")
+    LOGGER.info("打包完成")
+    LOGGER.info("自解压单文件：%s", launcher)
+    LOGGER.info("内嵌主程序：%s", PUBLISH / (APP_NAME + ".exe"))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as exc:
+        if LOGGER.handlers and exc.code not in (None, 0):
+            LOGGER.error("构建终止：%s", exc.code)
+        raise
+    except Exception:
+        if LOGGER.handlers:
+            LOGGER.exception("构建失败，详细异常如下")
+        raise
