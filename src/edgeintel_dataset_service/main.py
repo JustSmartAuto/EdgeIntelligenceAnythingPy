@@ -264,6 +264,26 @@ def main(argv: list[str] | None = None) -> int:
     try:
         import webview  # type: ignore
 
+        if sys.platform == "win32":
+            from webview.platforms import edgechromium  # type: ignore
+
+            base_webview2 = edgechromium.WebView2
+            if not getattr(base_webview2, "_edgeintel_high_performance", False):
+                class HighPerformanceWebView2(base_webview2):  # type: ignore
+                    _edgeintel_high_performance = True
+
+                    def EnsureCoreWebView2Async(self, *args):
+                        # pywebview 会覆盖环境参数，在初始化前补入独显首选项。
+                        props = self.CreationProperties
+                        if props is not None:
+                            current = props.AdditionalBrowserArguments or ""
+                            force_gpu = "--force-high-performance-gpu"
+                            if force_gpu not in current:
+                                props.AdditionalBrowserArguments = (current + " " + force_gpu).strip()
+                        return base_webview2.EnsureCoreWebView2Async(self, *args)
+
+                edgechromium.WebView2 = HighPerformanceWebView2
+
         if banner is not None:
             banner.report("正在打开主窗口…")
         if ipc is not None:
