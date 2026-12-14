@@ -74,10 +74,20 @@ namespace JustSmart.EdgeIntelLauncher
         private const int ProgressY = 284;
         private const int ProgressLength = 96;
 
+        // 文字绘制区域：字体按这些矩形自动缩放，避免高 DPI 或长状态文案溢出卡片。
+        private static readonly RectangleF TitleRect = new RectangleF(16, 170, 372, 26);
+        private static readonly RectangleF BodyRect = new RectangleF(30, 202, 344, 66);
+        private static readonly RectangleF SmallRect = new RectangleF(12, 306, CardWidth, 20);
+
         private readonly string[] _args;
         private readonly Font _titleFont;
         private readonly Font _bodyFont;
         private readonly Font _smallFont;
+        private Font _titleFitFont;
+        private Font _bodyFitFont;
+        private Font _smallFitFont;
+        private string _bodyFitText;
+        private string _smallFitText;
         private readonly Image _logo;
         private readonly Image _brand;
         private readonly System.Windows.Forms.Timer _timer;
@@ -214,6 +224,9 @@ namespace JustSmart.EdgeIntelLauncher
             _titleFont.Dispose();
             _bodyFont.Dispose();
             _smallFont.Dispose();
+            DisposeFont(ref _titleFitFont);
+            DisposeFont(ref _bodyFitFont);
+            DisposeFont(ref _smallFitFont);
             if (_logo != null)
             {
                 _logo.Dispose();
@@ -257,36 +270,27 @@ namespace JustSmart.EdgeIntelLauncher
             }
 
             DrawLogo(g);
+            EnsureFittedFonts(g);
 
             using (StringFormat titleFormat = new StringFormat())
             using (StringFormat bodyFormat = new StringFormat())
             using (SolidBrush ink = new SolidBrush(Ink))
             using (SolidBrush muted = new SolidBrush(Muted))
             {
-                // 标题保持单行：高 DPI 下字体按点数放大，超宽时用省略号收尾，避免溢出卡片
+                // 标题保持单行：字体已按可用宽度缩放，仍超宽时用省略号兜底
                 titleFormat.Alignment = StringAlignment.Center;
                 titleFormat.LineAlignment = StringAlignment.Center;
                 titleFormat.FormatFlags = StringFormatFlags.NoWrap;
                 titleFormat.Trimming = StringTrimming.EllipsisCharacter;
 
-                // 正文允许换行；过长的状态文案用省略号收尾，限制在卡片内
+                // 正文允许换行；字体已按可用区域缩放，仍超高/超宽时用省略号兜底
                 bodyFormat.Alignment = StringAlignment.Center;
                 bodyFormat.LineAlignment = StringAlignment.Center;
                 bodyFormat.Trimming = StringTrimming.EllipsisCharacter;
 
-                g.DrawString(TitleText, _titleFont, ink, new RectangleF(16, 170, 372, 26), titleFormat);
-                g.DrawString(
-                    CopyrightText + "\n" + LicenseText + "\n" + _detail,
-                    _bodyFont,
-                    muted,
-                    new RectangleF(30, 202, 344, 66),
-                    bodyFormat);
-                g.DrawString(
-                    "已用 " + (int)_clock.Elapsed.TotalSeconds + " s",
-                    _smallFont,
-                    muted,
-                    new RectangleF(12, 306, CardWidth, 20),
-                    titleFormat);
+                g.DrawString(TitleText, _titleFitFont, ink, TitleRect, titleFormat);
+                g.DrawString(BodyText(), _bodyFitFont, muted, BodyRect, bodyFormat);
+                g.DrawString(SmallText(), _smallFitFont, muted, SmallRect, titleFormat);
             }
 
             using (Pen track = new Pen(TrackColor, 6f))
@@ -316,6 +320,81 @@ namespace JustSmart.EdgeIntelLauncher
 
             // 公司 Logo 浮在右下角，最后绘制避免被进度条遮挡
             DrawBrand(g);
+        }
+
+        private string BodyText()
+        {
+            return CopyrightText + "\n" + LicenseText + "\n" + _detail;
+        }
+
+        private string SmallText()
+        {
+            return "已用 " + (int)_clock.Elapsed.TotalSeconds + " s";
+        }
+
+        /// <summary>
+        /// 按卡片内可用区域自动缩放字体，避免高 DPI 或长状态文案溢出。
+        /// 结果按文案缓存，文案变化时才重新测量。
+        /// </summary>
+        private void EnsureFittedFonts(Graphics g)
+        {
+            if (_titleFitFont == null)
+            {
+                _titleFitFont = FitFont(g, _titleFont, TitleText, TitleRect.Width, TitleRect.Height, 9f, true);
+            }
+
+            string small = SmallText();
+            if (_smallFitFont == null || _smallFitText != small)
+            {
+                DisposeFont(ref _smallFitFont);
+                _smallFitFont = FitFont(g, _smallFont, small, SmallRect.Width, SmallRect.Height, 7f, true);
+                _smallFitText = small;
+            }
+
+            string body = BodyText();
+            if (_bodyFitFont == null || _bodyFitText != body)
+            {
+                DisposeFont(ref _bodyFitFont);
+                _bodyFitFont = FitFont(g, _bodyFont, body, BodyRect.Width, BodyRect.Height, 7f, false);
+                _bodyFitText = body;
+            }
+        }
+
+        /// <summary>从基础字号开始逐步缩小，直到文字完整落在给定区域内。</summary>
+        private static Font FitFont(
+            Graphics g, Font baseFont, string text, float maxWidth, float maxHeight, float minSize, bool noWrap)
+        {
+            using (StringFormat format = new StringFormat())
+            {
+                format.Alignment = StringAlignment.Center;
+                format.LineAlignment = StringAlignment.Center;
+                if (noWrap)
+                {
+                    format.FormatFlags = StringFormatFlags.NoWrap;
+                }
+
+                for (float size = baseFont.SizeInPoints; size > minSize; size -= 0.25f)
+                {
+                    using (Font candidate = new Font(baseFont.FontFamily, size, baseFont.Style, GraphicsUnit.Point))
+                    {
+                        SizeF measured = g.MeasureString(text, candidate, new SizeF(maxWidth, float.MaxValue), format);
+                        if (measured.Width <= maxWidth && measured.Height <= maxHeight)
+                        {
+                            return new Font(baseFont.FontFamily, size, baseFont.Style, GraphicsUnit.Point);
+                        }
+                    }
+                }
+            }
+            return new Font(baseFont.FontFamily, minSize, baseFont.Style, GraphicsUnit.Point);
+        }
+
+        private static void DisposeFont(ref Font font)
+        {
+            if (font != null)
+            {
+                font.Dispose();
+                font = null;
+            }
         }
 
         private void DrawLogo(Graphics g)
