@@ -53,17 +53,16 @@
   }
 
   function normalize(values) {
-    var min = Infinity, max = -Infinity, i, v;
+    var max = 0, i;
     for (i = 0; i < values.length; i++) {
-      v = values[i];
-      if (!isFinite(v)) throw new Error("热力图包含 NaN/Infinity");
-      if (v < min) min = v;
-      if (v > max) max = v;
+      if (!isFinite(values[i])) throw new Error("热力图包含 NaN/Infinity");
+      if (values[i] > max) max = values[i];
     }
-    var range = max - min;
-    if (!(range > 1e-8)) return new Float32Array(values.length);
     var out = new Float32Array(values.length);
-    for (i = 0; i < values.length; i++) out[i] = (values[i] - min) / range;
+    // Grad-CAM 已经过 ReLU，应保留零响应基线并按最大值缩放；
+    // 常量正响应（尤其是小输入产生的 1×1 热图）不能被 min-max 归一化抹成全零。
+    if (!(max > 1e-8)) return out;
+    for (i = 0; i < values.length; i++) out[i] = Math.max(0, values[i]) / max;
     return out;
   }
 
