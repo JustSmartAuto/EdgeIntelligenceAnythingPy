@@ -50,6 +50,16 @@ node predict.js --show 8       # 测试集分类评估
 node predict.js --embed        # JEPA 表征检查（同类/异类余弦相似度间隔）
 ```
 
+本仓库已内置真实 MNIST IDX（`tests/mnist/`，60k 训练 + 10k 测试），直接训练：
+
+```bash
+node train-webgpu.js --data ../../tests/mnist --limit 4000 --epochs 4 --probe-epochs 8
+node predict.js --data ../../tests/mnist            # 分类评估
+node predict.js --data ../../tests/mnist --embed    # 表征检查
+```
+
+性能提示：本机 WebGPU 每步约 10–20s（与参考 ViT 工程同量级，其全量 1 轮约 75 分钟），预训练（三模型前向 + 反向 + EMA）是主要开销，线性探测仅约 0.5s/步；`--limit` 控制训练集规模可显著缩短时长。
+
 冒烟（不下载数据、几十秒验证全链路）：
 
 ```bash

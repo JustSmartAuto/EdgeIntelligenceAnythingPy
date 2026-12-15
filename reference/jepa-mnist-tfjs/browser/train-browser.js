@@ -163,9 +163,12 @@ async function exportArtifacts(model) {
 // 返回 { applied, scaled }：applied 交给 optimizer；scaled 非空时为调用方需额外释放的缩放副本。
 function clipGrads(grads, clip) {
   if (!(clip > 0)) return { applied: grads, scaled: null };
-  let sq = 0;
-  for (const name in grads) sq += tf.sum(tf.square(grads[name])).dataSync()[0];
-  const globalNorm = Math.sqrt(sq);
+  const names = Object.keys(grads);
+  // 所有梯度平方和合并为单个标量后再读回：WebGPU 下 dataSync 是同步 GPU->CPU 回读，
+  // 逐张量读取（100+ 次/步）会成为训练瓶颈，合并后每步仅 1 次同步。
+  const sqTensor = tf.tidy(() => tf.stack(names.map((n) => tf.sum(tf.square(grads[n])))).sum());
+  const globalNorm = Math.sqrt(sqTensor.dataSync()[0]);
+  sqTensor.dispose();
   if (!(globalNorm > clip)) return { applied: grads, scaled: null };
   const scale = clip / (globalNorm + 1e-6);
   const scaled = {};

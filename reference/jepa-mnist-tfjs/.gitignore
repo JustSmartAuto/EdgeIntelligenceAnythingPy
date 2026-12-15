@@ -1,5 +1,4 @@
 node_modules/
 data/
-models/
-models-full/
+models*/
 *.log
