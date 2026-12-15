@@ -1,0 +1,10 @@
+bin/
+obj/
+dist/
+models/
+*.onnx
+*.onnx_data
+*.part
+*.user
+.vs/
+FodyWeavers.xsd

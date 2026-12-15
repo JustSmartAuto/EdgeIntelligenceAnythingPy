@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>8.0</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AssemblyName>Sam3SegmentationStudio</AssemblyName>
+    <RootNamespace>Sam3SegmentationStudio</RootNamespace>
+    <ApplicationIcon>Assets\huggingface_logo.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Description>SAM3 Tracker ONNX 离线图片分割工作台</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.21.0" />
+    <PackageReference Include="Costura.Fody" Version="6.0.0" PrivateAssets="All" />
+    <PackageReference Include="Fody" Version="6.8.2" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\huggingface_logo.png" />
+    <EmbeddedResource Include="..\..\pretrain_models\sam3_onnx\onnx\*.onnx*" LogicalName="Sam3SegmentationStudio.Models.%(FileName)%(Extension)" />
+  </ItemGroup>
+</Project>

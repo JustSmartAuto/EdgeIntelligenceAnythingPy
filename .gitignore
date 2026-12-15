@@ -35,3 +35,8 @@ application/SegmentAnything/sam3-main.zip
 application/SegmentAnything/arXiv-2511.16719v2.tar.gz
 application/SegmentAnything/2511.16719v2.pdf
 reference/craft-anything-main.zip
+
+# ONNX 权重与下载缓存
+*.onnx
+*.onnx_data
+pretrain_models/**/.cache/
