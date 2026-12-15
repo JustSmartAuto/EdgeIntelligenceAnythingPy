@@ -1,0 +1,22 @@
+{
+  "name": "jepa-mnist-tfjs",
+  "version": "0.1.0",
+  "description": "JEPA（联合嵌入预测架构）MNIST 自监督预训练 + 线性探测 + 推理 - TensorFlow.js (WebGPU)",
+  "main": "predict.js",
+  "scripts": {
+    "download": "node download-data.js",
+    "train": "node train-webgpu.js",
+    "predict": "node predict.js",
+    "smoke": "node smoke-node.js",
+    "lint": "node --check train-webgpu.js && node --check predict.js && node --check download-data.js && node --check config.js && node --check src/data.js && node --check src/synthetic.js && node --check src/io.js && node --check src/jepa-model.js && node --check browser/train-browser.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-webgpu": "^4.22.0",
+    "puppeteer-core": "^26.0.0"
+  }
+}
