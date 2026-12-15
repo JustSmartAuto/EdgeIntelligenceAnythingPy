@@ -3,13 +3,15 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using ImageMagick;
 
 namespace Sam3SegmentationStudio
 {
     internal static class ImageUtils
     {
-        public static BitmapSource Load(string path)
+        public static BitmapSource Load(string path, int frameIndex = 0)
         {
+            if (IsAvif(path)) return LoadAvifFrame(path, frameIndex);
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
@@ -19,6 +21,37 @@ namespace Sam3SegmentationStudio
             var converted = new FormatConvertedBitmap(image, PixelFormats.Bgr24, null, 0);
             converted.Freeze();
             return converted;
+        }
+
+        public static int GetFrameCount(string path)
+        {
+            return IsAvif(path) ? AvifFrameInfo.GetFrameCount(path) : 1;
+        }
+
+        private static bool IsAvif(string path)
+        {
+            string extension = Path.GetExtension(path);
+            return string.Equals(extension, ".avif", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(extension, ".avifs", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static BitmapSource LoadAvifFrame(string path, int frameIndex)
+        {
+            var settings = new MagickReadSettings
+            {
+                FrameIndex = (uint)frameIndex,
+                FrameCount = 1u
+            };
+            using (var image = new MagickImage(path, settings))
+            {
+                image.AutoOrient();
+                int width = (int)image.Width;
+                int height = (int)image.Height;
+                byte[] pixels = image.GetPixels().ToByteArray(PixelMapping.BGR);
+                var bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr24, null, pixels, width * 3);
+                bitmap.Freeze();
+                return bitmap;
+            }
         }
 
         public static float[] CreateInputTensor(BitmapSource source)
@@ -108,6 +141,36 @@ namespace Sam3SegmentationStudio
             var image = BitmapSource.Create(result.Width, result.Height, 96, 96, PixelFormats.Gray8, null, pixels, stride);
             image.Freeze();
             return image;
+        }
+
+        public static byte[] EncodeAvif(BitmapSource source, bool lossless)
+        {
+            BitmapSource bgrSource = source.Format == PixelFormats.Bgr24
+                ? source
+                : new FormatConvertedBitmap(source, PixelFormats.Bgr24, null, 0);
+            int width = bgrSource.PixelWidth;
+            int height = bgrSource.PixelHeight;
+            int stride = width * 3;
+            var pixels = new byte[stride * height];
+            bgrSource.CopyPixels(pixels, stride, 0);
+            var settings = new MagickReadSettings
+            {
+                Format = MagickFormat.Bgr,
+                Width = (uint)width,
+                Height = (uint)height,
+                Depth = 8u
+            };
+            using (var image = new MagickImage(pixels, settings))
+            {
+                image.Format = MagickFormat.Avif;
+                image.Quality = lossless ? 100u : 92u;
+                if (lossless) image.Settings.SetDefine("heic:lossless", "true");
+                using (var stream = new MemoryStream())
+                {
+                    image.Write(stream, MagickFormat.Avif);
+                    return stream.ToArray();
+                }
+            }
         }
 
         public static void SavePng(BitmapSource source, string path)

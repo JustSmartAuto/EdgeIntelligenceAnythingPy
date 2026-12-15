@@ -22,6 +22,8 @@ namespace Sam3SegmentationStudio
         private ImageEmbedding _embedding;
         private SegmentationResult _result;
         private string _imagePath;
+        private int _frameCount = 1;
+        private int _frameIndex;
         private bool _busy;
         private bool _modelReady;
         private bool _dragging;
@@ -47,6 +49,12 @@ namespace Sam3SegmentationStudio
         private readonly Button _clearResultButton = Theme.Button("清除结果");
         private readonly Button _saveOverlayButton = Theme.Button("保存叠加图");
         private readonly Button _saveMaskButton = Theme.Button("导出黑白掩码");
+        private readonly Button _saveOverlayJsonButton = Theme.Button("叠加 JSON");
+        private readonly Button _saveMaskJsonButton = Theme.Button("掩膜 JSON");
+        private readonly Button _previousFrameButton = Theme.Button("上一帧");
+        private readonly Button _nextFrameButton = Theme.Button("下一帧");
+        private readonly TextBlock _frameInfo = Theme.Label("", 12, true);
+        private readonly StackPanel _frameControls = new StackPanel { Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed };
 
         public MainWindow()
         {
@@ -162,6 +170,15 @@ namespace Sam3SegmentationStudio
             exports.Children.Add(_saveOverlayButton);
             Grid.SetColumn(_saveMaskButton, 2);
             exports.Children.Add(_saveMaskButton);
+            exports.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            exports.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            _saveOverlayJsonButton.Margin = new Thickness(0, 7, 0, 0);
+            _saveMaskJsonButton.Margin = new Thickness(0, 7, 0, 0);
+            Grid.SetRow(_saveOverlayJsonButton, 1);
+            Grid.SetRow(_saveMaskJsonButton, 1);
+            Grid.SetColumn(_saveMaskJsonButton, 2);
+            exports.Children.Add(_saveOverlayJsonButton);
+            exports.Children.Add(_saveMaskJsonButton);
             panel.Children.Add(exports);
 
             panel.Children.Add(new Separator { Margin = new Thickness(0, 20, 0, 16), Foreground = Theme.Line });
@@ -185,8 +202,8 @@ namespace Sam3SegmentationStudio
                 BorderBrush = Theme.Line,
                 BorderThickness = new Thickness(1, 1, 1, 0),
                 CornerRadius = new CornerRadius(12, 12, 0, 0),
-                Padding = new Thickness(15, 10, 15, 10),
-                Child = _imageInfo
+                Padding = new Thickness(15, 6, 15, 6),
+                Child = CreateImageToolbar()
             };
             layout.Children.Add(toolbar);
             var workspace = new Border
@@ -210,7 +227,7 @@ namespace Sam3SegmentationStudio
             title.HorizontalAlignment = HorizontalAlignment.Center;
             title.Margin = new Thickness(0, 18, 0, 7);
             emptyContent.Children.Add(title);
-            var formats = Theme.Label("PNG · JPEG · BMP · TIFF · GIF\n所有推理均在本机完成", 12, true);
+            var formats = Theme.Label("PNG · JPEG · BMP · TIFF · GIF · AVIF\n支持动画 AVIF 逐帧浏览，所有推理均在本机完成", 12, true);
             formats.TextAlignment = TextAlignment.Center;
             emptyContent.Children.Add(formats);
             _emptyState.Children.Add(emptyContent);
@@ -219,6 +236,30 @@ namespace Sam3SegmentationStudio
             Grid.SetRow(workspace, 1);
             layout.Children.Add(workspace);
             return layout;
+        }
+
+        private UIElement CreateImageToolbar()
+        {
+            var toolbar = new Grid();
+            toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            toolbar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _imageInfo.VerticalAlignment = VerticalAlignment.Center;
+            _imageInfo.TextTrimming = TextTrimming.CharacterEllipsis;
+            toolbar.Children.Add(_imageInfo);
+            _frameControls.VerticalAlignment = VerticalAlignment.Center;
+            _previousFrameButton.MinHeight = 28;
+            _previousFrameButton.Padding = new Thickness(10, 3, 10, 3);
+            _nextFrameButton.MinHeight = 28;
+            _nextFrameButton.Padding = new Thickness(10, 3, 10, 3);
+            _nextFrameButton.Margin = new Thickness(6, 0, 0, 0);
+            _frameInfo.VerticalAlignment = VerticalAlignment.Center;
+            _frameInfo.Margin = new Thickness(10, 0, 10, 0);
+            _frameControls.Children.Add(_previousFrameButton);
+            _frameControls.Children.Add(_frameInfo);
+            _frameControls.Children.Add(_nextFrameButton);
+            Grid.SetColumn(_frameControls, 1);
+            toolbar.Children.Add(_frameControls);
+            return toolbar;
         }
 
         private void BuildImageSurface()
@@ -240,6 +281,10 @@ namespace Sam3SegmentationStudio
             _clearResultButton.Click += (s, e) => ClearResult();
             _saveOverlayButton.Click += OnSaveOverlay;
             _saveMaskButton.Click += OnSaveMask;
+            _saveOverlayJsonButton.Click += async (s, e) => await SaveResultJson(true);
+            _saveMaskJsonButton.Click += async (s, e) => await SaveResultJson(false);
+            _previousFrameButton.Click += async (s, e) => await ChangeFrame(-1);
+            _nextFrameButton.Click += async (s, e) => await ChangeFrame(1);
             _promptCanvas.MouseLeftButtonDown += OnCanvasLeftDown;
             _promptCanvas.MouseLeftButtonUp += OnCanvasLeftUp;
             _promptCanvas.MouseMove += OnCanvasMove;
@@ -276,7 +321,7 @@ namespace Sam3SegmentationStudio
         {
             var dialog = new OpenFileDialog
             {
-                Filter = "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.gif|所有文件|*.*",
+                Filter = "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.gif;*.avif;*.avifs|AVIF 图片|*.avif;*.avifs|所有文件|*.*",
                 Multiselect = false
             };
             if (dialog.ShowDialog(this) == true) _ = OpenImage(dialog.FileName);
@@ -288,23 +333,11 @@ namespace Sam3SegmentationStudio
             try
             {
                 SetBusy(true, "正在读取图片…");
-                await System.Threading.Tasks.Task.Yield();
-                BitmapSource source = ImageUtils.Load(path);
-                _original = source;
+                int frameCount = ImageUtils.GetFrameCount(path);
                 _imagePath = path;
-                _embedding = null;
-                ClearPrompts();
-                _surface.Width = source.PixelWidth;
-                _surface.Height = source.PixelHeight;
-                _originalImage.Source = source;
-                _emptyState.Visibility = Visibility.Collapsed;
-                _viewbox.Visibility = Visibility.Visible;
-                _imageInfo.Text = IOPath.GetFileName(path) + "  ·  " + source.PixelWidth + " × " + source.PixelHeight;
-                _status.Text = "正在预处理并编码图片…";
-                float[] input = ImageUtils.CreateInputTensor(source);
-                await System.Threading.Tasks.Task.Yield();
-                _embedding = await _engine.EncodeAsync(input);
-                _status.Text = "图片编码完成。添加提示后点击「开始分割」。";
+                _frameCount = frameCount;
+                _frameIndex = 0;
+                await LoadCurrentFrame();
             }
             catch (Exception ex)
             {
@@ -318,9 +351,60 @@ namespace Sam3SegmentationStudio
             }
         }
 
+        private async System.Threading.Tasks.Task ChangeFrame(int delta)
+        {
+            if (_busy || _original == null) return;
+            int target = _frameIndex + delta;
+            if (target < 0 || target >= _frameCount) return;
+            try
+            {
+                _frameIndex = target;
+                SetBusy(true, "正在读取 AVIF 第 " + (_frameIndex + 1) + " 帧…");
+                await LoadCurrentFrame();
+            }
+            catch (Exception ex)
+            {
+                _embedding = null;
+                _status.Text = "帧读取失败：" + ex.GetBaseException().Message;
+                MessageBox.Show(this, ex.GetBaseException().Message, "帧读取失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async System.Threading.Tasks.Task LoadCurrentFrame()
+        {
+            await System.Threading.Tasks.Task.Yield();
+            BitmapSource source = ImageUtils.Load(_imagePath, _frameIndex);
+            _original = source;
+            _embedding = null;
+            ClearPrompts();
+            _surface.Width = source.PixelWidth;
+            _surface.Height = source.PixelHeight;
+            _originalImage.Source = source;
+            _emptyState.Visibility = Visibility.Collapsed;
+            _viewbox.Visibility = Visibility.Visible;
+            _imageInfo.Text = IOPath.GetFileName(_imagePath) + "  ·  " + source.PixelWidth + " × " + source.PixelHeight;
+            _frameInfo.Text = "帧 " + (_frameIndex + 1) + " / " + _frameCount;
+            _status.Text = _frameCount > 1
+                ? "正在预处理并编码 AVIF 第 " + (_frameIndex + 1) + " / " + _frameCount + " 帧…"
+                : "正在预处理并编码图片…";
+            if (_frameCount > 1)
+            {
+                _status.Text = "AVIF 第 " + (_frameIndex + 1) + " / " + _frameCount + " 帧已就绪。可切换帧，或添加提示后分割当前帧。";
+                return;
+            }
+            float[] input = ImageUtils.CreateInputTensor(source);
+            await System.Threading.Tasks.Task.Yield();
+            _embedding = await _engine.EncodeAsync(input);
+            _status.Text = "图片编码完成。添加提示后点击「开始分割」。";
+        }
+
         private async void OnSegmentClick(object sender, RoutedEventArgs e)
         {
-            if (_busy || _embedding == null || _original == null) return;
+            if (_busy || _original == null) return;
             if (_points.Count == 0 && _box == null)
             {
                 _status.Text = "请先添加至少一个点或一个框选提示。";
@@ -328,7 +412,14 @@ namespace Sam3SegmentationStudio
             }
             try
             {
-                SetBusy(true, "正在解码掩码…");
+                SetBusy(true, _embedding == null ? "正在编码当前 AVIF 帧…" : "正在解码掩码…");
+                if (_embedding == null)
+                {
+                    float[] input = ImageUtils.CreateInputTensor(_original);
+                    await System.Threading.Tasks.Task.Yield();
+                    _embedding = await _engine.EncodeAsync(input);
+                    _status.Text = "当前帧编码完成，正在解码掩码…";
+                }
                 var points = _points.Select(p => new PromptPoint { X = p.X, Y = p.Y, Label = p.Label }).ToList();
                 PromptBox box = _box == null ? null : new PromptBox { X1 = _box.X1, Y1 = _box.Y1, X2 = _box.X2, Y2 = _box.Y2 };
                 _result = await _engine.SegmentAsync(_embedding, points, box, _original.PixelWidth, _original.PixelHeight);
@@ -521,13 +612,51 @@ namespace Sam3SegmentationStudio
             }
         }
 
+        private async System.Threading.Tasks.Task SaveResultJson(bool overlay)
+        {
+            if (_result == null || _busy) return;
+            string path = SaveJsonPath(overlay ? "_叠加图.json" : "_掩膜.json");
+            if (path == null) return;
+            BitmapSource source = overlay ? _overlayImage.Source as BitmapSource : ImageUtils.CreateMask(_result);
+            string kind = overlay ? "overlay" : "mask";
+            try
+            {
+                SetBusy(true, "正在编码 AVIF 并导出 X-AnyLabeling JSON…");
+                await System.Threading.Tasks.Task.Run(() => XAnyLabelingExporter.Export(path, source, _result, kind));
+                _status.Text = "X-AnyLabeling JSON 已保存：" + path;
+            }
+            catch (Exception ex)
+            {
+                _status.Text = "JSON 导出失败：" + ex.GetBaseException().Message;
+                MessageBox.Show(this, ex.GetBaseException().Message, "JSON 导出失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private string SaveJsonPath(string suffix)
+        {
+            string name = string.IsNullOrEmpty(_imagePath) ? "sam3-result" : IOPath.GetFileNameWithoutExtension(_imagePath);
+            if (_frameCount > 1) name += "_帧" + (_frameIndex + 1).ToString("D4");
+            var dialog = new SaveFileDialog
+            {
+                Filter = "X-AnyLabeling JSON|*.json",
+                FileName = name + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + suffix,
+                AddExtension = true
+            };
+            return dialog.ShowDialog(this) == true ? dialog.FileName : null;
+        }
+
         private string SavePath(string suffix)
         {
             string name = string.IsNullOrEmpty(_imagePath) ? "sam3-result" : IOPath.GetFileNameWithoutExtension(_imagePath);
+            if (_frameCount > 1) name += "_帧" + (_frameIndex + 1).ToString("D4");
             var dialog = new SaveFileDialog
             {
                 Filter = "PNG 图片|*.png",
-                FileName = name + suffix,
+                FileName = name + "_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + suffix,
                 AddExtension = true
             };
             return dialog.ShowDialog(this) == true ? dialog.FileName : null;
@@ -568,11 +697,16 @@ namespace Sam3SegmentationStudio
         private void UpdateControls()
         {
             _openButton.IsEnabled = !_busy && _modelReady;
-            _segmentButton.IsEnabled = !_busy && _embedding != null && (_points.Count > 0 || _box != null);
+            _segmentButton.IsEnabled = !_busy && _original != null && (_embedding != null || _frameCount > 1) && (_points.Count > 0 || _box != null);
             _clearPromptsButton.IsEnabled = !_busy && _original != null;
             _clearResultButton.IsEnabled = !_busy && _result != null;
             _saveOverlayButton.IsEnabled = !_busy && _result != null;
             _saveMaskButton.IsEnabled = !_busy && _result != null;
+            _saveOverlayJsonButton.IsEnabled = !_busy && _result != null;
+            _saveMaskJsonButton.IsEnabled = !_busy && _result != null;
+            _frameControls.Visibility = _frameCount > 1 ? Visibility.Visible : Visibility.Collapsed;
+            _previousFrameButton.IsEnabled = !_busy && _frameIndex > 0;
+            _nextFrameButton.IsEnabled = !_busy && _frameIndex + 1 < _frameCount;
         }
 
         private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)

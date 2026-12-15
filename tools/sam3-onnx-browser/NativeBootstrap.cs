@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using ImageMagick;
 
 namespace Sam3SegmentationStudio
 {
@@ -13,7 +14,8 @@ namespace Sam3SegmentationStudio
         private static readonly Dictionary<string, long> Libraries = new Dictionary<string, long>
         {
             { "onnxruntime_providers_shared.dll", 22048 },
-            { "onnxruntime.dll", 13006392 }
+            { "onnxruntime.dll", 13006392 },
+            { "Magick.Native-Q8-x64.dll", 25172144 }
         };
         private static readonly List<IntPtr> Handles = new List<IntPtr>();
 
@@ -21,7 +23,7 @@ namespace Sam3SegmentationStudio
         {
             string directory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "EdgeIntelligence", "Sam3SegmentationStudio", "Native", "1.21.0");
+                "EdgeIntelligence", "Sam3SegmentationStudio", "Native", "1.21.0-avif15.1.2");
             Directory.CreateDirectory(directory);
             Assembly assembly = typeof(NativeBootstrap).Assembly;
             foreach (var item in Libraries)
@@ -39,11 +41,12 @@ namespace Sam3SegmentationStudio
                 if (handle == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error(), "无法加载内嵌原生库：" + name);
                 Handles.Add(handle);
             }
+            MagickNET.Initialize();
         }
 
         private static void Extract(Assembly assembly, string name, string target)
         {
-            string resourceName = "costura." + name + ".compressed";
+            string resourceName = "costura." + name.ToLowerInvariant() + ".compressed";
             using (Stream resource = assembly.GetManifestResourceStream(resourceName))
             {
                 if (resource == null) throw new InvalidOperationException("EXE 中缺少原生库资源：" + name);
