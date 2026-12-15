@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>渐进式动态图图像分割（TFJS 复现）</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>渐进式动态图图像分割</h1>
+      <p>Progressive Dynamic Graph · TFJS 复现（八边形初始化 → 上下文传播 → 迭代变形）</p>
+    </div>
+    <div class="backend" id="backend">后端：初始化中…</div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <h2>数据</h2>
+      <label class="field">
+        <span>测试图片</span>
+        <select id="image-select">
+          <option value="../../tests/织带分割测试_usbcam1_2612151030.avif">织带分割测试_usbcam1</option>
+          <option value="../../tests/织带分割测试_2612151030.avif">织带分割测试</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>本地图片</span>
+        <input type="file" id="file-input" accept="image/*" />
+      </label>
+
+      <h2>轮廓与网络</h2>
+      <label class="field">
+        <span>顶点数 N</span>
+        <select id="nodes">
+          <option value="128" selected>128</option>
+          <option value="256">256</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>迭代变形次数 t</span>
+        <select id="iterations">
+          <option value="3">3</option>
+          <option value="5" selected>5</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>训练步数</span>
+        <input type="number" id="steps" value="80" min="1" max="400" />
+      </label>
+      <label class="field">
+        <span>学习率</span>
+        <input type="number" id="lr" value="0.003" step="0.001" min="0.0001" max="0.05" />
+      </label>
+      <label class="field">
+        <span>边缘搜索半径</span>
+        <input type="number" id="radius" value="12" min="2" max="60" />
+      </label>
+
+      <div class="actions">
+        <button id="btn-init" class="primary">自动初始化</button>
+        <button id="btn-train" class="primary">开始训练</button>
+        <button id="btn-stop" disabled>停止</button>
+        <button id="btn-export">导出轮廓</button>
+      </div>
+      <p class="hint">在画布上拖拽可手动框选目标范围，随后自动初始化会使用该框。</p>
+
+      <h2>指标</h2>
+      <dl class="metrics">
+        <div><dt>初始化点距</dt><dd id="m-init">—</dd></div>
+        <div><dt>当前点距</dt><dd id="m-now">—</dd></div>
+        <div><dt>训练损失</dt><dd id="m-loss">—</dd></div>
+        <div><dt>已训练步数</dt><dd id="m-steps">0</dd></div>
+        <div><dt>推理耗时</dt><dd id="m-time">—</dd></div>
+      </dl>
+    </section>
+
+    <section class="stage">
+      <div class="canvas-wrap">
+        <canvas id="view"></canvas>
+        <div class="stage-badge" id="stage-badge">等待初始化</div>
+      </div>
+      <div class="controls-row">
+        <label class="field inline">
+          <span>查看迭代</span>
+          <input type="range" id="iter-range" min="0" max="1" value="0" />
+          <b id="iter-label">0</b>
+        </label>
+        <label class="check"><input type="checkbox" id="show-targets" checked /> 显示目标边界点</label>
+        <label class="check"><input type="checkbox" id="show-box" checked /> 显示初始框</label>
+      </div>
+    </section>
+
+    <section class="side">
+      <h2>损失曲线</h2>
+      <canvas id="chart" width="320" height="150"></canvas>
+      <h2>日志</h2>
+      <pre id="log" class="log"></pre>
+    </section>
+  </main>
+
+  <script src="../../TrainingWeb/vendor/tfjs/tf.min.js"></script>
+  <script src="js/pdg-core.js"></script>
+  <script src="js/pdg-image.js"></script>
+  <script src="js/pdg-app.js"></script>
+</body>
+</html>
