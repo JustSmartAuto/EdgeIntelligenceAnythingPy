@@ -318,6 +318,16 @@ footer a:hover {
     </div>
 
     <div class="panel">
+      <h2>数据集快照</h2>
+      <div class="hint" style="margin-bottom:10px">快照记录当前图片与标注的指纹，用于训练复现和变更审计。</div>
+      <label class="f"><span>名称（可留空）</span><input id="snapName" maxlength="80" placeholder="如：型号A_基线"></label>
+      <label class="f"><span>备注</span><input id="snapNote" maxlength="200" placeholder="可选"></label>
+      <button class="btn primary small" id="btnCreateSnapshot" style="width:100%">创建快照</button>
+      <div class="hint" id="snapshotMsg" style="margin-top:10px;display:none"></div>
+      <div id="snapshotList" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <div class="panel">
       <h2>扫描存图目录</h2>
       <label class="f"><span>根目录（留空用默认存图目录）</span><input id="scanRoot" placeholder="D:\WorkLog\ImageSaved"></label>
       <div class="row">
@@ -590,6 +600,108 @@ footer a:hover {
       });
     }
 
+    // ---------- 数据集快照 ----------
+    function fmtBytes(n) {
+      n = Number(n) || 0;
+      if (n >= 1024 * 1024 * 1024) return (n / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+      if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
+      if (n >= 1024) return (n / 1024).toFixed(0) + " KB";
+      return n + " B";
+    }
+
+    function showSnapshotMsg(text, isError) {
+      var el = document.getElementById("snapshotMsg");
+      el.textContent = text || "";
+      el.style.display = text ? "block" : "none";
+      el.style.color = isError ? "#c0392b" : "";
+    }
+
+    function renderSnapshots(data) {
+      var box = document.getElementById("snapshotList");
+      box.innerHTML = "";
+      var items = (data && data.snapshots) || [];
+      if (!items.length) {
+        box.innerHTML = '<div class="hint">还没有快照。创建后可用于训练复现与变更审计。</div>';
+        return;
+      }
+      items.forEach(function (snap) {
+        var row = document.createElement("div");
+        row.style.cssText = "border:1px solid var(--line);border-radius:9px;padding:9px 10px;display:flex;flex-direction:column;gap:4px;background:#fff";
+        var badge = snap.changed
+          ? '<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#fdecea;color:#c0392b">已变化</span>'
+          : '<span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#e8f7f1;color:#1ba27a">一致</span>';
+        row.innerHTML =
+          '<div style="display:flex;align-items:center;gap:6px">' +
+            '<b style="font-size:12.5px;flex:1;word-break:break-all"></b>' + badge +
+          '</div>' +
+          '<div style="font-size:11px;color:var(--ink-soft)"></div>' +
+          '<div style="font-size:10.5px;color:var(--ink-soft);font-family:monospace">sha256: ' + snap.shortDigest + '...</div>';
+        row.querySelector("b").textContent = snap.name;
+        row.querySelectorAll("div")[1].textContent =
+          "图片 " + snap.imageCount + " · 已标注 " + snap.annotatedCount + " · " +
+          fmtBytes(snap.byteSize) + " · " + fmtTime(snap.createdAt) +
+          (snap.note ? " · " + snap.note : "");
+        var actions = document.createElement("div");
+        actions.style.cssText = "display:flex;gap:6px;margin-top:2px";
+        var cmp = document.createElement("button");
+        cmp.className = "btn small";
+        cmp.textContent = "对比";
+        cmp.onclick = function () { compareSnapshot(snap.id); };
+        var del = document.createElement("button");
+        del.className = "btn small";
+        del.textContent = "删除";
+        del.onclick = function () { deleteSnapshot(snap); };
+        actions.appendChild(cmp);
+        actions.appendChild(del);
+        row.appendChild(actions);
+        box.appendChild(row);
+      });
+    }
+
+    function loadSnapshots() {
+      return api("/api/datasets/" + datasetId + "/snapshots")
+        .then(renderSnapshots)
+        .catch(function (e) { showSnapshotMsg("快照加载失败：" + e.message, true); });
+    }
+
+    function compareSnapshot(id) {
+      api("/api/dataset-snapshots/" + id + "/compare").then(function (res) {
+        var d = res.delta || {};
+        var parts = [];
+        if (d.imageCount) parts.push("图片 " + (d.imageCount > 0 ? "+" : "") + d.imageCount);
+        if (d.annotatedCount) parts.push("已标注 " + (d.annotatedCount > 0 ? "+" : "") + d.annotatedCount);
+        if (d.classCount) parts.push("类别 " + (d.classCount > 0 ? "+" : "") + d.classCount);
+        if (d.byteSize) parts.push("体积 " + (d.byteSize > 0 ? "+" : "") + fmtBytes(d.byteSize));
+        if (!res.changed) showSnapshotMsg("与快照内容一致。", false);
+        else showSnapshotMsg("内容已变化：" + (parts.length ? parts.join(" · ") : "指纹不同"), false);
+      }).catch(function (e) { showSnapshotMsg("对比失败：" + e.message, true); });
+    }
+
+    function deleteSnapshot(snap) {
+      if (!confirm("确定删除快照「" + snap.name + "」？")) return;
+      api("/api/dataset-snapshots/" + snap.id, { method: "DELETE" })
+        .then(function () { showSnapshotMsg("", false); toast("快照已删除"); return loadSnapshots(); })
+        .catch(function (e) { showSnapshotMsg("删除失败：" + e.message, true); });
+    }
+
+    document.getElementById("btnCreateSnapshot").onclick = function () {
+      var btn = this;
+      var name = document.getElementById("snapName").value.trim();
+      var note = document.getElementById("snapNote").value.trim();
+      btn.disabled = true;
+      btn.textContent = "创建中…";
+      function restore() { btn.disabled = false; btn.textContent = "创建快照"; }
+      api("/api/datasets/" + datasetId + "/snapshots", { method: "POST", body: { name: name, note: note } })
+        .then(function () {
+          document.getElementById("snapName").value = "";
+          document.getElementById("snapNote").value = "";
+          showSnapshotMsg("", false);
+          toast("快照已创建");
+          return loadSnapshots();
+        })
+        .then(restore, function (e) { restore(); showSnapshotMsg("创建失败：" + e.message, true); });
+    };
+
     document.getElementById("btnAddClass").onclick = function () {
       var name = document.getElementById("newClassName").value.trim();
       var tool = document.getElementById("newClassTool").value;
@@ -813,7 +925,7 @@ footer a:hover {
         .catch(function (e) { toast(e.message); });
     };
 
-    loadDataset().then(loadCameras).then(loadImages).catch(function (e) { toast(e.message); });
+    loadDataset().then(loadCameras).then(loadImages).then(loadSnapshots).catch(function (e) { toast(e.message); });
   }
 
   var page = document.body.getAttribute("data-page");

@@ -559,6 +559,34 @@ def _make_handler(server: DatasetServer):
                 if text is None:
                     return self.bad("该图片尚无标注", 404)
                 return self.send_text(200, "application/json; charset=utf-8", text)
+            if len(seg) == 3 and seg[0] == "datasets" and seg[2] == "snapshots":
+                dataset_id = int(seg[1])
+                if not store.get_dataset(dataset_id):
+                    return self.bad("数据集不存在", 404)
+                state = store.dataset_snapshot_state(dataset_id)
+                rows = store.list_dataset_snapshots(dataset_id)
+                return self.send_json(200, {
+                    "snapshots": [snapshot_dto(r, state["digest"]) for r in rows],
+                    "currentDigest": state["digest"],
+                    "imageCount": state["image_count"],
+                    "annotatedCount": state["annotated_count"],
+                })
+            if len(seg) == 2 and seg[0] == "dataset-snapshots":
+                row = store.get_dataset_snapshot(int(seg[1]))
+                if not row:
+                    return self.bad("快照不存在", 404)
+                state = store.dataset_snapshot_state(int(row["dataset_id"]))
+                return self.send_json(200, snapshot_dto(row, state["digest"]))
+            if len(seg) == 3 and seg[0] == "dataset-snapshots" and seg[2] == "compare":
+                result = store.compare_dataset_snapshot(int(seg[1]))
+                if not result:
+                    return self.bad("快照不存在", 404)
+                return self.send_json(200, {
+                    "changed": result["changed"],
+                    "snapshot": snapshot_dto(result["snapshot"]),
+                    "current": _camel(result["current"]),
+                    "delta": _camel(result["delta"]),
+                })
             if seg == ["training-runs"]:
                 return self.send_json(200, {"runs": [training_run_dto(r) for r in store.list_training_runs()]})
             if len(seg) == 2 and seg[0] == "training-runs":
@@ -746,6 +774,12 @@ def _make_handler(server: DatasetServer):
                 except Exception as exc:  # noqa: BLE001
                     return self.bad(f"断点保存失败：{exc}", 400)
                 return self.send_json(200, {"ok": True, "checkpoint": cp})
+            if len(seg) == 2 and seg[0] == "dataset-snapshots" and method == "DELETE":
+                ok = store.delete_dataset_snapshot(int(seg[1]))
+                return self.send_json(
+                    200 if ok else 404,
+                    {"ok": ok, "id": int(seg[1]), "message": "已删除" if ok else "快照不存在"},
+                )
             if len(seg) == 2 and seg[0] == "checkpoints" and method == "DELETE":
                 try:
                     server.checkpoints.delete(seg[1])
@@ -827,6 +861,21 @@ def _make_handler(server: DatasetServer):
                 if len(seg) == 4 and seg[2] == "images" and method == "DELETE":
                     ok = store.delete_image(dataset_id, int(seg[3]))
                     return self.send_json(200 if ok else 404, {"ok": ok, "id": int(seg[3]), "message": "已移除" if ok else "图片不存在"})
+                if len(seg) == 3 and seg[2] == "snapshots" and method == "POST":
+                    body = self.body_json()
+                    try:
+                        row = store.create_dataset_snapshot(
+                            dataset_id, body.get("name") or "", body.get("note") or ""
+                        )
+                    except ValueError as exc:
+                        return self.bad(str(exc), 404)
+                    except Exception as exc:  # noqa: BLE001
+                        return self.bad(f"创建快照失败：{exc}")
+                    return self.send_json(200, {
+                        "ok": True,
+                        "snapshot": snapshot_dto(row, str(row.get("digest") or "")),
+                        "message": "快照已创建",
+                    })
                 if len(seg) == 3 and seg[2] == "export" and method == "POST":
                     return self.start_export(dataset_id)
             self.bad("接口不存在：/" + "/".join(seg), 404)
@@ -958,6 +1007,16 @@ def dataset_dto(row: dict[str, Any]) -> dict[str, Any]:
 
 def class_dto(row: dict[str, Any]) -> dict[str, Any]:
     return _camel(row)
+
+
+def snapshot_dto(row: dict[str, Any], current_digest: str = "") -> dict[str, Any]:
+    data = dict(row)
+    data["class_counts"] = _json_list(data.pop("class_counts_json", ""))
+    data["split_counts"] = _json_load(data.pop("split_json", ""), {})
+    digest = str(data.get("digest") or "")
+    data["short_digest"] = digest[:12]
+    data["changed"] = bool(current_digest) and digest != current_digest
+    return _camel(data)
 
 
 def task_dto(row: dict[str, Any]) -> dict[str, Any]:

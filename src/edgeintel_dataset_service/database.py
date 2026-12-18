@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import re
 import sqlite3
@@ -226,6 +227,21 @@ CREATE TABLE IF NOT EXISTS training_run (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_run_time ON training_run(created_at);
+CREATE TABLE IF NOT EXISTS training_dataset_snapshot (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  dataset_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  note TEXT NOT NULL,
+  digest TEXT NOT NULL,
+  image_count INTEGER NOT NULL DEFAULT 0,
+  annotated_count INTEGER NOT NULL DEFAULT 0,
+  byte_size INTEGER NOT NULL DEFAULT 0,
+  class_count INTEGER NOT NULL DEFAULT 0,
+  class_counts_json TEXT NOT NULL,
+  split_json TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_snap_ds ON training_dataset_snapshot(dataset_id, created_at);
 """
 
     def _mariadb_ddl(self) -> str:
@@ -270,6 +286,14 @@ CREATE TABLE IF NOT EXISTS training_run (
   status VARCHAR(32) NOT NULL, error TEXT, backend VARCHAR(32), tfjs_version VARCHAR(32),
   weights_bytes BIGINT NOT NULL DEFAULT 0, model_json_gz LONGBLOB, weights_gz LONGBLOB,
   created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL, INDEX idx_run_time (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS training_dataset_snapshot (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT, dataset_id BIGINT NOT NULL, name VARCHAR(191) NOT NULL,
+  note TEXT NOT NULL, digest CHAR(64) NOT NULL, image_count INT NOT NULL DEFAULT 0,
+  annotated_count INT NOT NULL DEFAULT 0, byte_size BIGINT NOT NULL DEFAULT 0,
+  class_count INT NOT NULL DEFAULT 0, class_counts_json LONGTEXT NOT NULL,
+  split_json LONGTEXT NOT NULL, created_at BIGINT NOT NULL,
+  INDEX idx_snap_ds (dataset_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 """
 
@@ -814,6 +838,165 @@ FROM training_run WHERE id=:id
             self._open_locked()
             cur = self._execute("DELETE FROM training_run WHERE id=:id", {"id": int(run_id)})
             return cur.rowcount > 0
+
+    # ------------- 数据集快照（锁定训练时的数据与标注状态） -------------
+
+    def _snapshot_state_locked(self, dataset_id: int) -> dict[str, Any]:
+        """计算数据集当前内容指纹与统计。
+
+        指纹覆盖图片 ID/内容哈希/大小/划分、数据集类别，以及标注保存时间、形状数与分类标签。
+        任一图片增删、替换、重新标注或类别调整都会改变指纹，用于训练复现与变更审计。
+        """
+        rows = self._execute(
+            "SELECT id,sha256,size_bytes,annotated,COALESCE(split,'') AS split "
+            "FROM training_image WHERE dataset_id=:d ORDER BY id",
+            {"d": dataset_id},
+            fetch=True,
+        )
+        digest = hashlib.sha256()
+        split_counts: dict[str, int] = {}
+        annotated_count = 0
+        byte_size = 0
+        for row in rows:
+            split = str(row.get("split") or "")
+            digest.update(
+                f"{row['id']}:{row.get('sha256')}:{row.get('size_bytes')}:{split}\n".encode("utf-8")
+            )
+            key = split or "未划分"
+            split_counts[key] = split_counts.get(key, 0) + 1
+            annotated_count += int(row.get("annotated") or 0)
+            byte_size += int(row.get("size_bytes") or 0)
+
+        classes = self._execute(
+            "SELECT name,tool FROM training_dataset_class WHERE dataset_id=:d ORDER BY sort_order,id",
+            {"d": dataset_id},
+            fetch=True,
+        )
+        for item in classes:
+            digest.update(f"{item.get('name')}:{item.get('tool')}\n".encode("utf-8"))
+
+        annotations = self._execute(
+            "SELECT image_id,saved_at,shape_count,COALESCE(classify_label,'') AS label "
+            "FROM training_annotation WHERE dataset_id=:d ORDER BY image_id",
+            {"d": dataset_id},
+            fetch=True,
+        )
+        label_counts: dict[str, int] = {}
+        for item in annotations:
+            label = str(item.get("label") or "")
+            digest.update(
+                f"a:{item.get('image_id')}:{item.get('saved_at')}:{item.get('shape_count')}\n".encode("utf-8")
+            )
+            if label:
+                label_counts[label] = label_counts.get(label, 0) + 1
+
+        class_counts = [
+            {
+                "name": str(c.get("name") or ""),
+                "tool": str(c.get("tool") or ""),
+                "count": label_counts.get(str(c.get("name") or ""), 0),
+            }
+            for c in classes
+        ]
+        known = {str(c.get("name") or "") for c in classes}
+        for label, count in sorted(label_counts.items()):
+            if label not in known:
+                class_counts.append({"name": label, "tool": "", "count": count})
+
+        return {
+            "digest": digest.hexdigest(),
+            "image_count": len(rows),
+            "annotated_count": annotated_count,
+            "byte_size": byte_size,
+            "class_count": len(classes),
+            "class_counts": class_counts,
+            "split_counts": split_counts,
+        }
+
+    def dataset_snapshot_state(self, dataset_id: int) -> dict[str, Any]:
+        with self.lock:
+            self._open_locked()
+            return self._snapshot_state_locked(dataset_id)
+
+    def create_dataset_snapshot(self, dataset_id: int, name: str = "", note: str = "") -> dict[str, Any]:
+        with self.lock:
+            self._open_locked()
+            if not self.get_dataset(dataset_id):
+                raise ValueError("数据集不存在")
+            state = self._snapshot_state_locked(dataset_id)
+            ts = now_ms()
+            title = str(name or "").strip() or time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ts / 1000))
+            cur = self._execute(
+                "INSERT INTO training_dataset_snapshot(dataset_id,name,note,digest,image_count,annotated_count,"
+                "byte_size,class_count,class_counts_json,split_json,created_at) "
+                "VALUES(:d,:name,:note,:digest,:ic,:ac,:bs,:cc,:ccj,:sj,:t)",
+                {
+                    "d": dataset_id,
+                    "name": title[:191],
+                    "note": str(note or "")[:2000],
+                    "digest": state["digest"],
+                    "ic": state["image_count"],
+                    "ac": state["annotated_count"],
+                    "bs": state["byte_size"],
+                    "cc": state["class_count"],
+                    "ccj": json.dumps(state["class_counts"], ensure_ascii=False),
+                    "sj": json.dumps(state["split_counts"], ensure_ascii=False),
+                    "t": ts,
+                },
+            )
+            row = self.get_dataset_snapshot(int(cur.lastrowid or 0))
+            if row is None:
+                raise RuntimeError("快照写入后读取失败")
+            return row
+
+    def list_dataset_snapshots(self, dataset_id: int, limit: int = 100) -> list[dict[str, Any]]:
+        with self.lock:
+            self._open_locked()
+            return self._execute(
+                "SELECT s.*, d.name AS dataset_name FROM training_dataset_snapshot s "
+                "LEFT JOIN training_dataset d ON d.id=s.dataset_id "
+                "WHERE s.dataset_id=:d ORDER BY s.created_at DESC, s.id DESC LIMIT :limit",
+                {"d": dataset_id, "limit": max(1, int(limit))},
+                fetch=True,
+            )
+
+    def get_dataset_snapshot(self, snapshot_id: int) -> Optional[dict[str, Any]]:
+        with self.lock:
+            self._open_locked()
+            rows = self._execute(
+                "SELECT s.*, d.name AS dataset_name FROM training_dataset_snapshot s "
+                "LEFT JOIN training_dataset d ON d.id=s.dataset_id WHERE s.id=:id",
+                {"id": int(snapshot_id)},
+                fetch=True,
+            )
+            return rows[0] if rows else None
+
+    def delete_dataset_snapshot(self, snapshot_id: int) -> bool:
+        with self.lock:
+            self._open_locked()
+            cur = self._execute(
+                "DELETE FROM training_dataset_snapshot WHERE id=:id",
+                {"id": int(snapshot_id)},
+            )
+            return cur.rowcount > 0
+
+    def compare_dataset_snapshot(self, snapshot_id: int) -> Optional[dict[str, Any]]:
+        snapshot = self.get_dataset_snapshot(snapshot_id)
+        if not snapshot:
+            return None
+        current = self.dataset_snapshot_state(int(snapshot["dataset_id"]))
+        delta = {
+            "image_count": current["image_count"] - int(snapshot.get("image_count") or 0),
+            "annotated_count": current["annotated_count"] - int(snapshot.get("annotated_count") or 0),
+            "byte_size": current["byte_size"] - int(snapshot.get("byte_size") or 0),
+            "class_count": current["class_count"] - int(snapshot.get("class_count") or 0),
+        }
+        return {
+            "snapshot": snapshot,
+            "current": current,
+            "changed": current["digest"] != str(snapshot.get("digest") or ""),
+            "delta": delta,
+        }
 
     def close(self) -> None:
         with self.lock:
