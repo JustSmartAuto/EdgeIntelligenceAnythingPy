@@ -1,0 +1,23 @@
+{
+  "name": "patchcore-tfjs",
+  "version": "0.1.0",
+  "description": "PatchCore 工业异常检测 - TensorFlow.js 训练与推理移植",
+  "main": "predict.js",
+  "scripts": {
+    "train": "node train.js",
+    "predict": "node predict.js",
+    "evaluate": "node evaluate.js",
+    "smoke": "node test/smoke.js",
+    "parity": "node test/parity.js",
+    "demo": "node serve-demo.js",
+    "lint": "node --check config.js && node --check train.js && node --check predict.js && node --check evaluate.js && node --check serve-demo.js && node --check src/ops.js && node --check src/weights.js && node --check src/backbone.js && node --check src/patchmaker.js && node --check src/sampler.js && node --check src/patchcore.js && node --check src/metrics.js && node --check src/image.js && node --check src/dataset.js && node --check src/common.js && node --check browser/demo.js && node --check test/smoke.js && node --check test/parity.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-webgpu": "^4.22.0"
+  }
+}

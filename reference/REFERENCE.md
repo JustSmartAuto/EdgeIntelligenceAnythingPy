@@ -27,6 +27,8 @@
 | `liquid-glass-style/` | UI 素材 | 液态玻璃风格参考 | 31.2 MB | 59 | 界面材质与动效参考（未直接引用） |
 | `craft-anything-main/` | 独立桌面应用 | storytold/craft-anything（MIT OR Apache-2.0） | 29.4 MB | 1 534 | AI 辅助软件分析/重建的工程结构参考 |
 | `cognex-vidi-icons/` | 图标素材 | Cognex ViDi Training UI（专有） | 0.4 MB | 55 | 图标与交互素材的视觉参考 |
+| `patchcore-inspection-main/` | PyTorch 算法上游 | Amazon Research PatchCore（Apache-2.0） | 0.3 MB | 40 | PatchCore 训练/推理与 MVTec 评估基线 |
+| `patchcore-tfjs/` | TF.js 移植 | 本项目内部（Apache-2.0） | 0.2 MB | 23 | PatchCore 建库/推理/热图/评估的浏览器与 Node 实现（未接入） |
 
 总体积约 **560 MB**（以上均为不含 `node_modules/` 的源码体积）。`sift-tfjs` 本地安装的 `node_modules/` 约 272 MB、其它 TF.js 工程也各自带有依赖目录，均已被根 `.gitignore` 忽略。
 
@@ -230,6 +232,24 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 
 ---
 
+## 17. patchcore-tfjs — PatchCore 异常检测的 TensorFlow.js 移植
+
+把 [`patchcore-inspection-main`](patchcore-inspection-main/)（Roth et al. 2021，<https://arxiv.org/abs/2106.08265>）的建库（正常样本特征 + coreset）与推理（patch 最近邻 → 热图）完整移植到 TF.js，主干为 torchvision `wide_resnet50_2` 的等价实现（BatchNorm 折叠）。
+
+- 目录：[patchcore-tfjs/](patchcore-tfjs/)，Apache-2.0；上游：[patchcore-inspection-main/](patchcore-inspection-main/)（Apache-2.0）
+- 入口：
+  - [README.md](patchcore-tfjs/README.md)：结构映射、参数映射、实测结果与踩坑记录
+  - [scripts/convert_weights.py](patchcore-tfjs/scripts/convert_weights.py)：torchvision → `weights.bin` + `manifest.json`（`--verify` 校验拓扑、`--pretrained` 导出 ImageNet 权重）
+  - [scripts/export_reference.py](patchcore-tfjs/scripts/export_reference.py)：合成数据集 + 直接调用原仓库数学实现的参考输出
+  - [src/patchcore.js](patchcore-tfjs/src/patchcore.js)、[src/backbone.js](patchcore-tfjs/src/backbone.js)、[src/sampler.js](patchcore-tfjs/src/sampler.js)
+  - [train.js](patchcore-tfjs/train.js)、[predict.js](patchcore-tfjs/predict.js)、[evaluate.js](patchcore-tfjs/evaluate.js)、[serve-demo.js](patchcore-tfjs/serve-demo.js)
+  - [test/parity.js](patchcore-tfjs/test/parity.js)、[test/smoke.js](patchcore-tfjs/test/smoke.js)
+- 对齐结果：预处理 `2.4e-7`、layer2 `7.5e-8`、layer3 `3.9e-8`、patch 特征 `7.7e-7`、patch 分数 `5.5e-7`、图像分数 `4.5e-7`、异常图 `3.4e-7`（tiny 主干，64×64）。
+- 与主工程关系：**未接入**。主工程 `TrainingWeb/` 目前没有无监督异常检测模块，本工程作为后续「PatchCore 异常检测工作台」的算法与权重来源。
+- 注意：Node 纯 CPU 只适合小图/小主干，真实 224×224 + Wide-ResNet50-2 建议走浏览器 WebGPU 或 `@tensorflow/tfjs-node`；`greedy` 采样需要 N×N 距离矩阵，实现上限 `N ≤ 20000`。
+
+---
+
 ## 与主工程的对应关系
 
 | 主工程文件 | 参考来源 | 说明 |
@@ -246,6 +266,7 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 | `TrainingWeb/vendor/tfjs/*.js` | npm 发行版（非 `tfjs-master` 源码） | 离线运行所需的压缩构建 |
 | `assets/solid-glass.css` | `solid-glass-main/` | 仅借用视觉语言，未引入 React 组件 |
 | `TrainingWeb/js/model-detect.js`、`model-segment.js` | 无直接上游 | 本项目自研的轻量网格检测与 U-Net-lite |
+| 尚未接入 | `patchcore-tfjs/` | 无监督异常检测（PatchCore）候选实现，接入方式与 `TrainingWeb/nanosam/` 相同 |
 
 ## 许可证与合规
 
