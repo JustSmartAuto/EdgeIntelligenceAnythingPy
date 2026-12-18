@@ -1,0 +1,153 @@
+{
+  "start": "/anomaly/",
+  "files": 29,
+  "bytes": 354253,
+  "items": [
+    {
+      "path": "/anomaly/index.html",
+      "bytes": 25636,
+      "type": "text/html; charset=utf-8"
+    },
+    {
+      "path": "/anomaly/gallery/tile-crack-002.jpg",
+      "bytes": 20374,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/tile-good-005.jpg",
+      "bytes": 20292,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/tile-rough-000.jpg",
+      "bytes": 20223,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/tile-good-000.jpg",
+      "bytes": 19980,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/tile-oil-000.jpg",
+      "bytes": 19904,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/tile-gray_stroke-000.jpg",
+      "bytes": 19839,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/tile-glue_strip-000.jpg",
+      "bytes": 19524,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/metal_nut-good-000.jpg",
+      "bytes": 12218,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/_astro/Base.DKAivlqM.css",
+      "bytes": 12050,
+      "type": "text/css; charset=utf-8"
+    },
+    {
+      "path": "/anomaly/gallery/metal_nut-good-005.jpg",
+      "bytes": 11906,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/metal_nut-scratch-001.jpg",
+      "bytes": 11861,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/metal_nut-bent-000.jpg",
+      "bytes": 11554,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/bottle-broken_small-000.jpg",
+      "bytes": 10882,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/bottle-good-005.jpg",
+      "bytes": 10808,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/metal_nut-color-000.jpg",
+      "bytes": 10649,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/bottle-good-000.jpg",
+      "bytes": 10622,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/bottle-contamination-001.jpg",
+      "bytes": 10419,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/bottle-broken_large-000.jpg",
+      "bytes": 10274,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/metal_nut-flip-000.jpg",
+      "bytes": 9711,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/screw-thread_side-000.jpg",
+      "bytes": 7546,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/screw-scratch_head-000.jpg",
+      "bytes": 7526,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/screw-manipulated_front-000.jpg",
+      "bytes": 7504,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/screw-thread_top-000.jpg",
+      "bytes": 7488,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/screw-good-005.jpg",
+      "bytes": 7460,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/screw-good-000.jpg",
+      "bytes": 7312,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/anomaly/gallery/screw-scratch_neck-000.jpg",
+      "bytes": 6837,
+      "type": "image/jpeg"
+    },
+    {
+      "path": "/_astro/index.astro_astro_type_script_index_0_lang.CK15C2BV.js",
+      "bytes": 3628,
+      "type": "text/javascript; charset=utf-8"
+    },
+    {
+      "path": "/favicon.svg",
+      "bytes": 226,
+      "type": "image/svg+xml"
+    }
+  ],
+  "errors": []
+}
