@@ -1,27 +1,27 @@
 # PatchCore 离线异常检测（PatchCoreBrowser）
 
-把 [reference/patchcore-tfjs](../../reference/patchcore-tfjs) 的 TF.js 实现打包成的**独立离线小工具**：单个 EXE 内嵌网页、TF.js 运行时、主干权重、memory bank 与示例图片，双击即用，不依赖 Node/Python/网络。
+把 [reference/patchcore-tfjs](../../reference/patchcore-tfjs) 的 TF.js 实现打包成的**独立离线小工具**：单个 EXE 内嵌网页、TF.js 运行时、主干权重、memory bank、示例图片以及 **WebView2 界面**，双击即用，不依赖 Node/Python/网络。
 
 打包方式参考 [tools/sam3-onnx-browser](../sam3-onnx-browser)：`dotnet build` 出单文件 EXE + 应用图标。
 
 ## 使用
 
 ```powershell
-.\dist\PatchCoreBrowser.exe        # 启动本地服务并自动打开默认浏览器
+.\dist\PatchCoreBrowser.exe        # 打开内嵌 WebView2 窗口
 ```
 
-窗口里会显示本地地址（`http://127.0.0.1:<随机端口>/`），可再次打开或复制。
-
-- 页面左上「选择图片」可上传任意图片；「随机测试样例」用内置的合成纹理样本演示。
+- 窗口顶部工具条：地址、刷新、外部浏览器、退出；底部显示模型来源与加载状态。
+- 页面内「选择图片」可上传任意图片，「随机测试样例」用内置合成纹理样本演示。
 - 分数 = 每个 patch 到 memory bank 的最近邻平方 L2 距离的图像级最大值（与原工程一致），**不同模型/类别之间不可比较**。
 - 右侧异常热图：patch 分数 → 双线性放大 → 高斯平滑（σ=4）。
+- 若系统缺少 WebView2 Runtime，窗口会给出提示并自动改用外部浏览器打开同一地址。
 
 命令行参数：
 
 | 参数 | 说明 |
 | --- | --- |
 | `--port <n>` | 指定端口（默认随机空闲端口） |
-| `--no-browser` | 启动服务但不自动开浏览器 |
+| `--no-browser` | 不自动回退到外部浏览器 |
 | `--serve-only` | 无界面模式，仅供脚本/无桌面环境调用 |
 
 ## 替换为自己的模型
@@ -47,15 +47,17 @@
 ```
 patchcore-browser/
 ├── PatchCoreBrowser.csproj      # net48 WinExe，web/ 全部作为内嵌资源
-├── Program.cs                   # 本地 HTTP 服务 + 启动窗口（WinForms）
+├── Program.cs                   # 本地 HTTP 服务 + WebView2 主窗口（含外部浏览器回退）
+├── FodyWeavers.xml              # Costura：把 WebView2 托管 DLL 并入 EXE
 ├── build.ps1                    # 构建并复制到 dist/
 ├── Assets/patchcore.ico|png     # 应用图标（EXE 图标 + 页面 favicon）
+├── native/WebView2Loader.dll    # WebView2 原生加载器（构建时内嵌，运行时解压到临时目录）
 ├── web/                         # 内嵌的离线站点（来自 reference/patchcore-tfjs）
 │   ├── index.html  demo.js  samples.json  samples/*.png  patchcore.ico
 │   ├── src/*.js                 # PatchCore TF.js 实现（ops/backbone/patchcore/...）
 │   ├── vendor/tf.min.js  tf-backend-webgpu.min.js
 │   └── model/                   # 内置示例模型（tiny 主干 + bank）
-└── dist/PatchCoreBrowser.exe    # 构建产物（可直接分发）
+└── dist/PatchCoreBrowser.exe    # 构建产物（单文件，可直接分发）
 ```
 
 资源映射约定：EXE 内资源名形如 `pcwebsrc\ops.js`，HTTP 路径 `/src/ops.js` 直接对应；`/tf.js`、`/tf-backend-webgpu.js`、`/model/*`、`/backbone/*`、`/samples/*`、`/samples.json`、`/patchcore.ico` 由 `Program.cs` 路由。
@@ -70,7 +72,9 @@ patchcore-browser/
 
 ## 已知限制
 
+- 需要系统安装 **WebView2 Runtime**（Windows 10/11 通常随 Edge 自带；缺失时回退到外部浏览器）。
+- 首次构建需联网还原 `Microsoft.Web.WebView2` 与 `Costura.Fody` 包；产物本身离线可用。
 - 内置示例模型是随机初始化的 tiny 主干，分数没有实际意义；真实精度取决于 ImageNet 主干与真实训练数据。
 - 浏览器后端优先 WebGPU，其次 WebGL，最后 CPU；WebGL 首次推理含着色器编译约需数秒。
-- 每次只能服务本机回环地址，不做局域网共享；关闭窗口即停止服务。
-- 上传图片只在浏览器内存中处理，不上传、不落盘。
+- 服务只监听本机回环地址，不做局域网共享；关闭窗口即停止服务。
+- 上传图片只在 WebView2 内存中处理，不上传、不落盘。

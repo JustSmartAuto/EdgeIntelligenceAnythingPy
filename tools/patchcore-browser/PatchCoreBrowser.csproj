@@ -16,10 +16,15 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="Costura.Fody" Version="6.0.0" PrivateAssets="All" />
+    <PackageReference Include="Fody" Version="6.8.2" PrivateAssets="All" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- web 目录整体内嵌为资源，路径形如 pcwebsrc\ops.js（MSBuild 会去掉 LogicalName 中的 '|'） -->
     <EmbeddedResource Include="web\**\*" LogicalName="pcweb%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- WebView2 原生加载器：运行时解压到临时目录并 LoadLibrary，保持单文件分发 -->
+    <EmbeddedResource Include="native\WebView2Loader.dll" LogicalName="native.WebView2Loader.dll" />
   </ItemGroup>
 </Project>

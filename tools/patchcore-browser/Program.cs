@@ -6,10 +6,14 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
 
 namespace PatchCoreBrowser
 {
@@ -29,6 +33,7 @@ namespace PatchCoreBrowser
             }
 
             Assets.Load();
+            EnsureWebView2Loader();
             LocalServer server;
             try
             {
@@ -48,11 +53,9 @@ namespace PatchCoreBrowser
                 while (true) Thread.Sleep(1000);
             }
 
-            if (openBrowser) OpenInBrowser(server.Url);
-
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm(server));
+            Application.Run(new MainForm(server, openBrowser));
         }
 
         public static void OpenInBrowser(string url)
@@ -66,9 +69,38 @@ namespace PatchCoreBrowser
                 MessageBox.Show("无法打开浏览器：" + ex.Message + "\n请手动访问 " + url, "PatchCore 离线检测");
             }
         }
+
+        [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr LoadLibrary(string lpFileName);
+
+        [DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool SetDllDirectory(string lpPathName);
+
+        /// <summary>把内嵌的 WebView2Loader.dll 解压到临时目录并预加载，避免依赖外部文件。</summary>
+        private static void EnsureWebView2Loader()
+        {
+            try
+            {
+                var bytes = Assets.ReadResource("native.WebView2Loader.dll");
+                if (bytes == null) return;
+                string dir = Path.Combine(Path.GetTempPath(), "PatchCoreBrowser", "native");
+                Directory.CreateDirectory(dir);
+                string file = Path.Combine(dir, "WebView2Loader.dll");
+                if (!File.Exists(file) || new FileInfo(file).Length != bytes.Length)
+                {
+                    File.WriteAllBytes(file, bytes);
+                }
+                SetDllDirectory(dir);
+                LoadLibrary(file);
+            }
+            catch
+            {
+                // 加载失败时 WebView2 会给出明确错误并回退到外部浏览器
+            }
+        }
     }
 
-    /// <summary>内嵌的 web/ 资源（LogicalName = pcweb|相对路径）。</summary>
+    /// <summary>内嵌的 web/ 资源（资源名 = pcweb + 相对路径）。</summary>
     internal static class Assets
     {
         private static readonly Dictionary<string, string> Map =
@@ -85,6 +117,24 @@ namespace PatchCoreBrowser
                 {
                     Map[name.Substring(5).Replace('\\', '/')] = name;
                 }
+            }
+        }
+
+        /// <summary>按完整资源名读取（用于 native/WebView2Loader.dll 等非 web 资源）。</summary>
+        public static byte[] ReadResource(string resourceName)
+        {
+            using (var stream = _asm.GetManifestResourceStream(resourceName))
+            {
+                if (stream == null) return null;
+                var buffer = new byte[stream.Length];
+                int read = 0;
+                while (read < buffer.Length)
+                {
+                    int n = stream.Read(buffer, read, buffer.Length - read);
+                    if (n <= 0) break;
+                    read += n;
+                }
+                return buffer;
             }
         }
 
@@ -217,8 +267,8 @@ namespace PatchCoreBrowser
             {
                 try
                 {
-                    client.ReceiveTimeout = 10000;
-                    client.SendTimeout = 10000;
+                    client.ReceiveTimeout = 20000;
+                    client.SendTimeout = 20000;
                     var stream = client.GetStream();
                     string requestLine = ReadLine(stream);
                     if (string.IsNullOrEmpty(requestLine))
@@ -226,7 +276,6 @@ namespace PatchCoreBrowser
                         Respond(stream, 400, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes("Bad Request"));
                         return;
                     }
-                    // 读掉剩余请求头
                     string line;
                     do { line = ReadLine(stream); } while (!string.IsNullOrEmpty(line));
 
@@ -264,10 +313,8 @@ namespace PatchCoreBrowser
             mime = "application/octet-stream";
             string path = urlPath == "/" ? "/index.html" : urlPath;
 
-            // 兼容前端的固定入口
             if (path == "/tf.js") path = "/vendor/tf.min.js";
             else if (path == "/tf-backend-webgpu.js") path = "/vendor/tf-backend-webgpu.min.js";
-            else if (path == "/demo.js") path = "/demo.js";
 
             if (path.StartsWith("/model/", StringComparison.Ordinal))
             {
@@ -346,18 +393,21 @@ namespace PatchCoreBrowser
         }
     }
 
+    /// <summary>主窗口：顶部工具条 + WebView2 内嵌页面。</summary>
     internal sealed class MainForm : Form
     {
         private readonly LocalServer _server;
+        private readonly WebView2 _web;
+        private readonly Label _status;
+        private bool _autoOpenedExternal;
 
-        public MainForm(LocalServer server)
+        public MainForm(LocalServer server, bool openExternalBrowser)
         {
             _server = server;
             Text = "PatchCore 离线异常检测 v1.0";
-            FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(520, 260);
+            ClientSize = new Size(1080, 760);
+            MinimumSize = new Size(900, 600);
             BackColor = Color.FromArgb(15, 17, 21);
             ForeColor = Color.FromArgb(230, 232, 238);
             Font = new Font("Microsoft YaHei UI", 9f);
@@ -369,92 +419,139 @@ namespace PatchCoreBrowser
             }
             catch { }
 
+            // ---------- 顶部工具条 ----------
+            var bar = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 46,
+                BackColor = Color.FromArgb(23, 26, 33),
+                Padding = new Padding(12, 0, 12, 0),
+            };
+
             var title = new Label
             {
                 Text = "PatchCore · 离线异常检测",
-                Font = new Font("Microsoft YaHei UI", 14f, FontStyle.Bold),
+                Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold),
                 ForeColor = Color.White,
                 AutoSize = true,
-                Location = new Point(24, 22),
+                Location = new Point(14, 13),
             };
 
-            var sub = new Label
-            {
-                Text = "TensorFlow.js 推理 · 全部资源内嵌，无需联网",
-                ForeColor = Color.FromArgb(152, 160, 179),
-                AutoSize = true,
-                Location = new Point(26, 56),
-            };
-
-            var urlLabel = new Label
+            var url = new LinkLabel
             {
                 Text = server.Url,
-                ForeColor = Color.FromArgb(76, 154, 255),
+                LinkColor = Color.FromArgb(76, 154, 255),
+                ActiveLinkColor = Color.White,
                 AutoSize = true,
-                Location = new Point(26, 96),
-                Font = new Font("Consolas", 10f),
+                Location = new Point(260, 14),
+                Font = new Font("Consolas", 9.5f),
+            };
+            url.LinkClicked += (s, e) => Program.OpenInBrowser(_server.Url);
+
+            var refresh = MakeButton("刷新", Color.FromArgb(42, 48, 64), Color.White);
+            refresh.Click += (s, e) => { try { _web.CoreWebView2?.Reload(); } catch { } };
+
+            var external = MakeButton("外部浏览器", Color.FromArgb(42, 48, 64), Color.White);
+            external.Click += (s, e) => Program.OpenInBrowser(_server.Url);
+
+            var quit = MakeButton("退出", Color.FromArgb(255, 92, 72), Color.FromArgb(24, 10, 8));
+            quit.Click += (s, e) => Close();
+
+            bar.Controls.AddRange(new Control[] { title, url, refresh, external, quit });
+            bar.Resize += (s, e) =>
+            {
+                quit.Left = bar.Width - quit.Width - 14;
+                external.Left = quit.Left - external.Width - 8;
+                refresh.Left = external.Left - refresh.Width - 8;
             };
 
-            var modelLabel = new Label
+            // ---------- WebView2 ----------
+            _web = new WebView2 { Dock = DockStyle.Fill };
+
+            // ---------- 底部状态 ----------
+            var bottom = new Panel
             {
+                Dock = DockStyle.Bottom,
+                Height = 26,
+                BackColor = Color.FromArgb(23, 26, 33),
+            };
+            _status = new Label
+            {
+                Dock = DockStyle.Fill,
+                ForeColor = Color.FromArgb(140, 148, 165),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Padding = new Padding(12, 0, 12, 0),
                 Text = server.UsingExternalModel
                     ? "模型来源：exe 同目录 model\\（外部模型）"
                     : "模型来源：内嵌示例模型（tiny 主干 + 合成数据 memory bank）",
-                ForeColor = Color.FromArgb(152, 160, 179),
-                AutoSize = true,
-                Location = new Point(26, 122),
             };
+            bottom.Controls.Add(_status);
 
-            var open = new Button
+            Controls.Add(_web);
+            Controls.Add(bottom);
+            Controls.Add(bar);
+
+            Shown += async (s, e) =>
             {
-                Text = "在浏览器中打开",
-                Location = new Point(26, 160),
-                Size = new Size(140, 34),
+                await InitializeWebViewAsync(openExternalBrowser);
+            };
+            FormClosing += (s, e) =>
+            {
+                try { _web.Dispose(); } catch { }
+                _server.Stop();
+            };
+        }
+
+        private static Button MakeButton(string text, Color back, Color fore)
+        {
+            var button = new Button
+            {
+                Text = text,
+                Size = new Size(text.Length > 3 ? 96 : 64, 28),
+                Top = 9,
                 FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(76, 154, 255),
-                ForeColor = Color.FromArgb(8, 17, 31),
+                BackColor = back,
+                ForeColor = fore,
+                TabStop = false,
             };
-            open.FlatAppearance.BorderSize = 0;
-            open.Click += (s, e) => Program.OpenInBrowser(_server.Url);
+            button.FlatAppearance.BorderSize = 0;
+            return button;
+        }
 
-            var copy = new Button
+        private async Task InitializeWebViewAsync(bool openExternalBrowser)
+        {
+            try
             {
-                Text = "复制地址",
-                Location = new Point(176, 160),
-                Size = new Size(100, 34),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(42, 48, 64),
-                ForeColor = Color.White,
-            };
-            copy.FlatAppearance.BorderSize = 0;
-            copy.Click += (s, e) =>
-            {
-                try { Clipboard.SetText(_server.Url); } catch { }
-            };
+                string userData = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "PatchCoreBrowser", "WebView2");
+                Directory.CreateDirectory(userData);
 
-            var quit = new Button
-            {
-                Text = "退出",
-                Location = new Point(286, 160),
-                Size = new Size(100, 34),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(42, 48, 64),
-                ForeColor = Color.White,
-            };
-            quit.FlatAppearance.BorderSize = 0;
-            quit.Click += (s, e) => Close();
+                var env = await CoreWebView2Environment.CreateAsync(null, userData);
+                await _web.EnsureCoreWebView2Async(env);
 
-            var hint = new Label
+                var core = _web.CoreWebView2;
+                core.Settings.AreDevToolsEnabled = false;
+                core.Settings.AreDefaultContextMenusEnabled = false;
+                core.Settings.IsStatusBarEnabled = false;
+                core.Settings.IsZoomControlEnabled = true;
+                core.NavigationCompleted += (s, e) =>
+                {
+                    _status.Text = e.IsSuccess
+                        ? "已加载 · " + _server.Url
+                        : "页面加载失败：" + (e.WebErrorStatus.ToString());
+                };
+                core.Navigate(_server.Url);
+            }
+            catch (Exception ex)
             {
-                Text = "提示：把训练好的模型目录放到 exe 旁的 model\\ 下即可替换内置示例。",
-                ForeColor = Color.FromArgb(120, 128, 145),
-                AutoSize = false,
-                Size = new Size(470, 40),
-                Location = new Point(26, 205),
-            };
-
-            Controls.AddRange(new Control[] { title, sub, urlLabel, modelLabel, open, copy, quit, hint });
-            FormClosing += (s, e) => _server.Stop();
+                _status.Text = "WebView2 不可用：" + ex.Message;
+                if (openExternalBrowser && !_autoOpenedExternal)
+                {
+                    _autoOpenedExternal = true;
+                    Program.OpenInBrowser(_server.Url);
+                }
+            }
         }
     }
 }
