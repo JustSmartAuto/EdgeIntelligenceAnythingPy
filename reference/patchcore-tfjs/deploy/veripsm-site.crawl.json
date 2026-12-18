@@ -1,0 +1,53 @@
+{
+  "start": "/veripsm/",
+  "files": 8,
+  "bytes": 151752,
+  "items": [
+    {
+      "path": "/veripsm/index.html",
+      "bytes": 53292,
+      "type": "text/html; charset=utf-8"
+    },
+    {
+      "path": "/fonts/inter-latin-600-normal.woff2",
+      "bytes": 24452,
+      "type": "font/woff2"
+    },
+    {
+      "path": "/fonts/inter-latin-500-normal.woff2",
+      "bytes": 24272,
+      "type": "font/woff2"
+    },
+    {
+      "path": "/fonts/inter-latin-400-normal.woff2",
+      "bytes": 23664,
+      "type": "font/woff2"
+    },
+    {
+      "path": "/_astro/Base.DKAivlqM.css",
+      "bytes": 12050,
+      "type": "text/css; charset=utf-8"
+    },
+    {
+      "path": "/veripsm/how-it-works/index.html",
+      "bytes": 7368,
+      "type": "text/html; charset=utf-8"
+    },
+    {
+      "path": "/_astro/index.astro_astro_type_script_index_0_lang.Cuogxp3k.js",
+      "bytes": 6428,
+      "type": "text/javascript; charset=utf-8"
+    },
+    {
+      "path": "/favicon.svg",
+      "bytes": 226,
+      "type": "image/svg+xml"
+    }
+  ],
+  "errors": [],
+  "out_of_scope_refs": [
+    "/",
+    "/about-this-site/",
+    "/anomaly/"
+  ]
+}
