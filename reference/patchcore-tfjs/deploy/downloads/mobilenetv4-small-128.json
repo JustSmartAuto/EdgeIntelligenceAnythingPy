@@ -1,0 +1,48 @@
+{
+  "architecture": "mobilenetv4_conv_small.e2400_r224_in1k",
+  "upstream": "https://huggingface.co/timm/mobilenetv4_conv_small.e2400_r224_in1k/tree/331fb803779522b685cf942e15f914fb6741c1eb",
+  "upstream_revision": "331fb803779522b685cf942e15f914fb6741c1eb",
+  "upstream_weights_url": "https://huggingface.co/timm/mobilenetv4_conv_small.e2400_r224_in1k/resolve/331fb803779522b685cf942e15f914fb6741c1eb/model.safetensors",
+  "upstream_weights_sha256": "7a7102ec18f62bbfb555b6fe829bbb5af749516b84174926c29ffdfdfc03aec4",
+  "license": "Apache-2.0",
+  "trained_on": "ImageNet-1k",
+  "exporter_timm_version": "1.0.30",
+  "format_version": 1,
+  "input_size": 128,
+  "feature_nodes": [
+    5,
+    29
+  ],
+  "feature_modules": [
+    "blocks.1",
+    "blocks.2"
+  ],
+  "feature_strides": [
+    8,
+    16
+  ],
+  "feature_channels": [
+    64,
+    96
+  ],
+  "grid": [
+    16,
+    16
+  ],
+  "feature_dim": 160,
+  "nodes": 29,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "aggregation": "3x3 average pool, stride=1, zero padding included; bilinear stride16 to stride8, align_corners=False; concatenate; no L2 normalization",
+  "file": "mobilenetv4-small-128.pcm",
+  "bytes": 1258184,
+  "sha256": "01c46a4de869c2f4deb9fcdb7662ae0a4a80333402f574458a7e4c3a7ec1682d"
+}

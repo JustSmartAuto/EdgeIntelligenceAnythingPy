@@ -1,0 +1,24 @@
+{
+  "format_version": 1,
+  "default_model": "mobilenetv4-small-128.pcm",
+  "models": [
+    {
+      "id": "small",
+      "file": "mobilenetv4-small-128.pcm",
+      "sha256": "01c46a4de869c2f4deb9fcdb7662ae0a4a80333402f574458a7e4c3a7ec1682d",
+      "capacity_rank": 1
+    },
+    {
+      "id": "medium",
+      "file": "mobilenetv4-medium-128.pcm",
+      "sha256": "11b1a1aa61867fe4a8de3861678914faa3dd973182d26b09053178ebc1b7f62a",
+      "capacity_rank": 2
+    },
+    {
+      "id": "large",
+      "file": "mobilenetv4-large-128.pcm",
+      "sha256": "51d375046cdd7887a11f0ed61a65c1d700611b7b08220cab9724d3a7174d5f7f",
+      "capacity_rank": 3
+    }
+  ]
+}
