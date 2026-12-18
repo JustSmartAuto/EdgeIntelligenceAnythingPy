@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <LangVersion>8.0</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AssemblyName>PatchCoreBrowser</AssemblyName>
+    <RootNamespace>PatchCoreBrowser</RootNamespace>
+    <ApplicationIcon>Assets\patchcore.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Description>PatchCore 离线异常检测浏览器工具（TF.js）</Description>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- web 目录整体内嵌为资源，路径形如 pcwebsrc\ops.js（MSBuild 会去掉 LogicalName 中的 '|'） -->
+    <EmbeddedResource Include="web\**\*" LogicalName="pcweb%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
