@@ -7,76 +7,222 @@
 <link rel="icon" href="/patchcore.ico" type="image/x-icon">
 <style>
   :root {
-    color-scheme: dark;
-    --bg: #0f1115;
-    --panel: #171a21;
-    --line: #262b36;
-    --text: #e6e8ee;
-    --muted: #98a0b3;
-    --accent: #4c9aff;
-    --danger: #ff6b6b;
+    color-scheme: light;
+    --accent: #b07d2b;
+    --accent-strong: #96661f;
+    --accent-soft: rgba(176, 125, 43, 0.14);
+    --bg: #f2ebdf;
+    --panel: rgba(255, 252, 246, 0.68);
+    --line: rgba(122, 92, 52, 0.16);
+    --line-strong: rgba(122, 92, 52, 0.28);
+    --text: #3d3325;
+    --muted: #8b7b63;
+    --danger: #b85c52;
+    --green: #3f9b6e;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(90, 66, 35, 0.05), 0 10px 28px rgba(90, 66, 35, 0.09);
+    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.78), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
   }
   * { box-sizing: border-box; }
+  html { min-height: 100%; background: var(--bg); }
   body {
+    min-height: 100vh;
     margin: 0;
-    background: var(--bg);
+    background:
+      radial-gradient(1100px 760px at 10% -12%, rgba(212, 170, 96, 0.24), transparent 62%),
+      radial-gradient(900px 680px at 108% 8%, rgba(196, 150, 80, 0.16), transparent 58%),
+      linear-gradient(158deg, #f8f3e9 0%, #f0e8da 52%, #e9ddc9 100%);
+    background-attachment: fixed;
     color: var(--text);
-    font: 14px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    font: 14px/1.6 "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   }
+  button, input { font: inherit; }
+  button, label.file { -webkit-tap-highlight-color: transparent; }
+  ::selection { background: rgba(176, 125, 43, 0.22); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(150, 115, 70, 0.28);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(150, 115, 70, 0.45); background-clip: content-box; }
+
   header {
-    padding: 18px 24px;
+    padding: 18px 28px;
     border-bottom: 1px solid var(--line);
     display: flex;
-    align-items: baseline;
-    gap: 12px;
+    align-items: center;
+    gap: 13px;
     flex-wrap: wrap;
+    background: rgba(251, 247, 239, 0.78);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 30px rgba(90, 66, 35, 0.08);
+    backdrop-filter: blur(20px) saturate(1.08);
+    -webkit-backdrop-filter: blur(20px) saturate(1.08);
   }
-  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
-  header span { color: var(--muted); font-size: 12px; }
-  main { padding: 20px 24px 40px; max-width: 1100px; }
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #c99643, #8f5f22);
+    color: #fffaf0;
+    box-shadow: 0 4px 12px rgba(143, 95, 34, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+  .brand-copy { min-width: 0; }
+  header h1 { font-size: 18px; line-height: 1.35; margin: 0; font-weight: 650; letter-spacing: .01em; }
+  .brand-copy p { margin: 2px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+  #backend {
+    margin-left: auto;
+    padding: 4px 11px;
+    border: 1px solid rgba(176, 125, 43, 0.16);
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: #7c5518;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  main { padding: 24px 28px 40px; max-width: 1180px; margin: 0 auto; }
   .controls {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     flex-wrap: wrap;
-    margin-bottom: 16px;
+    margin-bottom: 18px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(255, 252, 246, 0.56);
+    box-shadow: var(--glass-edge), var(--shadow);
+    backdrop-filter: blur(18px) saturate(1.05);
+    -webkit-backdrop-filter: blur(18px) saturate(1.05);
   }
   button, label.file {
-    background: var(--accent);
-    color: #08111f;
-    border: 0;
-    border-radius: 6px;
-    padding: 8px 14px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 252, 246, 0.86);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 7px 15px;
     font-weight: 600;
     cursor: pointer;
+    transition: border-color .16s ease, background .16s ease, color .16s ease, box-shadow .16s ease;
   }
-  button.secondary { background: #2a3040; color: var(--text); }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  #status { color: var(--muted); font-size: 12px; }
-  .views { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
-  figure canvas { width: 100%; height: auto; image-rendering: pixelated; border-radius: 4px; background: #000; display: block; }
-  figcaption { color: var(--muted); font-size: 12px; padding-top: 8px; }
-  .result {
-    margin-top: 16px;
+  button:hover:not(:disabled), label.file:hover {
+    border-color: var(--accent);
+    color: var(--accent-strong);
+    background: rgba(255, 250, 240, 0.98);
+  }
+  button:focus-visible, label.file:focus-within {
+    outline: 0;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(176, 125, 43, 0.16);
+  }
+  #run {
+    background: linear-gradient(180deg, #bd8a36, #a8742a);
+    border-color: #9c6b24;
+    color: #fffaf0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 5px 14px rgba(150, 100, 30, 0.22);
+  }
+  #run:hover:not(:disabled) {
+    background: linear-gradient(180deg, #b07d2b, #96661f);
+    border-color: #8c5f1d;
+    color: #fffdf7;
+  }
+  button:disabled { opacity: .48; cursor: not-allowed; box-shadow: none; }
+  #status {
+    flex: 1 1 220px;
+    min-width: 0;
+    padding: 3px 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .views { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+  figure {
+    margin: 0;
     background: var(--panel);
     border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--glass-edge), var(--shadow);
+    backdrop-filter: blur(18px) saturate(1.04);
+    -webkit-backdrop-filter: blur(18px) saturate(1.04);
+  }
+  figure canvas {
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+    border: 1px solid rgba(122, 92, 52, 0.12);
     border-radius: 8px;
-    padding: 14px 16px;
+    background: #f1e8d9;
+    display: block;
+  }
+  figcaption { color: #7d6d56; font-size: 12px; padding: 10px 2px 0; }
+
+  .result {
+    margin-top: 18px;
+    background: rgba(255, 252, 246, 0.58);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 12px;
+    gap: 10px;
+    box-shadow: var(--glass-edge), var(--shadow);
+    backdrop-filter: blur(18px) saturate(1.04);
+    -webkit-backdrop-filter: blur(18px) saturate(1.04);
+  }
+  .kv {
+    padding: 10px 13px;
+    border: 1px solid rgba(122, 92, 52, 0.10);
+    border-radius: 8px;
+    background: rgba(255, 252, 246, 0.52);
   }
   .kv .k { color: var(--muted); font-size: 12px; }
-  .kv .v { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .kv .v { margin-top: 2px; font-size: 20px; line-height: 1.35; font-weight: 650; font-variant-numeric: tabular-nums; }
   .kv .v.hot { color: var(--danger); }
-  .hint { color: var(--muted); font-size: 12px; margin-top: 14px; }
-  code { background: #222735; padding: 1px 5px; border-radius: 4px; }
+  .hint {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 18px 0 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    background: rgba(255, 251, 242, 0.62);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  code { background: rgba(176, 125, 43, 0.10); color: #7a5a24; padding: 1px 5px; border-radius: 4px; }
+
+  @media (max-width: 640px) {
+    header { padding: 15px 18px; }
+    #backend { margin-left: 53px; margin-top: -7px; }
+    main { padding: 18px 16px 30px; }
+    .controls { align-items: stretch; }
+    #status { flex-basis: 100%; }
+    .views { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>PatchCore 异常检测 · TensorFlow.js</h1>
+  <div class="brand-mark" aria-hidden="true">PC</div>
+  <div class="brand-copy">
+    <h1>PatchCore 异常检测</h1>
+    <p>TensorFlow.js · 本地离线推理</p>
+  </div>
   <span id="backend">后端初始化中…</span>
 </header>
 <main>

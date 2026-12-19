@@ -408,8 +408,8 @@ namespace PatchCoreBrowser
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(1080, 760);
             MinimumSize = new Size(900, 600);
-            BackColor = Color.FromArgb(15, 17, 21);
-            ForeColor = Color.FromArgb(230, 232, 238);
+            BackColor = Color.FromArgb(242, 235, 223);
+            ForeColor = Color.FromArgb(61, 51, 37);
             Font = new Font("Microsoft YaHei UI", 9f);
 
             try
@@ -424,7 +424,7 @@ namespace PatchCoreBrowser
             {
                 Dock = DockStyle.Top,
                 Height = 46,
-                BackColor = Color.FromArgb(23, 26, 33),
+                BackColor = Color.FromArgb(251, 247, 239),
                 Padding = new Padding(12, 0, 12, 0),
             };
 
@@ -432,7 +432,7 @@ namespace PatchCoreBrowser
             {
                 Text = "PatchCore · 离线异常检测",
                 Font = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold),
-                ForeColor = Color.White,
+                ForeColor = Color.FromArgb(59, 49, 35),
                 AutoSize = true,
                 Location = new Point(14, 13),
             };
@@ -440,21 +440,21 @@ namespace PatchCoreBrowser
             var url = new LinkLabel
             {
                 Text = server.Url,
-                LinkColor = Color.FromArgb(76, 154, 255),
-                ActiveLinkColor = Color.White,
+                LinkColor = Color.FromArgb(176, 125, 43),
+                ActiveLinkColor = Color.FromArgb(150, 102, 31),
                 AutoSize = true,
                 Location = new Point(260, 14),
                 Font = new Font("Consolas", 9.5f),
             };
             url.LinkClicked += (s, e) => Program.OpenInBrowser(_server.Url);
 
-            var refresh = MakeButton("刷新", Color.FromArgb(42, 48, 64), Color.White);
+            var refresh = MakeButton("刷新", Color.FromArgb(255, 252, 246), Color.FromArgb(61, 51, 37));
             refresh.Click += (s, e) => { try { _web.CoreWebView2?.Reload(); } catch { } };
 
-            var external = MakeButton("外部浏览器", Color.FromArgb(42, 48, 64), Color.White);
+            var external = MakeButton("外部浏览器", Color.FromArgb(255, 252, 246), Color.FromArgb(61, 51, 37));
             external.Click += (s, e) => Program.OpenInBrowser(_server.Url);
 
-            var quit = MakeButton("退出", Color.FromArgb(255, 92, 72), Color.FromArgb(24, 10, 8));
+            var quit = MakeButton("退出", Color.FromArgb(255, 248, 242), Color.FromArgb(184, 92, 82));
             quit.Click += (s, e) => Close();
 
             bar.Controls.AddRange(new Control[] { title, url, refresh, external, quit });
@@ -473,12 +473,12 @@ namespace PatchCoreBrowser
             {
                 Dock = DockStyle.Bottom,
                 Height = 26,
-                BackColor = Color.FromArgb(23, 26, 33),
+                BackColor = Color.FromArgb(251, 247, 239),
             };
             _status = new Label
             {
                 Dock = DockStyle.Fill,
-                ForeColor = Color.FromArgb(140, 148, 165),
+                ForeColor = Color.FromArgb(139, 123, 99),
                 TextAlign = ContentAlignment.MiddleLeft,
                 Padding = new Padding(12, 0, 12, 0),
                 Text = server.UsingExternalModel
@@ -514,7 +514,9 @@ namespace PatchCoreBrowser
                 ForeColor = fore,
                 TabStop = false,
             };
-            button.FlatAppearance.BorderSize = 0;
+            button.FlatAppearance.BorderSize = 1;
+            button.FlatAppearance.BorderColor = Color.FromArgb(215, 200, 180);
+            button.FlatAppearance.MouseOverBackColor = Color.FromArgb(243, 232, 214);
             return button;
         }
 
