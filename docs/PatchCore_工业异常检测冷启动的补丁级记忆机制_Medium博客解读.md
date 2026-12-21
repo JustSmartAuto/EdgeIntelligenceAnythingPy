@@ -91,6 +91,21 @@
 * **Magnetic Tile Defects (MTD)**：包含 **925 张无缺陷**和 **392 张异常**磁瓦图像，光照条件和图像尺寸变化较大。由于该数据集具有较高的**类内变异性**（与异常模式相似），因此极具挑战性。
 * **Mini ShanghaiTech Campus (mSTC)**：ShanghaiTech Campus 数据集的下采样版本，用于视频帧中的**无监督异常定位**。图像缩放至 256 × 256，训练期间不使用任何异常监督信号。该数据集用于检验模型**在工业图像之外的跨领域迁移能力**。
 
+#### 数据集下载（MVTec AD 2）
+
+以下为 MVTec AD 2 各工业类别的单独压缩包，按需下载：
+
+| 类别 | 下载链接 |
+| --- | --- |
+| can | [can.tar.gz](https://mvtec-datasets.com/datasets/mvtec_ad2/can.tar.gz) |
+| fabric | [fabric.tar.gz](https://mvtec-datasets.com/datasets/mvtec_ad2/fabric.tar.gz) |
+| fruit_jelly | [fruit_jelly.tar.gz](https://mvtec-datasets.com/datasets/mvtec_ad2/fruit_jelly.tar.gz) |
+| rice | [rice.tar.gz](https://mvtec-datasets.com/datasets/mvtec_ad2/rice.tar.gz) |
+| sheet_metal | [sheet_metal.tar.gz](https://mvtec-datasets.com/datasets/mvtec_ad2/sheet_metal.tar.gz) |
+| walnuts | [walnuts.tar.gz](https://mvtec-datasets.com/datasets/mvtec_ad2/walnuts.tar.gz) |
+
+> 提示：MVTec AD 2 与上文 15 类的 MVTec AD（v1）并非同一版本，图像分辨率与划分协议不同，跑通 PatchCore 基线时请勿混用两者的指标。
+
 ### 3.2 模型配置
 
 PatchCore 使用 **ImageNet 预训练卷积主干网络**实现，无需在目标数据集上进行任何微调。核心配置如下：
