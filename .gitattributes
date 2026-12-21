@@ -1,0 +1,1 @@
+tests/mvtec_ad2/sheet_metal_tar.avif filter=lfs diff=lfs merge=lfs -text
