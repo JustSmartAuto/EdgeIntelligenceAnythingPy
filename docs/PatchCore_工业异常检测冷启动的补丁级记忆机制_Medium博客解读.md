@@ -91,6 +91,17 @@
 * **Magnetic Tile Defects (MTD)**：包含 **925 张无缺陷**和 **392 张异常**磁瓦图像，光照条件和图像尺寸变化较大。由于该数据集具有较高的**类内变异性**（与异常模式相似），因此极具挑战性。
 * **Mini ShanghaiTech Campus (mSTC)**：ShanghaiTech Campus 数据集的下采样版本，用于视频帧中的**无监督异常定位**。图像缩放至 256 × 256，训练期间不使用任何异常监督信号。该数据集用于检验模型**在工业图像之外的跨领域迁移能力**。
 
+#### 数据集下载（MVTec AD）
+
+以下为 MVTec AD（v1）部分工业类别的单独压缩包，按需下载：
+
+| 类别 | 下载链接 |
+| --- | --- |
+| grid | [grid.tar.xz](https://mvtec-datasets.com/datasets/mvtec_anomaly_detection/grid.tar.xz) |
+| metal_nut | [metal_nut.tar.xz](https://mvtec-datasets.com/datasets/mvtec_anomaly_detection/metal_nut.tar.xz) |
+| screw | [screw.tar.xz](https://mvtec-datasets.com/datasets/mvtec_anomaly_detection/screw.tar.xz) |
+| tile | [tile.tar.xz](https://mvtec-datasets.com/datasets/mvtec_anomaly_detection/tile.tar.xz) |
+
 #### 数据集下载（MVTec AD 2）
 
 以下为 MVTec AD 2 各工业类别的单独压缩包，按需下载：
@@ -105,6 +116,14 @@
 | walnuts | [walnuts.tar.gz](https://mvtec-datasets.com/datasets/mvtec_ad2/walnuts.tar.gz) |
 
 > 提示：MVTec AD 2 与上文 15 类的 MVTec AD（v1）并非同一版本，图像分辨率与划分协议不同，跑通 PatchCore 基线时请勿混用两者的指标。
+
+#### 数据集下载（MVTec LOCO AD）
+
+以下为 MVTec LOCO AD 部分工业类别的单独压缩包，按需下载：
+
+| 类别 | 下载链接 |
+| --- | --- |
+| screw_bag | [screw_bag.tar.xz](https://mvtec-datasets.com/datasets/mvtec_loco_anomaly_detection/screw_bag.tar.xz) |
 
 ### 3.2 模型配置
 
