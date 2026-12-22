@@ -72,6 +72,10 @@ function wrapChain(baseModel, opts = {}) {
   const experts = Math.max(1, opts.experts || 1);
   const targets = opts.targets && opts.targets.length ? opts.targets : ['dense'];
   const seed = opts.seed || 1337;
+  const variant = opts.variant || 'lora';
+  if (variant !== 'lora' && variant !== 'mlora' && experts > 1) {
+    throw new Error('DoRA / VeRA 不支持多专家，请将 --experts 设为 1');
+  }
 
   const inputShape = baseModel.inputs[0].shape.slice(1);
   const input = tf.input({ shape: inputShape, name: 'lora_input' });
@@ -99,22 +103,31 @@ function wrapChain(baseModel, opts = {}) {
     if (target) {
       const inDim = layer.input.shape[layer.input.shape.length - 1];
       const outDim = className === 'Dense' ? src.units : src.filters;
+      const isDense = className === 'Dense';
+      if (!isDense && variant !== 'lora') {
+        throw new Error(`${variant} 仅支持 Dense 目标层，卷积请使用 variant=lora`);
+      }
       const loraName = `lora_${layer.name}`;
-      const lora = className === 'Dense'
+      const loraOpts = {
+        rank, alpha, outDim, inputDim: inDim, seed, trainable: true,
+        dropout: opts.dropout || 0,
+        init: opts.init || 'uniform',
+        rsLora: !!opts.rsLora,
+      };
+      const lora = isDense
         ? (experts > 1
-          ? new MLoRALinear({
-            name: loraName, rank, alpha, outDim, inputDim: inDim,
-            experts, topK: opts.topK || 0, temperature: opts.temperature || 1,
-            seed, trainable: true,
-          })
-          : new LoRALinear({
-            name: loraName, rank, alpha, outDim, inputDim: inDim,
-            seed, trainable: true,
+          ? new MLoRALinear(Object.assign({}, loraOpts, {
+            name: loraName, experts, topK: opts.topK || 0,
+            temperature: opts.temperature || 1,
           }))
-        : new LoRAConv2D({
-          name: loraName, rank, alpha, outDim, inputDim: inDim,
-          seed, trainable: true,
-        });
+          : new LoRALinear(Object.assign({}, loraOpts, {
+            name: loraName,
+            variant,
+            dInitial: opts.dInitial,
+            // DoRA 需要基座权重做幅值分解
+            baseWeight: variant === 'dora' ? layer.getWeights()[0] : null,
+          })))
+        : new LoRAConv2D(Object.assign({}, loraOpts, { name: loraName }));
       const delta = lora.apply(x);
       y = tf.layers.add({ name: `add_${layer.name}` }).apply([y, delta]);
       entries.push({

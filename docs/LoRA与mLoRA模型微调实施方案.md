@@ -44,6 +44,12 @@
 | 训练入口 | `train_sam3_lora.py` / `src/train/train_lora.py` | `sam3_detr_exp/train_detr_lora.py`（Lightning，AdamW，wd=1e-2） |
 | 配置 | YAML：`lora.rank/alpha/dropout/target_modules`、`lr`、`batch_size` | CLI/Lightning：`resolution`、`mask_weight`、`loss_mode` |
 
+| 参考工程 | 覆盖内容 |
+| --- | --- |
+| `sam3_lora-main` | 按 `target_modules` 注入、`α/r` 缩放、A `kaiming_uniform`、B 置零、`merge_weights` |
+| `sam3-detr-lora-main` | DETR 注意力/FFN 目标层裁剪、`lora_dropout`、适配器状态字典 |
+| `mLoRA-main` | LoRA / DoRA / VeRA / LoRA+ 四种适配器、`kaiming_normal` 初始化、输入 dropout、`loraplus` 分组学习率、多任务混合路由 |
+
 ### 可直接沿用的结论
 
 1. **缩放因子固定为 `alpha/rank`**，B 置零保证训练起始时模型输出与基座完全一致（LoRA 的关键性质，也便于灰度上线）。
@@ -132,7 +138,27 @@ y = activation( base(x) + Δ )
 - 基座层统一设 `trainable:false`，训练变量只来自 `model.trainableWeights`；
 - **激活必须分离**：把基座层的 `activation` 改为 `linear`，LoRA 相加后再单独接 `Activation`，否则合并后数值不一致（`W'+b` 无法再分离激活）。
 
-### 4.2 注入模式
+### 4.2 LoRA 家族变体（对齐 mLoRA-main）
+
+`reference/mLoRA-main` 的 `mlora/model/modules/` 提供四类适配器，本方案在 TF.js 侧逐一补齐：
+
+| 变体 | 公式 | 可训练参数 | 合并方式 | TF.js 实现 |
+| --- | --- | --- | --- | --- |
+| `lora` | `Δ = (x·Aᵀ·Bᵀ)·α/r` | A、B | `W0 + (BA)ᵀ` | `LoRALinear` |
+| `dora` | `W' = m ⊙ (W0 + BA·s)/‖W0 + BA·s‖_col` | A、B、Δm | 直接写入 `W'` | `LoRALinear`（需要基座权重） |
+| `vera` | `Δ = diag(b)·B·diag(d)·A` | d、b | `W0 + Δᵀ` | `LoRALinear`（A/B 冻结随机） |
+| `loraplus` | 同 lora，B 组学习率 × ratio | A、B | 同 lora | `trainer.js` 双优化器 |
+| `mlora` | `Δ = Σ g_i·(B_i A_i)α/r` | 全部专家 + router | 静态门控 `ḡ` | `MLoRALinear` |
+
+其余补齐项：
+
+- **A 初始化**：`uniform`（peft 默认 `U(-1/√in, 1/√in)`）与 `kaiming_normal`（mLoRA 默认，`a=√5` → `std=1/√(3·fan_in)`）可切换；B 始终为零，保证初始 `Δ≡0`。
+- **LoRA dropout**：作用于低秩分支输入（与 mLoRA/peft 一致），推理时自动关闭；DoRA 为保证可精确合并不启用 dropout。
+- **rsLoRA**：`scale = α/√r`，秩较大时更稳定。
+- **DoRA 幅值参数化**：幅值写成 `m = ‖W0‖_col + Δm`（`Δm` 零初始化），从而初始 `W' = W0`，不需要在 `build()` 阶段回写权重。
+- **VeRA**：A/B 随机初始化后冻结，只训练 `d`（初始 `d_initial`）与 `b`（初始 0）；参数量最少但收敛更慢，需要更多步数。
+
+### 4.3 注入模式
 
 | 模式 | 适用 | 说明 |
 | --- | --- | --- |
@@ -229,6 +255,11 @@ node train.js --model tinycnn --data synthetic --mode chain \
 node train.js --model tinycnn --data synthetic --mode chain \
   --experts 4 --topk 2 --rank 4 --alpha 8 --steps 200 --out outputs/mlora-cnn
 
+# 2b) 其余变体：DoRA / VeRA / LoRA+（B 组 8 倍学习率）+ 输入 dropout
+node train.js --data synthetic --variant dora --rank 8 --alpha 16 --steps 200 --out outputs/dora
+node train.js --data synthetic --variant vera --rank 8 --d-initial 0.1 --steps 400 --out outputs/vera
+node train.js --data synthetic --lr-ratio 8 --lora-dropout 0.1 --steps 200 --out outputs/loraplus
+
 # 3) 任意结构基座：head 模式
 node train.js --model base/model.json --data ./images --mode head \
   --rank 16 --classes 3 --input-size 64 --out outputs/lora-head
@@ -288,7 +319,7 @@ node merge.js --base base --adapter outputs/lora-cnn --out outputs/merged
 
 | 阶段 | 内容 | 产出 |
 | --- | --- | --- |
-| P1（本次） | LoRA/mLoRA 核心层、chain/head 注入、训练器、适配器格式、合并导出、冒烟与一致性测试 | `reference/lora-finetune-tfjs` 完整可运行代码 |
+| P1（本次） | LoRA / DoRA / VeRA / LoRA+ / mLoRA 核心层、chain/head 注入、训练器、适配器格式、合并导出、冒烟与一致性测试 | `reference/lora-finetune-tfjs` 完整可运行代码 |
 | P2 | 接入 `TrainingWeb`，增加「LoRA 微调」页签；基座/适配器列表 | 浏览器端可用 |
 | P3 | 适配器下发与热切换（MQTT 命令 + Space 重载），多工位灰度 | 产线闭环 |
 | P4 | 与 PatchCore / YOLO26 基座联动，沉淀「基座 + 适配器」模型卡片 | 统一模型资产 |

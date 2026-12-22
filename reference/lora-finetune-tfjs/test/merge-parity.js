@@ -118,6 +118,61 @@ async function main() {
   const mDiff = maxDiff(mBefore, mAfter);
   assert(mDiff < 0.35, `mLoRA 静态门控近似误差 ${mDiff.toFixed(4)}（允许近似）`);
 
+  // ---------------------------------------------------------------- DoRA
+  console.log('[4] DoRA 合并一致性（幅值分解）');
+  const dBase = buildTinyCNN({ inputSize: size, classes });
+  const dBaseDir = path.join(tmp, 'dora-base');
+  await saveLayersModelToDir(dBase, dBaseDir);
+  const dHandle = wrapChain(dBase, {
+    rank: 4, alpha: 8, variant: 'dora', targets: ['dense'], seed: 6,
+  });
+  const dInitDiff = maxDiff(predict(dBase, sample), predict(dHandle.model, sample));
+  assert(dInitDiff < 1e-4, `DoRA 初始等价（W′=W0，误差 ${dInitDiff.toExponential(2)}）`);
+  await finetune({
+    handle: dHandle, train, val, steps: 20, epochs: 1, batchSize: 8,
+    lr: 0.005, minLr: 0.0005, warmup: 0.1, l2: 0, clipNorm: 1,
+    auxWeight: 0, classes, seed: 21,
+  });
+  const dBefore = predict(dHandle.model, sample);
+  const dAdapterDir = path.join(tmp, 'dora-adapter');
+  const dManifest = adapter.saveAdapter(dAdapterDir, dHandle, {
+    task: 'classify', classes: dataset.names, experts: 1, topK: 0,
+    targets: ['dense'], variant: 'dora', base: { dir: 'dora-base' },
+  });
+  assert(dManifest.variant === 'dora', '适配器记录 variant=dora');
+  const dBin = adapter.loadAdapter(dAdapterDir).bin;
+  const dFresh = await loadLayersModelFromDir(dBaseDir);
+  const dMerged = adapter.mergeIntoBase(dFresh, dManifest, dBin);
+  const dDiff = maxDiff(dBefore, predict(dMerged, sample));
+  assert(dDiff < 1e-3, `DoRA 合并误差 ${dDiff.toExponential(2)} < 1e-3`);
+
+  // ---------------------------------------------------------------- VeRA
+  console.log('[5] VeRA 合并一致性（冻结随机基 + 缩放向量）');
+  const vBase = buildTinyCNN({ inputSize: size, classes });
+  const vBaseDir = path.join(tmp, 'vera-base');
+  await saveLayersModelToDir(vBase, vBaseDir);
+  const vHandle = wrapChain(vBase, {
+    rank: 4, alpha: 8, variant: 'vera', dInitial: 0.1, targets: ['dense'], seed: 8,
+  });
+  const vInitDiff = maxDiff(predict(vBase, sample), predict(vHandle.model, sample));
+  assert(vInitDiff < 1e-6, `VeRA 初始等价（b=0，误差 ${vInitDiff.toExponential(2)}）`);
+  await finetune({
+    handle: vHandle, train, val, steps: 20, epochs: 1, batchSize: 8,
+    lr: 0.005, minLr: 0.0005, warmup: 0.1, l2: 0, clipNorm: 1,
+    auxWeight: 0, classes, seed: 21,
+  });
+  const vBefore = predict(vHandle.model, sample);
+  const vAdapterDir = path.join(tmp, 'vera-adapter');
+  const vManifest = adapter.saveAdapter(vAdapterDir, vHandle, {
+    task: 'classify', classes: dataset.names, experts: 1, topK: 0,
+    targets: ['dense'], variant: 'vera', base: { dir: 'vera-base' },
+  });
+  const vBin = adapter.loadAdapter(vAdapterDir).bin;
+  const vFresh = await loadLayersModelFromDir(vBaseDir);
+  const vMerged = adapter.mergeIntoBase(vFresh, vManifest, vBin);
+  const vDiff = maxDiff(vBefore, predict(vMerged, sample));
+  assert(vDiff < 1e-3, `VeRA 合并误差 ${vDiff.toExponential(2)} < 1e-3`);
+
   sample.dispose();
   train.xs.dispose(); train.ys.dispose();
   if (val) { val.xs.dispose(); val.ys.dispose(); }

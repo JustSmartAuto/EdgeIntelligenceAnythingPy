@@ -6,7 +6,12 @@ module.exports = {
   experts: 1,
   topK: 0, // 0 表示不裁剪，使用全部专家
   temperature: 1,
-  dropout: 0,
+  variant: 'lora', // lora | dora | vera（experts>1 时自动走 mLoRA）
+  init: 'uniform', // uniform（peft 默认）| kaiming_normal（mLoRA 默认）
+  dropout: 0, // 低秩分支输入 dropout
+  rsLora: false, // true 时 scale = alpha/√r
+  dInitial: 0.1, // VeRA 的 d 向量初始值
+  lrRatio: 1, // LoRA+：B 组学习率倍率，1 表示关闭
   targets: ['dense'], // 目标层类名（小写）或层名子串；'all' 表示所有可注入层
   mode: 'chain', // chain | head
 

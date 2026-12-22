@@ -29,7 +29,7 @@
 | `cognex-vidi-icons/` | 图标素材 | Cognex ViDi Training UI（专有） | 0.4 MB | 55 | 图标与交互素材的视觉参考 |
 | `patchcore-inspection-main/` | PyTorch 算法上游 | Amazon Research PatchCore（Apache-2.0） | 0.3 MB | 40 | PatchCore 训练/推理与 MVTec 评估基线 |
 | `patchcore-tfjs/` | TF.js 移植 | 本项目内部（Apache-2.0） | 0.2 MB | 23 | PatchCore 建库/推理/热图/评估的浏览器与 Node 实现（未接入） |
-| `lora-finetune-tfjs/` | TF.js 微调工具 | 本项目内部（MIT） | 0.1 MB | 16 | LoRA / mLoRA 低秩微调、适配器读写与合并导出（未接入主工程） |
+| `lora-finetune-tfjs/` | TF.js 微调工具 | 本项目内部（MIT） | 0.1 MB | 16 | LoRA / DoRA / VeRA / LoRA+ / mLoRA 微调与合并导出（未接入主工程） |
 
 总体积约 **560 MB**（以上均为不含 `node_modules/` 的源码体积）。`sift-tfjs` 本地安装的 `node_modules/` 约 272 MB、其它 TF.js 工程也各自带有依赖目录，均已被根 `.gitignore` 忽略。
 
@@ -253,10 +253,11 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 
 ## 18. lora-finetune-tfjs — LoRA / mLoRA 低秩微调
 
-- 目录：[lora-finetune-tfjs/](lora-finetune-tfjs/)，MIT；算法参考：[sam3_lora-main/](sam3_lora-main/)（SAM License）、[sam3-detr-lora-main/](sam3-detr-lora-main/)（Apache-2.0）
+- 目录：[lora-finetune-tfjs/](lora-finetune-tfjs/)，MIT；算法参考：[sam3_lora-main/](sam3_lora-main/)（SAM License）、[sam3-detr-lora-main/](sam3-detr-lora-main/)（Apache-2.0）、[mLoRA-main/](mLoRA-main/)（Apache-2.0）
+- 变体：`lora`（uniform / kaiming_normal 初始化、输入 dropout、rsLoRA）、`dora`（幅值分解）、`vera`（冻结随机基 + 缩放向量）、`loraplus`（A/B 分组学习率）、`mlora`（多专家门控）
 - 方案文档：[docs/LoRA与mLoRA模型微调实施方案.md](../docs/LoRA与mLoRA模型微调实施方案.md)
 - 内容：
-  - [src/lora.js](lora-finetune-tfjs/src/lora.js)：`LoRALinear` / `LoRAConv2D` / `MLoRALinear` 自定义层（B 零初始化，`scale=alpha/rank`）
+  - [src/lora.js](lora-finetune-tfjs/src/lora.js)：`LoRALinear` / `LoRAConv2D` / `MLoRALinear` 自定义层（B 零初始化；lora/dora/vera 三变体）
   - [src/wrap.js](lora-finetune-tfjs/src/wrap.js)：`chain`（单链逐层注入，可精确合并）/ `head`（冻结任意基座，低秩瓶颈头）
   - [src/adapter.js](lora-finetune-tfjs/src/adapter.js)：适配器读写、静态门控、合并导出普通模型
   - [src/trainer.js](lora-finetune-tfjs/src/trainer.js)：Adam + warmup·cosine + 梯度裁剪 + 断点续训

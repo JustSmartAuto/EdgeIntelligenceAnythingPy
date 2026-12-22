@@ -46,6 +46,11 @@ async function main() {
   const wrapOpts = {
     rank, alpha, experts, topK,
     temperature: num(flags.temperature, cfg.temperature),
+    variant: flags.variant || cfg.variant,
+    init: flags.init || cfg.init,
+    dropout: num(flags['lora-dropout'], cfg.dropout),
+    rsLora: flags.rslora === true || flags.rslora === 'true',
+    dInitial: num(flags['d-initial'], cfg.dInitial),
     targets: targetList, classes: dataset.classes, seed,
   };
   const handle = mode === 'head' ? wrapHead(base, wrapOpts) : wrapChain(base, wrapOpts);
@@ -66,6 +71,18 @@ async function main() {
   }
 
   const adapterDir = path.join(outDir, 'adapter');
+  const adapterMeta = {
+    task: 'classify',
+    classes: names,
+    experts,
+    topK,
+    targets: targetList,
+    variant: wrapOpts.variant,
+    init: wrapOpts.init,
+    loraDropout: wrapOpts.dropout,
+    rsLora: wrapOpts.rsLora,
+    base: { dir: 'base', fingerprint: adapter.fingerprint(base), inputShape: handle.inputShape },
+  };
   const result = await finetune({
     handle,
     train,
@@ -79,21 +96,16 @@ async function main() {
     l2: num(flags.l2, cfg.l2),
     clipNorm: num(flags['clip-norm'], cfg.clipNorm),
     auxWeight: num(flags['aux-weight'], cfg.auxWeight),
+    lrRatio: num(flags['lr-ratio'], cfg.lrRatio),
     classes: dataset.classes,
     seed,
     log: console.log,
     onStep: async (record, model) => {
       const every = num(flags['save-every'], cfg.saveEvery);
       if (every > 0 && record.step % every === 0) {
-        adapter.saveAdapter(adapterDir, handle, {
-          task: 'classify',
-          classes: names,
-          experts,
-          topK,
-          targets: targetList,
-          base: { dir: 'base', fingerprint: adapter.fingerprint(base), inputShape: handle.inputShape },
+        adapter.saveAdapter(adapterDir, handle, Object.assign({}, adapterMeta, {
           metrics: { steps: record.step, loss: record.loss, acc: record.acc },
-        });
+        }));
       }
     },
   });
@@ -110,16 +122,10 @@ async function main() {
     valAcc: result.val ? result.val.acc : null,
     valLoss: result.val ? result.val.loss : null,
   };
-  const manifest = adapter.saveAdapter(adapterDir, handle, {
-    task: 'classify',
-    classes: names,
-    experts,
-    topK,
-    targets: targetList,
-    base: { dir: 'base', fingerprint: adapter.fingerprint(base), inputShape: handle.inputShape },
+  const manifest = adapter.saveAdapter(adapterDir, handle, Object.assign({}, adapterMeta, {
     gates,
     metrics,
-  });
+  }));
 
   writeJSON(path.join(outDir, 'train_config.json'), {
     task: 'classify',
@@ -128,11 +134,17 @@ async function main() {
     model: modelSpec,
     inputSize,
     classes: names,
-    lora: { rank, alpha, scale: alpha / rank, experts, topK, targets: targetList },
+    lora: {
+      rank, alpha, scale: wrapOpts.rsLora ? alpha / Math.sqrt(rank) : alpha / rank,
+      experts, topK, targets: targetList,
+      variant: wrapOpts.variant, init: wrapOpts.init, dropout: wrapOpts.dropout,
+      rsLora: wrapOpts.rsLora, dInitial: wrapOpts.dInitial,
+    },
     train: {
       steps: result.steps, batch: batchSize, lr: num(flags.lr, cfg.lr),
       l2: num(flags.l2, cfg.l2), clipNorm: num(flags['clip-norm'], cfg.clipNorm),
       valRatio: num(flags['val-ratio'], cfg.valRatio), seed,
+      lrRatio: num(flags['lr-ratio'], cfg.lrRatio), loraPlus: result.loraPlus,
     },
     metrics,
     gates,

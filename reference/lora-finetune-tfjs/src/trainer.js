@@ -59,6 +59,29 @@ async function finetune(opts) {
   const vars = model.trainableWeights.map((w) => w.val);
   if (!vars.length) throw new Error('没有可训练变量：请检查目标层是否匹配');
   const optimizer = tf.train.adam(lr);
+  // LoRA+：B 组使用 lr × ratio（mLoRA 的 loraplus 实现方式）
+  const lrRatio = opts.lrRatio || 1;
+  // 变量名可能带唯一后缀（同名层重复创建时形如 lora_B_2），正则需容忍
+  const isBGroup = (name) => /(?:lora_B|expert\d+_B)(?:_\d+)?$/.test(String(name));
+  const groups = { a: [], b: [] };
+  vars.forEach((v) => groups[isBGroup(v.name) ? 'b' : 'a'].push(v));
+  const useGroups = lrRatio !== 1 && groups.b.length > 0;
+  const optimizerB = useGroups ? tf.train.adam(lr * lrRatio) : null;
+  const applyGradients = (grads) => {
+    if (!useGroups) {
+      optimizer.applyGradients(grads);
+      return;
+    }
+    const pick = (list) => {
+      const subset = {};
+      list.forEach((v) => {
+        if (grads[v.name]) subset[v.name] = grads[v.name];
+      });
+      return subset;
+    };
+    optimizer.applyGradients(pick(groups.a));
+    optimizerB.applyGradients(pick(groups.b));
+  };
   const history = [];
   const totalSteps = steps;
   const stepsPerEpoch = Math.max(1, Math.ceil(train.xs.shape[0] / batchSize));
@@ -108,7 +131,10 @@ async function finetune(opts) {
 
       const currentLr = lrAt(step + 1, totalSteps, lr, minLr, warmup);
       if (typeof optimizer.learningRate === 'number') optimizer.learningRate = currentLr;
-      optimizer.applyGradients(grads);
+      if (optimizerB && typeof optimizerB.learningRate === 'number') {
+        optimizerB.learningRate = currentLr * lrRatio;
+      }
+      applyGradients(grads);
 
       const lossValue = value.dataSync()[0];
       const acc = tf.tidy(() => {
@@ -146,6 +172,7 @@ async function finetune(opts) {
     val: finalVal,
     trainableVars: vars.length,
     trainableParams: vars.reduce((sum, v) => sum + v.size, 0),
+    loraPlus: useGroups ? { a: groups.a.length, b: groups.b.length, ratio: lrRatio } : null,
   };
 }
 

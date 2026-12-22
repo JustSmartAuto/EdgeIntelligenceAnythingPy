@@ -37,6 +37,7 @@ function collect(handle) {
       inDim: entry.inDim,
       outDim: entry.outDim,
       experts: entry.experts || 1,
+      variant: entry.layer.variant || 'lora',
     };
     if (entry.experts > 1) {
       row.expertA = entry.layer.expertA.map((w) => push(w.read()));
@@ -46,6 +47,12 @@ function collect(handle) {
     } else {
       row.a = push(entry.layer.loraA.read());
       row.b = push(entry.layer.loraB.read());
+      if (row.variant === 'dora') {
+        row.magnitudeDelta = push(entry.layer.magDelta.read());
+      } else if (row.variant === 'vera') {
+        row.veraD = push(entry.layer.veraD.read());
+        row.veraB = push(entry.layer.veraB.read());
+      }
     }
     return row;
   });
@@ -74,6 +81,10 @@ function saveAdapter(dir, handle, meta = {}) {
     rank: handle.entries[0] ? handle.entries[0].layer.rank : 0,
     alpha: handle.entries[0] ? handle.entries[0].layer.alpha : 0,
     scale: handle.entries[0] ? handle.entries[0].layer.scale : 0,
+    variant: meta.variant || (handle.entries[0] && handle.entries[0].layer.variant) || 'lora',
+    init: meta.init || 'uniform',
+    loraDropout: meta.loraDropout || 0,
+    rsLora: !!meta.rsLora,
     experts: meta.experts || 1,
     topK: meta.topK || 0,
     targets: meta.targets || [],
@@ -116,10 +127,20 @@ function applyAdapter(handle, manifest, bin) {
       weights.push({ data: bin.read(row.routerB.offset, row.routerB.length), shape: row.routerB.shape });
       setWeightsByShapes(entry.layer, weights);
     } else {
-      setWeightsByShapes(entry.layer, [
+      const weights = [
         { data: bin.read(row.a.offset, row.a.length), shape: row.a.shape },
         { data: bin.read(row.b.offset, row.b.length), shape: row.b.shape },
-      ]);
+      ];
+      if (row.variant === 'dora' && row.magnitudeDelta) {
+        weights.push({
+          data: bin.read(row.magnitudeDelta.offset, row.magnitudeDelta.length),
+          shape: row.magnitudeDelta.shape,
+        });
+      } else if (row.variant === 'vera') {
+        weights.push({ data: bin.read(row.veraD.offset, row.veraD.length), shape: row.veraD.shape });
+        weights.push({ data: bin.read(row.veraB.offset, row.veraB.length), shape: row.veraB.shape });
+      }
+      setWeightsByShapes(entry.layer, weights);
     }
   }
   for (const extra of manifest.extra || []) {
@@ -142,6 +163,9 @@ async function rebuild(baseDir, adapterDir) {
     experts: manifest.experts,
     topK: manifest.topK,
     targets: manifest.targets,
+    variant: manifest.variant || 'lora',
+    init: manifest.init || 'uniform',
+    rsLora: !!manifest.rsLora,
     classes: manifest.classes.length || base.outputs[0].shape[1],
     seed: 1337,
   };
@@ -168,6 +192,12 @@ function deltaOf(row, bin, scale, gate) {
   return tf.tidy(() => {
     const a = read(row.a);
     const b = read(row.b);
+    if (row.variant === 'vera') {
+      // Δ = diag(b)·B·diag(d)·A，VeRA 不使用 dropout / scaling
+      const d = tf.reshape(read(row.veraD), [1, row.a.shape[0]]);
+      const bv = tf.reshape(read(row.veraB), [row.outDim, 1]);
+      return tf.mul(tf.matMul(tf.mul(b, d), a), bv);
+    }
     return tf.mul(tf.matMul(b, a), scale);
   });
 }
@@ -184,6 +214,7 @@ function padConvDelta(delta, kernelShape) {
 // 把适配器合并进基座权重，返回新模型（就地修改传入的 baseModel）
 function mergeIntoBase(baseModel, manifest, bin) {
   const scale = manifest.scale;
+  const readTensor = (t) => tf.tensor(bin.read(t.offset, t.length), t.shape, 'float32');
   for (let i = 0; i < manifest.layers.length; i++) {
     const row = manifest.layers[i];
     const layer = baseModel.getLayer(row.name);
@@ -194,7 +225,17 @@ function mergeIntoBase(baseModel, manifest, bin) {
     const delta = deltaOf(row, bin, scale, gate); // [out, in]
     const kernel = weights[0];
     let merged;
-    if (row.kind === 'dense') {
+    if (row.variant === 'dora') {
+      // W' = m ⊙ (W0 + Δᵀ)/‖W0 + Δᵀ‖_col，m = ‖W0‖_col + Δm
+      merged = tf.tidy(() => {
+        const effective = tf.add(kernel, tf.transpose(delta)); // [in, out]
+        const norm = tf.sqrt(tf.add(tf.sum(tf.square(effective), 0), tf.scalar(1e-12)));
+        const baseNorm = tf.sqrt(tf.sum(tf.square(kernel), 0)); // [out]
+        const magDelta = readTensor(row.magnitudeDelta);
+        const magnitude = tf.add(baseNorm, tf.reshape(magDelta, [row.outDim]));
+        return tf.mul(tf.div(effective, norm), magnitude);
+      });
+    } else if (row.kind === 'dense') {
       merged = tf.tidy(() => tf.add(kernel, tf.transpose(delta)));
     } else {
       const delta4 = tf.tidy(() => tf.reshape(delta, [1, 1, row.inDim, row.outDim]));

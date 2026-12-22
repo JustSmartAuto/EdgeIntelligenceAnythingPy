@@ -128,6 +128,20 @@ async function main() {
   });
   assert(mManifest.layers.some((l) => l.experts === 4), '适配器记录 4 专家');
 
+  // ---------------------------------------------------------------- 3. LoRA+
+  console.log('[3] LoRA+ 分组学习率');
+  const plusHandle = wrapChain(buildTinyCNN({ inputSize: size, classes }), {
+    rank: 2, alpha: 4, targets: ['dense'], seed: 12,
+  });
+  const plusResult = await finetune({
+    handle: plusHandle, train: train2, val: null, steps: 10, epochs: 1, batchSize: 8,
+    lr: 0.002, minLr: 0.0005, warmup: 0.1, l2: 0, clipNorm: 1,
+    auxWeight: 0, lrRatio: 10, classes, seed: 11,
+  });
+  assert(!!plusResult.loraPlus, 'LoRA+ 分组已启用');
+  assert(plusResult.loraPlus.b > 0 && plusResult.loraPlus.ratio === 10,
+    `B 组 ${plusResult.loraPlus.b} 个变量使用 10× 学习率`);
+
   train2.xs.dispose(); train2.ys.dispose();
   if (val2) { val2.xs.dispose(); val2.ys.dispose(); }
 
