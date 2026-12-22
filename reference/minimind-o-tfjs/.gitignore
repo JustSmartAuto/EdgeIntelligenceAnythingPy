@@ -1,0 +1,13 @@
+node_modules/
+models/
+outputs/
+checkpoints/
+data/
+
+# 构建产物（node scripts/build_browser.js 生成）
+browser/minimind-o.js
+
+*.bin
+*.pth
+__pycache__/
+*.pyc

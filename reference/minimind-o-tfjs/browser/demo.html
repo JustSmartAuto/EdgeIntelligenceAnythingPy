@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MiniMind-O · TensorFlow.js 浏览器推理</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1e222b;
+    --line: #2a2f3a;
+    --fg: #e6e9ef;
+    --dim: #8b93a7;
+    --accent: #6ea8fe;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --err: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 14px/1.55 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel);
+  }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .3px; }
+  header .tag { font-size: 12px; color: var(--dim); }
+  main { display: grid; grid-template-columns: 340px 1fr; gap: 16px; padding: 16px 20px 32px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .panel h2 { font-size: 13px; margin: 0 0 10px; color: var(--dim); font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+  label { display: block; font-size: 12px; color: var(--dim); margin: 10px 0 4px; }
+  input[type="text"], input[type="number"], textarea, select {
+    width: 100%; background: var(--panel-2); color: var(--fg); border: 1px solid var(--line);
+    border-radius: 7px; padding: 8px 10px; font: inherit; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 84px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  button {
+    background: var(--accent); color: #0b1220; border: 0; border-radius: 7px;
+    padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button.secondary { background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .status { font-size: 12px; color: var(--dim); margin-top: 10px; white-space: pre-wrap; }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--err); }
+  #output {
+    min-height: 160px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px; white-space: pre-wrap; word-break: break-word; font-size: 14px;
+  }
+  #meta { font-size: 12px; color: var(--dim); margin-top: 8px; }
+  .grid { margin-top: 6px; overflow-x: auto; }
+  .code-row { display: flex; align-items: center; gap: 3px; margin-bottom: 3px; }
+  .code-row .idx { width: 28px; color: var(--dim); font-size: 11px; text-align: right; }
+  .cell {
+    min-width: 26px; height: 20px; border-radius: 3px; font-size: 10px; line-height: 20px;
+    text-align: center; color: #0b1220; background: #2f3646; flex: 0 0 auto;
+  }
+  .cell.pad { background: #232833; color: #5b6579; }
+  .cell.stop { background: var(--warn); }
+  .hint { font-size: 12px; color: var(--dim); margin-top: 8px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12px; color: var(--dim); margin-top: 8px; }
+  code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MiniMind-O · TF.js</h1>
+  <span class="tag">Thinker 文本 + Talker 8 层 Mimi code</span>
+  <span style="flex:1"></span>
+  <select id="backend" style="width:130px">
+    <option value="webgpu">WebGPU</option>
+    <option value="webgl">WebGL</option>
+    <option value="cpu">CPU</option>
+  </select>
+  <button id="loadBtn">加载模型</button>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>模型与参数</h2>
+    <label>模型目录（包含 model.manifest.json / model.bin / tokenizer.json）</label>
+    <input id="modelDir" type="text" value="/model" />
+    <div class="row">
+      <div><label>最大新 token</label><input id="maxNew" type="number" value="64" min="4" max="512" /></div>
+      <div><label>采样温度</label><input id="temperature" type="number" value="0.7" step="0.05" min="0.05" max="2" /></div>
+    </div>
+    <div class="row">
+      <div><label>top-p</label><input id="topP" type="number" value="0.85" step="0.05" min="0.05" max="1" /></div>
+      <div><label>重复惩罚</label><input id="rp" type="number" value="1.0" step="0.05" min="0.5" max="2" /></div>
+    </div>
+    <label>系统提示（可选）</label>
+    <input id="system" type="text" placeholder="例如：你是一个简洁的语音助手" />
+    <label><input id="openThinking" type="checkbox" /> 开启思考模式（思考期间不产出音频）</label>
+    <label><input id="greedy" type="checkbox" /> 贪心解码（便于复现）</label>
+    <div class="status" id="status">未加载模型</div>
+    <div class="kv">
+      <span>后端</span><span id="infoBackend">-</span>
+      <span>参数</span><span id="infoParams">-</span>
+      <span>结构</span><span id="infoConfig">-</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>对话</h2>
+    <label>输入</label>
+    <textarea id="prompt">介绍一下你自己</textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="genBtn" disabled>开始生成</button>
+      <button id="stopBtn" class="secondary" disabled>停止</button>
+    </div>
+    <div id="output" style="margin-top:12px"></div>
+    <div id="meta"></div>
+
+    <h2 style="margin-top:18px">Talker 音频 code（每行一个 codebook，每列一帧）</h2>
+    <div class="grid" id="audioGrid"></div>
+    <div class="hint">
+      黄色格为 &lt;|audio_stop|&gt;，深灰格为 &lt;|audio_pad|&gt;。真实波形需要外部 Mimi 解码器
+      （<code>MimiModel.decode(codes)</code>，24 kHz）还原，本页面只负责生成 code。
+    </div>
+  </section>
+</main>
+
+<script src="/tf.js"></script>
+<script src="/tf-backend-webgpu.js"></script>
+<script src="/minimind-o.js"></script>
+<script src="/demo.js"></script>
+</body>
+</html>

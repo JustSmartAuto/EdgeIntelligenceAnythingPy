@@ -1,0 +1,23 @@
+{
+  "name": "minimind-o-tfjs",
+  "version": "0.1.0",
+  "description": "MiniMind-O 全模态（文/音/图 -> 文/流式语音）TensorFlow.js 训练与推理移植",
+  "main": "predict.js",
+  "scripts": {
+    "train": "node train.js",
+    "predict": "node predict.js",
+    "smoke": "node test/smoke.js",
+    "parity": "node test/parity.js",
+    "tokenizer": "node test/tokenizer-parity.js",
+    "demo": "node serve-demo.js",
+    "lint": "node --check config.js && node --check train.js && node --check predict.js && node --check serve-demo.js && node --check src/ops.js && node --check src/weights.js && node --check src/model.js && node --check src/tokenizer.js && node --check src/data.js && node --check src/trainer.js && node --check src/generate.js && node --check src/common.js && node --check browser/demo.js && node --check test/parity.js && node --check test/smoke.js && node --check test/tokenizer-parity.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-webgpu": "^4.22.0"
+  }
+}

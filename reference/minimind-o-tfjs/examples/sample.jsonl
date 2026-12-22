@@ -1,0 +1,3 @@
+{"messages":[{"role":"user","content":"你好"},{"role":"assistant","content":"你好！我是 MiniMind-O，可以听、看、说。"}],"audio_codes":[120,340,560,780,1000,1220,1440,1660,130,350,570,790,1010,1230,1450,1670,140,360,580,800,1020,1240,1460,1680],"spk_emb":null}
+{"messages":[{"role":"user","content":"<image>这张图片里是什么？"},{"role":"assistant","content":"图片里是一只橘猫趴在桌上。"}],"audio_codes":[210,430,650,870,1090,1310,1530,1750,220,440,660,880,1100,1320,1540,1760],"vision_emb":null}
+{"messages":[{"role":"user","content":"请把这句话转成语音：今天天气不错。"},{"role":"assistant","content":"今天天气不错，适合出去走走。"}],"audio_codes":[310,530,750,970,1190,1410,1630,1850,320,540,760,980,1200,1420,1640,1860],"spk_emb":null}
