@@ -11,8 +11,10 @@
 ```
 
 - 窗口顶部工具条：地址、刷新、外部浏览器、退出；底部显示模型来源与加载状态。
-- 页面内「选择图片」可上传任意图片，「随机测试样例」用内置合成纹理样本演示。
-- 分数 = 每个 patch 到 memory bank 的最近邻平方 L2 距离的图像级最大值（与原工程一致），**不同模型/类别之间不可比较**。
+- 「使用内置 Grid 训练」读取内嵌的 `train__good.avif` 全部 264 帧建立 memory bank；也可选择自己的正常样本动画 AVIF，调整 Coreset 比例与训练帧上限。
+- 「选择 AVIF / 图片」支持普通图片、静态 AVIF 和动画 AVIF；动画可按帧号逐帧检测。
+- 内置 Grid 测试集包含 21 张正常帧与 57 张缺陷帧，可按类别、帧号或随机抽帧测试；「评估全部 Grid 测试帧」计算图像级 AUROC、最佳 F1 与判定阈值。
+- 「随机合成样例」保留原有的合成纹理演示。分数 = 每个 patch 到 memory bank 的最近邻平方 L2 距离的图像级最大值，**不同模型/类别之间不可比较**。
 - 右侧异常热图：patch 分数 → 双线性放大 → 高斯平滑（σ=4）。
 - 若系统缺少 WebView2 Runtime，窗口会给出提示并自动改用外部浏览器打开同一地址。
 
@@ -56,6 +58,8 @@ patchcore-browser/
 │   ├── index.html  demo.js  samples.json  samples/*.png  patchcore.ico
 │   ├── src/*.js                 # PatchCore TF.js 实现（ops/backbone/patchcore/...）
 │   ├── vendor/tf.min.js  tf-backend-webgpu.min.js
+│   ├── dataset/grid.json        # Grid 训练/测试清单（264 训练帧、78 测试帧）
+│   ├── dataset/grid/            # 构建时从 tests/mvtec_ad1/grid 复制，不重复提交
 │   └── model/                   # 内置示例模型（tiny 主干 + bank）
 └── dist/PatchCoreBrowser.exe    # 构建产物（单文件，可直接分发）
 ```
@@ -70,11 +74,14 @@ patchcore-browser/
 
 需要 .NET SDK（本机 9.0 已验证，目标框架 net48）。`web/` 变化后无需改代码，重新 build 即可重新内嵌。
 
+构建脚本会先把 `../../tests/mvtec_ad1/grid/` 原样同步到 `web/dataset/grid/`，再由 `web/**/*` 内嵌规则打进 EXE；该复制目录已加入 `.gitignore`，数据集仍只在 `tests/` 下维护一份。分发的 EXE 可脱离源码目录独立运行。
+
 ## 已知限制
 
-- 需要系统安装 **WebView2 Runtime**（Windows 10/11 通常随 Edge 自带；缺失时回退到外部浏览器）。
+- 需要系统安装 **WebView2 Runtime**（Windows 10/11 通常随 Edge 自带；缺失时回退到外部浏览器）。动画 AVIF 逐帧解码依赖 Chromium `ImageDecoder`；不支持时普通图片和静态 AVIF 仍可使用，动画建库会给出升级提示。
 - 首次构建需联网还原 `Microsoft.Web.WebView2` 与 `Costura.Fody` 包；产物本身离线可用。
-- 内置示例模型是随机初始化的 tiny 主干，分数没有实际意义；真实精度取决于 ImageNet 主干与真实训练数据。
+- 内置示例模型是随机初始化的 tiny 主干，适合验证 AVIF 建库与检测链路；真实精度取决于 ImageNet 主干与真实训练数据。
+- Grid 数据来自 MVTec AD，许可证为 **CC BY-NC-SA 4.0**，内嵌的 `license.txt` 保留完整条款；商用前需确认授权边界。
 - 浏览器后端优先 WebGPU，其次 WebGL，最后 CPU；WebGL 首次推理含着色器编译约需数秒。
 - 服务只监听本机回环地址，不做局域网共享；关闭窗口即停止服务。
 - 上传图片只在 WebView2 内存中处理，不上传、不落盘。

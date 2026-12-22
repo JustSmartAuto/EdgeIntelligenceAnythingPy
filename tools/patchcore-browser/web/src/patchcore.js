@@ -49,6 +49,8 @@ class PatchCore {
         if (!f) throw new Error(`主干未输出 ${name}`);
         return PC.patchify(f, this.params.patchsize); // [B,h,w,C*k*k]
       });
+      // forward 的返回值在 tidy 外创建，批量建库/推理时必须显式释放。
+      Object.keys(outs).forEach((name) => outs[name].dispose());
       const [B, refH, refW] = maps[0].shape;
       const aligned = maps.map((m) => {
         const [bb, h, w, c] = m.shape;
