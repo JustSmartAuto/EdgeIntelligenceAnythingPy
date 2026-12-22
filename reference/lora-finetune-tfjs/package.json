@@ -1,0 +1,22 @@
+{
+  "name": "lora-finetune-tfjs",
+  "version": "0.1.0",
+  "description": "LoRA / mLoRA 低秩微调（TensorFlow.js）：基座冻结、适配器训练、合并导出",
+  "main": "merge.js",
+  "scripts": {
+    "train": "node train.js",
+    "eval": "node eval.js",
+    "merge": "node merge.js",
+    "smoke": "node test/smoke.js",
+    "parity": "node test/merge-parity.js",
+    "lint": "node --check config.js && node --check train.js && node --check eval.js && node --check merge.js && node --check src/common.js && node --check src/lora.js && node --check src/wrap.js && node --check src/adapter.js && node --check src/trainer.js && node --check src/data.js && node --check src/models.js && node --check test/smoke.js && node --check test/merge-parity.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-webgpu": "^4.22.0"
+  }
+}
