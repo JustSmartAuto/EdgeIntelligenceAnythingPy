@@ -29,6 +29,7 @@
 | `cognex-vidi-icons/` | 图标素材 | Cognex ViDi Training UI（专有） | 0.4 MB | 55 | 图标与交互素材的视觉参考 |
 | `patchcore-inspection-main/` | PyTorch 算法上游 | Amazon Research PatchCore（Apache-2.0） | 0.3 MB | 40 | PatchCore 训练/推理与 MVTec 评估基线 |
 | `patchcore-tfjs/` | TF.js 移植 | 本项目内部（Apache-2.0） | 0.2 MB | 23 | PatchCore 建库/推理/热图/评估的浏览器与 Node 实现（未接入） |
+| `lora-finetune-tfjs/` | TF.js 微调工具 | 本项目内部（MIT） | 0.1 MB | 16 | LoRA / mLoRA 低秩微调、适配器读写与合并导出（未接入主工程） |
 
 总体积约 **560 MB**（以上均为不含 `node_modules/` 的源码体积）。`sift-tfjs` 本地安装的 `node_modules/` 约 272 MB、其它 TF.js 工程也各自带有依赖目录，均已被根 `.gitignore` 忽略。
 
@@ -247,6 +248,22 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 - 对齐结果：预处理 `2.4e-7`、layer2 `7.5e-8`、layer3 `3.9e-8`、patch 特征 `7.7e-7`、patch 分数 `5.5e-7`、图像分数 `4.5e-7`、异常图 `3.4e-7`（tiny 主干，64×64）。
 - 与主工程关系：**未接入**。主工程 `TrainingWeb/` 目前没有无监督异常检测模块，本工程作为后续「PatchCore 异常检测工作台」的算法与权重来源。
 - 注意：Node 纯 CPU 只适合小图/小主干，真实 224×224 + Wide-ResNet50-2 建议走浏览器 WebGPU 或 `@tensorflow/tfjs-node`；`greedy` 采样需要 N×N 距离矩阵，实现上限 `N ≤ 20000`。
+
+---
+
+## 18. lora-finetune-tfjs — LoRA / mLoRA 低秩微调
+
+- 目录：[lora-finetune-tfjs/](lora-finetune-tfjs/)，MIT；算法参考：[sam3_lora-main/](sam3_lora-main/)（SAM License）、[sam3-detr-lora-main/](sam3-detr-lora-main/)（Apache-2.0）
+- 方案文档：[docs/LoRA与mLoRA模型微调实施方案.md](../docs/LoRA与mLoRA模型微调实施方案.md)
+- 内容：
+  - [src/lora.js](lora-finetune-tfjs/src/lora.js)：`LoRALinear` / `LoRAConv2D` / `MLoRALinear` 自定义层（B 零初始化，`scale=alpha/rank`）
+  - [src/wrap.js](lora-finetune-tfjs/src/wrap.js)：`chain`（单链逐层注入，可精确合并）/ `head`（冻结任意基座，低秩瓶颈头）
+  - [src/adapter.js](lora-finetune-tfjs/src/adapter.js)：适配器读写、静态门控、合并导出普通模型
+  - [src/trainer.js](lora-finetune-tfjs/src/trainer.js)：Adam + warmup·cosine + 梯度裁剪 + 断点续训
+  - [train.js](lora-finetune-tfjs/train.js)、[eval.js](lora-finetune-tfjs/eval.js)、[merge.js](lora-finetune-tfjs/merge.js)
+  - [test/smoke.js](lora-finetune-tfjs/test/smoke.js)、[test/merge-parity.js](lora-finetune-tfjs/test/merge-parity.js)
+- 与主工程关系：**未接入**。计划作为 `TrainingWeb` 的「LoRA 微调」页签与产线适配器下发的算法底座（见方案文档 P2/P3）。
+- 注意：`tf.topk` 无梯度，Top-k 门控改为 JS 侧求掩码；`chain` 只支持单链模型，分支结构需用 `head`。
 
 ---
 

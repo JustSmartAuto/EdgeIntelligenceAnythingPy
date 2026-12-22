@@ -18,10 +18,10 @@ module.exports = {
   epochs: 1,
   steps: 200,
   batchSize: 8,
-  lr: 0.01,
+  lr: 0.003,
   minLr: 0.0005,
   warmup: 0.1,
-  l2: 1e-4,
+  l2: 0,
   clipNorm: 1,
   auxWeight: 0, // mLoRA 负载均衡损失权重
   valRatio: 0.25,

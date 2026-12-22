@@ -220,7 +220,8 @@ async function foldHead(handle, outDir, baseDir) {
 
   const folded = tf.tidy(() => {
     const ab = tf.matMul(a, b, true, true); // [in, r]
-    return tf.matMul(tf.mul(ab, scale), kernel, false, true); // [in, classes]
+    // out = x·(s·Aᵀ·Bᵀ)·W2ᵀ  ⇒ kernel = s·Aᵀ·Bᵀ·W2，W2 为 [r, classes]
+    return tf.matMul(tf.mul(ab, scale), kernel);
   });
 
   const base = await loadLayersModelFromDir(baseDir);
