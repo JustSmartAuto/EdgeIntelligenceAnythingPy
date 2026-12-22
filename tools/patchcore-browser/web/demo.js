@@ -27,9 +27,12 @@ function setBusy(busy) {
   state.busy = busy;
   $('trainGrid').disabled = busy || !state.pc || !state.dataset;
   $('trainFile').disabled = busy || !state.pc;
+  $('trainSize').disabled = busy || !state.pc;
   $('coreset').disabled = busy || !state.pc;
   $('trainLimit').disabled = busy || !state.pc;
+  $('patchPool').disabled = busy || !state.pc;
   $('file').disabled = busy || !state.pc;
+  $('inferSize').disabled = busy || !state.pc;
   $('sample').disabled = busy || !state.pc || !state.samples.length;
   $('run').disabled = busy || !state.pc || !state.image;
   $('gridClass').disabled = busy || !state.dataset;
@@ -104,6 +107,7 @@ async function loadModel() {
   state.store = store;
   state.pc = pc;
   state.model = model;
+  $('trainSize').options[0].textContent = `模型尺寸（${model.params.imagesize}px）`;
   $('bank').textContent = `${model.bank.rows}×${model.bank.cols}`;
 }
 
@@ -229,9 +233,23 @@ function updateDecision() {
   element.classList.toggle('hot', defective);
 }
 
+const ALIGN = 32; // 主干共有 3 次下采样，输入边长需为 32 的整数倍
+
+// 原图尺寸：不缩放，仅居中裁成 32 的整数倍正方形。
+function originalSide(image) {
+  const side = Math.floor(Math.min(image.width, image.height) / ALIGN) * ALIGN;
+  if (side < ALIGN * 2) throw new Error(`图片尺寸过小：${image.width}×${image.height}`);
+  return side;
+}
+
+function preprocessFor(image, mode) {
+  if (mode === 'original') return PC.image.centerCrop(image, originalSide(image));
+  const params = state.model.params;
+  return PC.image.preprocess(image, params.resize, params.imagesize);
+}
+
 function predictImage(image) {
-  const { resize, imagesize } = state.model.params;
-  const pre = PC.image.preprocess(image, resize, imagesize);
+  const pre = preprocessFor(image, $('inferSize').value);
   const tensor = PC.image.toTensor(pre);
   let result;
   try {
@@ -252,6 +270,7 @@ function detectCurrent() {
   state.lastScore = result.score;
   $('score').textContent = result.score.toFixed(5);
   $('score').classList.add('hot');
+  $('inputSize').textContent = `${pre.width}×${pre.height}`;
   $('grid').textContent = `${result.grid[0]}×${result.grid[1]}`;
   $('elapsed').textContent = `${(performance.now() - t0).toFixed(0)} ms`;
   updateDecision();
@@ -322,47 +341,75 @@ async function trainFrom(input, options = {}) {
   let source = null;
   let candidate = null;
   let adopted = false;
-  let embeddings = [];
+  let poolTensor = null;
   try {
     source = await openImageSource(input, Object.assign({}, options, { requireDecoder: true }));
     const ratio = Number($('coreset').value);
     if (!(ratio > 0 && ratio <= 1)) throw new Error('Coreset 比例必须在 0 到 1 之间');
     const requestedLimit = Math.max(1, Number($('trainLimit').value) || source.frameCount);
     const frameCount = Math.min(source.frameCount, requestedLimit);
+    const poolCap = Math.max(1000, Math.floor(Number($('patchPool').value) || 50000));
+    // 原图尺寸：沿用提示帧的实际边长，使训练与后续推理保持同一输入尺度。
+    const original = $('trainSize').value === 'original';
+
+    const first = await source.decode(0);
     const params = Object.assign({}, state.model.params, {
       sampler: Object.assign({}, state.model.params.sampler, { percentage: ratio }),
     });
+    if (original) {
+      params.resize = 0;
+      params.imagesize = originalSide(first);
+    }
     candidate = new PC.PatchCore(state.store, params);
+
+    // 高分辨率下 patch 总量远超内存，用固定上限的蓄水池按帧均匀采样。
+    let pool = null;
+    let dim = 0;
+    let poolCount = 0;
+    let seen = 0;
     let patches = 0;
+    const rand = PC.weights.mulberry32(12345);
 
     for (let i = 0; i < frameCount; i++) {
       setStatus(`提取正常特征 ${i + 1}/${frameCount}：${source.name}`);
-      const image = await source.decode(i);
+      const image = i === 0 ? first : await source.decode(i);
       const pre = PC.image.preprocess(image, params.resize, params.imagesize);
       const tensor = PC.image.toTensor(pre);
-      let embedded;
+      let rows = 0;
+      let data = null;
       try {
-        embedded = candidate.embed(tensor);
+        const embedded = candidate.embed(tensor);
+        const features = embedded.features;
+        [rows, dim] = features.shape;
+        data = features.dataSync();
+        features.dispose();
       } finally {
         tensor.dispose();
       }
-      embeddings.push(embedded.features);
-      patches += embedded.features.shape[0];
+      if (!pool) pool = new Float32Array(poolCap * dim);
+      for (let r = 0; r < rows; r++) {
+        seen++;
+        const offset = r * dim;
+        let slot = -1;
+        if (poolCount < poolCap) {
+          slot = poolCount++;
+        } else {
+          const j = Math.floor(rand() * seen);
+          if (j < poolCap) slot = j;
+        }
+        if (slot >= 0) pool.set(data.subarray(offset, offset + dim), slot * dim);
+      }
+      patches += rows;
       if ((i + 1) % 5 === 0 || i + 1 === frameCount) {
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
     }
 
-    setStatus(`Coreset 建库中：${patches} 个 patch…`);
-    const all = window.tf.concat(embeddings, 0);
-    embeddings.forEach((features) => features.dispose());
-    embeddings = [];
-    let bank;
-    try {
-      bank = PC.sampler.run(params.sampler.method, all, params.sampler);
-    } finally {
-      all.dispose();
-    }
+    if (!pool || poolCount === 0) throw new Error('没有提取到任何 patch');
+    const pooled = poolCount < patches ? ` → 池 ${poolCount}` : '';
+    setStatus(`Coreset 建库中：${patches} 个 patch${pooled}…`);
+    poolTensor = window.tf.tensor2d(pool.subarray(0, poolCount * dim), [poolCount, dim]);
+    const bank = PC.sampler.run(params.sampler.method, poolTensor, params.sampler);
     candidate.setBank(bank);
 
     if (state.pc.bank) state.pc.bank.dispose();
@@ -371,8 +418,10 @@ async function trainFrom(input, options = {}) {
     state.model = Object.assign({}, state.model, {
       params,
       bank: { file: 'bank.bin', rows: bank.shape[0], cols: bank.shape[1] },
-      stats: { trainImages: frameCount, patches, bankSize: bank.shape[0] },
+      stats: { trainImages: frameCount, patches, poolSize: poolCount, bankSize: bank.shape[0] },
     });
+    // 训练用的输入尺度直接作为后续检测尺度，避免训练/推理分辨率不一致。
+    $('inferSize').value = original ? 'original' : 'model';
     state.threshold = NaN;
     state.lastScore = null;
     $('bank').textContent = `${bank.shape[0]}×${bank.shape[1]}`;
@@ -380,13 +429,16 @@ async function trainFrom(input, options = {}) {
     $('decision').textContent = '-';
     $('evaluation').textContent = 'memory bank 已更新；重新运行全量评估可获得新指标';
     $('heat').getContext('2d').clearRect(0, 0, $('heat').width, $('heat').height);
-    setStatus(`训练完成：${frameCount} 帧 · ${patches} patches · bank ${bank.shape[0]}×${bank.shape[1]}`);
+    setStatus(
+      `训练完成：${frameCount} 帧 · ${params.imagesize}px · ${patches} patches${pooled} · ` +
+      `bank ${bank.shape[0]}×${bank.shape[1]}`
+    );
   } catch (error) {
     console.error(error);
     setStatus(`训练失败：${error.message}`);
   } finally {
     if (source) source.close();
-    embeddings.forEach((features) => features.dispose());
+    if (poolTensor) poolTensor.dispose();
     if (candidate && !adopted && candidate.bank) candidate.bank.dispose();
     setBusy(false);
   }
