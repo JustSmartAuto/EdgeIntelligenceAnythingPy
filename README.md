@@ -15,6 +15,7 @@
 | 数据标注 | `src/edgeintel_dataset_service` | 本地 HTTP / 桌面服务：扫描图片入库、分类/检测/分割标注、数据集管理与统计，导出 X-AnyLabeling、YOLO、COCO 格式 |
 | 模型训练 | `TrainingWeb/`、`application/ClassifyAnything/` | 浏览器内使用 TensorFlow.js 训练分类、定位、分割模型并导出 `model.json`；PyTorch 微调 ViT 图像分类模型 |
 | 模型结构可视化 | `ModelViewer/`、`tools/sync_netron.py` | 内置 Netron 9.4.0 浏览器子集，查看训练记录、断点与推理 Space 的模型结构；支持 TFJS LayersModel / GraphModel |
+| 离线单文件工具 | `tools/` | 独立 EXE：PatchCoreBrowser 无监督异常检测、SAM3 ONNX 分割工作台，双击即用，不依赖 Python / Node / 网络 |
 | 模型推理服务 | `src/edgeintel_dataset_service` | MQTT 订阅 `segment` / `classify` / `locate` 请求并同步返回结果，同时提供 HTTP 接口；定位与分割可分别接入 LocateAnything、SAM 3；未接入模型时由「人工处理」队列兜底 |
 | 命令行 / 自动化 | `src/edgeintel_dataset_service/cli.py` | `edgeintel-cli` 与 `--cli` 参数、`POST /api/cli`，并可用 MQTT 命令主题远程执行同一套命令 |
 
@@ -195,6 +196,30 @@ python demo/server.py --service http://127.0.0.1:19191
 - 同步脚本：`python tools/sync_netron.py` 可从 `reference/netron-main` 重新复制浏览器子集（各格式解析器、`view.js` 等）并幂等打补丁，升级 Netron 时只需重跑脚本。
 - 打包：`build_exe.py` 与 `EdgeIntelligenceStudio.spec` 已包含 `ModelViewer/`，离线部署无需额外文件。
 
+## 离线单文件工具
+
+`tools/` 下有两个与主工作台解耦的 Windows 工具，产物均为单文件 EXE，运行不依赖 Python、Node 或网络，也不参与 `EdgeIntelligenceStudio` 的打包。两者都基于 .NET Framework 4.8，用 `build.ps1` 构建（`dist/` 已被根 `.gitignore` 忽略）。
+
+### PatchCoreBrowser — 无监督异常检测
+
+把 `reference/patchcore-tfjs` 的 TF.js 实现封装为独立工具：EXE 内嵌网页、TF.js 运行时、主干权重、memory bank、示例图片与 WebView2 外壳，双击即用。
+
+- 目录：[tools/patchcore-browser](file:///d:/JustStupid/edgeintelligence%E8%BE%B9%E7%BC%98%E6%99%BA%E8%83%BD_2611220841/tools/patchcore-browser)，产物 `dist/PatchCoreBrowser.exe`（约 12 MB）。
+- 训练：可选内置 Grid 动画 AVIF（264 帧正常样本建库），或自选正常样本动画；「训练输入」支持模型尺寸（默认 64px）与原图尺寸（居中裁成 32 的整数倍），原图尺寸训练后检测自动沿用同一尺度。
+- 推理：支持普通图片、静态 AVIF 与动画 AVIF 逐帧检测；「推理输入」可选随模型或原图尺寸；右侧输出异常热图（双线性放大 + 高斯平滑 σ=4）。
+- 评估：内置 21 张正常帧与 57 张缺陷帧，可计算图像级 AUROC、最佳 F1 与判定阈值。
+- 替换模型：把 `model.json`、`bank.bin`（及主干权重）放到 EXE 同级的 `model/` 即可，详见工具目录内的 `README.md`。
+
+### Sam3SegmentationStudio — SAM3 ONNX 分割工作台
+
+基于 WPF + ONNX Runtime 1.21 的本地分割工具，内嵌 `onnx-community/sam3-tracker-ONNX` 的 Q4F16 量化权重（1008×1008），全程 CPU 离线推理。
+
+- 目录：[tools/sam3-onnx-browser](file:///d:/JustStupid/edgeintelligence%E8%BE%B9%E7%BC%98%E6%99%BA%E8%83%BD_2611220841/tools/sam3-onnx-browser)，产物 `dist/Sam3SegmentationStudio.exe`（约 306 MB，权重已内嵌）。
+- 提示：支持正/负点与框选拖拽，可反复调整提示后重新解码掩码。
+- 图片：支持 PNG / JPEG / BMP / TIFF / GIF / AVIF，动画 AVIF 可逐帧浏览与分割。
+- 导出：黑白掩码 PNG、叠加图，以及内嵌 AVIF 图片的 X-AnyLabeling JSON，可直接进入数据标注与训练流程。
+- 构建依赖 `pretrain_models/sam3_onnx/onnx/` 下的 4 个 ONNX 文件（约 289 MB，已被 `.gitignore` 的 `*.onnx*` 规则排除），缺失时 `build.ps1` 会直接报错。
+
 ## 命令行与 MQTT 命令
 
 除工作台界面外，服务提供一套统一命令，便于产线点检和自动化脚本调用：
@@ -371,7 +396,10 @@ edgeintelligence/
 │   ├── yolo26/                      # YOLO26 分类 / 定位 / 分割训练与推理
 │   └── models/nanosam/              # NanoSAM 权重（manifest.json + weights.bin）
 ├── ModelViewer/                     # 内置 Netron 模型结构查看器
-├── tools/                           # sync_netron.py 等资源同步脚本
+├── tools/                           # 资源同步脚本与独立单文件工具
+│   ├── sync_netron.py               # 从 reference/netron-main 同步查看器子集
+│   ├── patchcore-browser/           # PatchCoreBrowser 异常检测 EXE（WebView2 + TF.js）
+│   └── sam3-onnx-browser/           # Sam3SegmentationStudio 分割 EXE（WPF + ONNX Runtime）
 ├── application/                     # 上游算法工程（源码压缩包与论文）
 │   ├── ClassifyAnything/
 │   │   └── classify-anything-main.zip
@@ -384,6 +412,11 @@ edgeintelligence/
 │       ├── 2511.16719v2.pdf
 │       └── arXiv-2511.16719v2.tar.gz
 ├── reference/                       # 参考资源索引，不参与运行与打包
+│   ├── patchcore-tfjs/              # PatchCore 异常检测 TF.js 移植
+│   ├── lora-finetune-tfjs/          # LoRA / mLoRA 低秩微调
+│   ├── minimind-o-tfjs/             # MiniMind-O 全模态 TF.js 移植
+│   └── REFERENCE.md                 # 各参考工程的用途、来源与许可证索引
+├── pretrain_models/                 # 本地预训练权重（ONNX 与 PyTorch，已忽略大文件）
 ├── launcher/                        # .NET 4.8 启动横幅源码
 ├── assets/                          # 图标与样式资源
 ├── docs/                            # 开发笔记与探索报告

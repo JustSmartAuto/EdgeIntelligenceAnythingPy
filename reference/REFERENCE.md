@@ -2,7 +2,7 @@
 
 本目录存放主工程用到的**上游源码、算法移植来源、文档快照与 UI 素材**，用于对照实现、排查算法细节和后续扩展。所有内容均为只读参考，**不参与 EdgeIntelligenceStudio 的运行时与打包**。
 
-- 整理时间：2026-12-11；最近更新：2026-12-13（补充 `sift-tfjs`、`dedodev2_tfjs`、`netron-main`、`yolo26-tfjs` 等，并更新接入状态）
+- 整理时间：2026-12-11；最近更新：2026-12-23（补充 PatchCore、LoRA/mLoRA、JEPA、渐进式动态图、MiniMind-O、SAM3-LoRA 等工程，并同步体积与许可证）
 - 主工程：`../src/edgeintel_dataset_service`、`../TrainingWeb`
 - 目录约定：同一工程的带时间戳快照命名为 `_YYMMDDHHMM`（如 `vit-mnist-tfjs_2612111155`）
 
@@ -10,28 +10,35 @@
 
 | 目录 | 类型 | 上游 / 版本 | 体积 | 文件数 | 在主工程中的用途 |
 | --- | --- | --- | ---: | ---: | --- |
-| `nanodet-plus/` | PyTorch 检测器 | RangiLyu/nanodet（main，Apache-2.0） | 2.2 MB | 243 | NanoDet-Plus 算法与配置基线 |
-| `nanodet-plus-tfjs_2612101031/` | TF.js 检测开发快照 | 本项目内部（MIT） | 35.0 MB | 204 | 检测头/损失/分配器的直接移植来源 |
-| `vit-mnist-tfjs_2612111155/` | TF.js 复刻 | 本项目内部（MIT） | 7.2 MB | 18 | ViT 分类模型与训练策略的来源 |
-| `tfjs-master/` | TF.js 源码 | tensorflow/tfjs（Apache-2.0） | 38.9 MB | 3 561 | WebGL / WebGPU 后端实现参考 |
-| `huggingface-docs/` | 算法库源码 | Transformers / Diffusers / timm / Kernels | 165.4 MB | 11 159 | PyTorch 侧模型与算子参考 |
-| `nvidia-docs/` | 边缘部署参考 | NVIDIA-AI-IOT/nanosam（Apache-2.0） | 46.8 MB | 72 | Jetson + TensorRT 实时分割方案 |
-| `nanosam-tfjs/` | TF.js 移植 | 本项目内部（Apache-2.0，权重源自 MobileSAM） | 115.5 MB | 44 | NanoSAM/MobileSAM 提示式分割的浏览器端实现 |
-| `sift-tfjs/` | TF.js 移植 | 本项目内部（MIT） | 0.1 MB | 11 | SIFT 特征提取/匹配/BoVW 的来源 |
-| `dedodev2_tfjs/` | TF.js 移植 | 本项目内部（MIT） | 0.1 MB | 14 | DeDoDe v2 关键点检测与训练的来源 |
-| `yolo26-tfjs/` | TF.js 结构复刻 | 本项目内部（AGPL-3.0） | 0.1 MB | 23 | YOLO26 结构来源，已接入训练页并补全训练/推理 |
-| `ultralytics-main/` | 上游检测框架 | Ultralytics（AGPL-3.0） | 12.6 MB | 1 107 | YOLO26 配置与模块定义来源 |
-| `Paddle.js-release-v2.2.5/` | 浏览器推理框架 | PaddlePaddle/Paddle.js（Apache-2.0） | 42.1 MB | 672 | 浏览器端推理运行时参考（未接入） |
-| `netron-main/` | 模型可视化 | lutzroeder/netron 9.4.0（MIT） | 30.8 MB | 277 | `ModelViewer/` 查看器子集的同步来源 |
-| `solid-glass-main/` | UI 设计系统 | deeplethe/solid-glass（MIT） | 2.8 MB | 771 | 工作台玻璃拟态视觉语言 |
-| `liquid-glass-style/` | UI 素材 | 液态玻璃风格参考 | 31.2 MB | 59 | 界面材质与动效参考（未直接引用） |
-| `craft-anything-main/` | 独立桌面应用 | storytold/craft-anything（MIT OR Apache-2.0） | 29.4 MB | 1 534 | AI 辅助软件分析/重建的工程结构参考 |
-| `cognex-vidi-icons/` | 图标素材 | Cognex ViDi Training UI（专有） | 0.4 MB | 55 | 图标与交互素材的视觉参考 |
-| `patchcore-inspection-main/` | PyTorch 算法上游 | Amazon Research PatchCore（Apache-2.0） | 0.3 MB | 40 | PatchCore 训练/推理与 MVTec 评估基线 |
-| `patchcore-tfjs/` | TF.js 移植 | 本项目内部（Apache-2.0） | 0.2 MB | 23 | PatchCore 建库/推理/热图/评估的浏览器与 Node 实现（未接入） |
-| `lora-finetune-tfjs/` | TF.js 微调工具 | 本项目内部（MIT） | 0.1 MB | 16 | LoRA / DoRA / VeRA / LoRA+ / mLoRA 微调与合并导出（未接入主工程） |
+| `nanodet-plus/` | PyTorch 检测器 | RangiLyu/nanodet（main，Apache-2.0） | 3 MB | 243 | NanoDet-Plus 算法与配置基线 |
+| `nanodet-plus-tfjs_2612101031/` | TF.js 检测开发快照 | 本项目内部（MIT） | 36 MB | 204 | 检测头/损失/分配器的直接移植来源 |
+| `vit-mnist-tfjs_2612111155/` | TF.js 复刻 | 本项目内部（MIT） | 8 MB | 18 | ViT 分类模型与训练策略的来源 |
+| `tfjs-master/` | TF.js 源码 | tensorflow/tfjs（Apache-2.0） | 47 MB | 3 561 | WebGL / WebGPU 后端实现参考 |
+| `huggingface-docs/` | 算法库源码 | Transformers / Diffusers / timm / Kernels | 189 MB | 11 155 | PyTorch 侧模型与算子参考 |
+| `nvidia-docs/` | 边缘部署参考 | NVIDIA-AI-IOT/nanosam（Apache-2.0） | 47 MB | 72 | Jetson + TensorRT 实时分割方案 |
+| `nanosam-tfjs/` | TF.js 移植 | 本项目内部（Apache-2.0，权重源自 MobileSAM） | 116 MB | 44 | NanoSAM/MobileSAM 提示式分割的浏览器端实现 |
+| `sift-tfjs/` | TF.js 移植 | 本项目内部（MIT） | 1 MB | 11 | SIFT 特征提取/匹配/BoVW 的来源 |
+| `dedodev2_tfjs/` | TF.js 移植 | 本项目内部（MIT） | 1 MB | 14 | DeDoDe v2 关键点检测与训练的来源 |
+| `yolo26-tfjs/` | TF.js 结构复刻 | 本项目内部（AGPL-3.0） | 1 MB | 23 | YOLO26 结构来源，已接入训练页并补全训练/推理 |
+| `ultralytics-main/` | 上游检测框架 | Ultralytics（AGPL-3.0） | 16 MB | 1 105 | YOLO26 配置与模块定义来源 |
+| `Paddle.js-release-v2.2.5/` | 浏览器推理框架 | PaddlePaddle/Paddle.js（Apache-2.0） | 44 MB | 672 | 浏览器端推理运行时参考（未接入） |
+| `netron-main/` | 模型可视化 | lutzroeder/netron 9.4.0（MIT） | 32 MB | 277 | `ModelViewer/` 查看器子集的同步来源 |
+| `solid-glass-main/` | UI 设计系统 | deeplethe/solid-glass（MIT） | 5 MB | 771 | 工作台玻璃拟态视觉语言 |
+| `liquid-glass-style/` | UI 素材 | 液态玻璃风格参考 | 32 MB | 59 | 界面材质与动效参考（未直接引用） |
+| `craft-anything-main/` | 独立桌面应用 | storytold/craft-anything（MIT OR Apache-2.0） | 33 MB | 1 534 | AI 辅助软件分析/重建的工程结构参考 |
+| `cognex-vidi-icons/` | 图标素材 | Cognex ViDi Training UI（专有） | 1 MB | 55 | 图标与交互素材的视觉参考 |
+| `patchcore-inspection-main/` | PyTorch 算法上游 | Amazon Research PatchCore（Apache-2.0） | 3 MB | 406 | PatchCore 训练/推理与 MVTec 评估基线 |
+| `patchcore-tfjs/` | TF.js 移植 | 本项目内部（Apache-2.0） | 27 MB | 176 | PatchCore 建库/推理/热图/评估；已用于 `tools/patchcore-browser` |
+| `jepa-mnist-tfjs/` | TF.js 复刻 | 本项目内部（MIT） | 8 MB | 26 | JEPA 自监督预训练 + 线性探测（未接入主工程） |
+| `lora-finetune-tfjs/` | TF.js 微调工具 | 本项目内部（MIT） | 1 MB | 48 | LoRA / DoRA / VeRA / LoRA+ / mLoRA 微调与合并导出（未接入主工程） |
+| `mLoRA-main/` | 上游微调框架 | TUDB-Labs/mLoRA（Apache-2.0） | 4 MB | 158 | 多 LoRA 变体算法与初始化基线 |
+| `minimind-o-master/` | 上游全模态模型 | jingyaogong/minimind-o（Apache-2.0） | 6 MB | 79 | MiniMind-O Thinker–Talker 结构、训练与权重来源 |
+| `minimind-o-tfjs/` | TF.js 移植 | 本项目内部（Apache-2.0） | 23 MB | 52 | 文/音/图三模态训练与流式生成（未接入主工程） |
+| `progressive-dynamic-graph-image-segmentation-tfjs/` | TF.js 论文复现 | 论文 DOI `10.13203/j.whugis20220070`（未标注许可证） | 1 MB | 8 | 渐进式动态图轮廓分割演示（独立页面） |
+| `sam3_lora-main/` | PyTorch 微调工程 | Sompote/SAM3_LoRA（README 标注 Apache-2.0，未附 LICENSE） | 37 MB | 256 | SAM3 LoRA 微调、提示判别与评估流程参考 |
+| `sam3-detr-lora-main/` | PyTorch 微调/蒸馏工程 | SAM3 模块化 + DETR LoRA（SAM License） | 104 MB | 732 | SAM3 模块化、道路标线 LoRA 与轻量蒸馏实验参考 |
 
-总体积约 **560 MB**（以上均为不含 `node_modules/` 的源码体积）。`sift-tfjs` 本地安装的 `node_modules/` 约 272 MB、其它 TF.js 工程也各自带有依赖目录，均已被根 `.gitignore` 忽略。
+总体积约 **810 MB**（以上为不含 `node_modules/` 与 `.git/` 的磁盘占用，含本地权重与构建产物）。`sift-tfjs` 的 `node_modules/` 约 272 MB、`patchcore-tfjs/` 约 302 MB、`minimind-o-tfjs/` 约 1.7 GB，其它 TF.js 工程也各自带有依赖目录，均已被根 `.gitignore` 与各工程自身的 `.gitignore` 忽略。
 
 ---
 
@@ -246,7 +253,8 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
   - [train.js](patchcore-tfjs/train.js)、[predict.js](patchcore-tfjs/predict.js)、[evaluate.js](patchcore-tfjs/evaluate.js)、[serve-demo.js](patchcore-tfjs/serve-demo.js)
   - [test/parity.js](patchcore-tfjs/test/parity.js)、[test/smoke.js](patchcore-tfjs/test/smoke.js)
 - 对齐结果：预处理 `2.4e-7`、layer2 `7.5e-8`、layer3 `3.9e-8`、patch 特征 `7.7e-7`、patch 分数 `5.5e-7`、图像分数 `4.5e-7`、异常图 `3.4e-7`（tiny 主干，64×64）。
-- 与主工程关系：**未接入**。主工程 `TrainingWeb/` 目前没有无监督异常检测模块，本工程作为后续「PatchCore 异常检测工作台」的算法与权重来源。
+- 与主工程关系：**已用于离线工具**。`tools/patchcore-browser` 把本工程的 `src/`、`vendor/tf.js`、内置模型与 Grid 数据打包成单文件 EXE（WebView2 外壳），主工程 `TrainingWeb/` 仍未内置异常检测页签。
+- `deploy/`：另有 patchcore.org 浏览器版（Rust/WASM + MobileNetV4，`downloads/` 约 21 MB 权重与清单）与 `lab.siyuanchen.org/anomaly` 静态镜像，仅作部署与页面参考，不参与主工程构建。
 - 注意：Node 纯 CPU 只适合小图/小主干，真实 224×224 + Wide-ResNet50-2 建议走浏览器 WebGPU 或 `@tensorflow/tfjs-node`；`greedy` 采样需要 N×N 距离矩阵，实现上限 `N ≤ 20000`。
 
 ---
@@ -268,6 +276,57 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 
 ---
 
+## 19. jepa-mnist-tfjs — JEPA 自监督预训练与线性探测
+
+JEPA（Joint Embedding Predictive Architecture）在 MNIST 上的完整 TF.js 实现：Context/Target 双 ViT 编码器 + 浅层 Predictor，按 I-JEPA 方式做掩码块预测，预训练后用冻结表征做线性探测。
+
+- 目录：[jepa-mnist-tfjs/](jepa-mnist-tfjs/)，MIT；理论背景：[docs/jepa-theory-to-practice-zhihu.md](../docs/jepa-theory-to-practice-zhihu.md)
+- 结构：28×28 / patch 7 → 16 tokens，embed 64、6 层 Transformer、4 头；Predictor 2 层同宽；EMA 目标编码器 τ=0.996，可选 SIGReg 正态性正则
+- 入口：
+  - [src/jepa-model.js](jepa-mnist-tfjs/src/jepa-model.js)：UMD 模型库（浏览器 + Node 共用）
+  - [browser/train-browser.js](jepa-mnist-tfjs/browser/train-browser.js)：浏览器内预训练 + EMA + 线性探测 + 导出
+  - [train-webgpu.js](jepa-mnist-tfjs/train-webgpu.js)：Puppeteer 编排浏览器 WebGPU 训练
+  - [predict.js](jepa-mnist-tfjs/predict.js)、[smoke-node.js](jepa-mnist-tfjs/smoke-node.js)：Node CPU 评估与一步冒烟
+- 数据：优先读取仓库内 `tests/mnist/` 的真实 IDX，缺失时回退 `src/synthetic.js` 的 5×7 点阵合成数字
+- 与主工程关系：**未接入**。仅作为自监督预训练与表征评估方案的参考实现。
+
+## 20. progressive-dynamic-graph-image-segmentation-tfjs — 渐进动态图分割复现
+
+按论文《利用渐进式动态图进行图像分割》（武汉大学学报，DOI `10.13203/j.whugis20220070`）复现的基于轮廓分割流程：八边形初始化 → 固定拓扑轮廓图 → 8 层上下文传播 → 融合块与预测头 → 迭代变形，损失为轮廓点对平滑 L1。
+
+- 目录：[progressive-dynamic-graph-image-segmentation-tfjs/](progressive-dynamic-graph-image-segmentation-tfjs/)，**未标注许可证**
+- 入口：
+  - [index.html](progressive-dynamic-graph-image-segmentation-tfjs/index.html)：图片选择、框选、训练、迭代可视化与损失曲线
+  - [js/pdg-core.js](progressive-dynamic-graph-image-segmentation-tfjs/js/pdg-core.js)：算法核心（浏览器与 Node 共用）
+  - [test/smoke-test.js](progressive-dynamic-graph-image-segmentation-tfjs/test/smoke-test.js)：Node CPU 回归测试
+  - [tools/prepare_test_input.py](progressive-dynamic-graph-image-segmentation-tfjs/tools/prepare_test_input.py)：AVIF → RGB 原始字节
+- 实现要点：用 `oneHot` 双线性权重 + `matMul` 替代无梯度的 `CropAndResize`/`GatherNd`；无标注数据时用边缘能量场生成目标轮廓点
+- 与主工程关系：**未接入**。以 `python -m http.server` 打开独立页面即可运行，算法说明见 [docs/利用渐进式动态图进行图像分割.md](../docs/利用渐进式动态图进行图像分割.md)。
+
+## 21. MiniMind-O — 全模态模型与 TF.js 移植
+
+[jingyaogong/minimind-o](https://github.com/jingyaogong/minimind-o) 的 Thinker–Talker 全模态模型（单一权重支持文/音/图输入与文本 + 流式语音输出），本目录同时保留上游工程与 TF.js 完整移植。
+
+- 上游：[minimind-o-master/](minimind-o-master/)，Apache-2.0；移植：[minimind-o-tfjs/](minimind-o-tfjs/)，Apache-2.0
+- 移植范围：Thinker 主干（GQA + RoPE + QK-Norm + SwiGLU，可选 MoE）、Talker（4 层 + 8 codebook MTP 音频头）、模态投影、从 0 实现的 ByteLevel BPE 分词器、9 路数据管线、双损失训练、流式生成与 KV cache
+- 入口：
+  - [src/model.js](minimind-o-tfjs/src/model.js)、[src/trainer.js](minimind-o-tfjs/src/trainer.js)、[src/generate.js](minimind-o-tfjs/src/generate.js)
+  - [scripts/convert_weights.py](minimind-o-tfjs/scripts/convert_weights.py)、[scripts/build_browser.js](minimind-o-tfjs/scripts/build_browser.js)
+  - [test/parity.js](minimind-o-tfjs/test/parity.js)、[test/tokenizer-parity.js](minimind-o-tfjs/test/tokenizer-parity.js)、[test/smoke.js](minimind-o-tfjs/test/smoke.js)
+- 对齐结果：前向 29/29 项通过（max\|Δ\| ≤ `7.2e-7`）、分词 11/11 一致、权重存取往返误差 `0`、3 步 SFT 损失正常下降
+- 与主工程关系：**未接入**。SenseVoice / SigLIP2 / Mimi / CAMPPlus 按原工程约定作为外部冻结编码器，工程只处理投影、主干与生成；`node_modules/` 约 1.7 GB、权重与训练产物均被本地 `.gitignore` 排除。
+
+## 22. SAM3 LoRA 三件套 — SAM3 微调、蒸馏与多 LoRA 框架
+
+`lora-finetune-tfjs` 的算法与训练策略来源于以下三个 PyTorch 工程，均只读参考、不参与主工程运行：
+
+- [sam3_lora-main/](sam3_lora-main/)：SAM3 的 LoRA 微调工程，支持 COCO / ODVG 两种数据格式与按描述的文本提示，包含跨类硬负样本、mAP / cgF1 / 像素级指标、碎片合并与 LoRA 权重合并；README 标注 Apache-2.0，仓库内**未附 LICENSE 文件**，模型权重仍遵循 SAM License。
+- [sam3-detr-lora-main/](sam3-detr-lora-main/)：SAM3 模块化拆分 + 道路标线 DETR LoRA 微调 + EfficientViT/TinyViT 蒸馏 + P12 轻量部署实验，附《SAM3 微调与轻量蒸馏最佳实践》；许可证为 **SAM License**。
+- [mLoRA-main/](mLoRA-main/)：TUDB-Labs 的多 LoRA 并行微调框架（共享基座、流水线并行），提供 LoRA / DoRA / VeRA / LoRA+ 等变体与 `kaiming_normal` 初始化基线；Apache-2.0。
+- 与主工程关系：`lora-finetune-tfjs` 的变体算法对齐 `mLoRA-main` 的模块实现，方案见 [docs/LoRA与mLoRA模型微调实施方案.md](../docs/LoRA与mLoRA模型微调实施方案.md)；三个工程本身**未接入**主工程。
+
+---
+
 ## 与主工程的对应关系
 
 | 主工程文件 | 参考来源 | 说明 |
@@ -284,7 +343,13 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 | `TrainingWeb/vendor/tfjs/*.js` | npm 发行版（非 `tfjs-master` 源码） | 离线运行所需的压缩构建 |
 | `assets/solid-glass.css` | `solid-glass-main/` | 仅借用视觉语言，未引入 React 组件 |
 | `TrainingWeb/js/model-detect.js`、`model-segment.js` | 无直接上游 | 本项目自研的轻量网格检测与 U-Net-lite |
-| 尚未接入 | `patchcore-tfjs/` | 无监督异常检测（PatchCore）候选实现，接入方式与 `TrainingWeb/nanosam/` 相同 |
+| `tools/patchcore-browser/` | `patchcore-tfjs/`（`src/`、`vendor/`、内置模型与 Grid 数据） | 单文件 EXE：WebView2 外壳 + 内嵌 TF.js 站点，不改动主工作台 |
+| `tools/sam3-onnx-browser/` | `pretrain_models/sam3_onnx/onnx/`（sam3-tracker Q4F16） | 单文件 EXE：WPF + ONNX Runtime，不依赖 `reference/` |
+| 尚未接入 | `lora-finetune-tfjs/` | LoRA/mLoRA 微调，计划作为 `TrainingWeb` 页签与适配器下发底座 |
+| 尚未接入 | `jepa-mnist-tfjs/` | 自监督预训练 + 线性探测参考 |
+| 尚未接入 | `minimind-o-tfjs/` | 全模态训练与流式生成参考 |
+| 尚未接入 | `progressive-dynamic-graph-image-segmentation-tfjs/` | 独立演示页，不进入训练/推理主链路 |
+| 尚未接入 | `sam3_lora-main/`、`sam3-detr-lora-main/`、`mLoRA-main/` | 仅作算法变体、训练策略与蒸馏方案参考 |
 
 ## 许可证与合规
 
@@ -306,15 +371,28 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 | `liquid-glass-style` | 未标注 | 仅作视觉参考，未复制进产品 |
 | `craft-anything-main` | MIT OR Apache-2.0 | 二选一，保留对应声明 |
 | `cognex-vidi-icons` | 专有，无许可证 | 禁止外发与产品内使用 |
+| `patchcore-inspection-main` | Apache-2.0 | 保留版权与 NOTICE；`images/` 含 MVTec 示例图 |
+| `patchcore-tfjs` | Apache-2.0 | `deploy/` 内 patchcore.org 页面与 MobileNetV4 权重另有 CC BY-NC-SA 4.0 / 模型许可证 |
+| `jepa-mnist-tfjs` | MIT | 保留版权声明 |
+| `lora-finetune-tfjs` | MIT | 保留版权声明 |
+| `mLoRA-main` | Apache-2.0 | 保留版权与 NOTICE |
+| `minimind-o-master`、`minimind-o-tfjs` | Apache-2.0 | 外部编码器（SenseVoice / SigLIP2 / Mimi / CAMPPlus）另按各自许可证 |
+| `progressive-dynamic-graph-image-segmentation-tfjs` | 未标注 | 仅内部参考，论文与插图版权归原作者 |
+| `sam3_lora-main` | README 标注 Apache-2.0，未附 LICENSE | 权重遵循 SAM License，再分发前需补全授权文件 |
+| `sam3-detr-lora-main` | SAM License | 代码与权重同受 SAM License 约束 |
 
 ## 体积与版本库维护
 
-- `sift-tfjs` 的 `node_modules/` 约 272 MB，其余 TF.js 工程也各带依赖目录，均已被根 [.gitignore](../.gitignore) 的 `node_modules/` 规则忽略，不会入库。
+- 依赖目录：`sift-tfjs/` 的 `node_modules/` 约 272 MB、`patchcore-tfjs/` 约 302 MB、`minimind-o-tfjs/` 约 1.7 GB，均已被根 [.gitignore](../.gitignore) 的 `node_modules/` 规则忽略，不会入库。
 - `nanosam-tfjs` 入库约 37.4 MB 的 `models/weights.bin`（转换产物，可用 `scripts/convert_weights.py` 重建）与约 70 MB 的 PyTorch 参考输出；调试用的 `models/reference/dbg*_*.f32` 已在本地 `.gitignore` 中排除。主工程 `TrainingWeb/models/nanosam/` 复用同一份 `manifest.json` + `weights.bin`，不重复入库。
-- `sift-tfjs`、`dedodev2_tfjs`、`yolo26-tfjs` 为纯源码（各约 0.1 MB），适合直接随仓库保存。
+- `patchcore-tfjs` 的 `models/`、`outputs/`、`data/` 与 `minimind-o-tfjs` 的 `models/`、`outputs/`、`*.bin`、`*.pth`、`browser/minimind-o.js` 均被各自 `.gitignore` 排除；`jepa-mnist-tfjs` 的 `models*/` 与 `train-*.log` 同样不入库。以上目录的磁盘占用仍计入上表。
+- `patchcore-tfjs/deploy/`（约 22 MB）包含 patchcore.org 浏览器版的静态页面与 MobileNetV4 `.pcm` 权重，是当前少数入库的大体积参考产物；如只需算法，可只保留 `src/` 与 `scripts/`。
+- `sift-tfjs`、`dedodev2_tfjs`、`yolo26-tfjs`、`progressive-dynamic-graph-image-segmentation-tfjs` 为纯源码（各约 0.1 MB），适合直接随仓库保存。
 - `ModelViewer/` 是 `netron-main/source/` 的浏览器子集（约 30 MB），已随主工程入库并纳入 PyInstaller 打包；`reference/netron-main/` 保留完整快照用于重同步。
-- `reference/` 下已有约 **19 513** 个文件被主仓库跟踪；新增大型源码快照会显著增大仓库体积，导入前建议先确认是否只保留关键子目录。
+- `reference/` 下已有约 **21 276** 个文件被主仓库跟踪；新增大型源码快照会显著增大仓库体积，导入前建议先确认是否只保留关键子目录。
+- `tools/patchcore-browser/dist/` 与 `tools/sam3-onnx-browser/dist/` 的 EXE（约 12 MB / 306 MB）被根 `.gitignore` 的 `dist/` 规则排除，需要本地重新构建；SAM3 权重依赖 `pretrain_models/sam3_onnx/onnx/`，该目录的 `*.onnx*` 也被忽略。
 - `nanodet-plus-tfjs_2612101031/nanodet-plus-tfjs` 与 `vit-mnist-tfjs_2612111155/vit-mnist-tfjs` 内含独立 `.git` 目录（前者约 84 MB），主仓库不会跟踪其历史；如需更新，按原仓库方式拉取后整体替换快照。
+- `tests/mvtec_ad2/` 下的 AVIF 通过 Git LFS 跟踪（见根 [.gitattributes](../.gitattributes)），克隆后需执行 `git lfs pull`。
 - 当前 `reference/.gitignore` 为空文件，没有实际忽略规则；如希望参考工程完全不入库，需要在此补充规则（会与现有已跟踪文件冲突，需先 `git rm --cached`）。
 - 带时间戳的快照目录保留原样，便于回溯「主工程移植时对应的是哪一版」。
 
@@ -329,3 +407,8 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
 - `ModelViewer/` 由 `tools/sync_netron.py` 生成，升级 Netron 后需重跑脚本并对 TFJS LayersModel / GraphModel 各做一次冒烟。
 - `cognex-vidi-icons` 存在许可证风险，不应复制到产品资源或公开仓库。
 - `huggingface-docs`、`tfjs-master` 为上游 main 分支快照，版本会随时间漂移；引用具体行为时以快照内源码为准。
+- `patchcore-tfjs/README.md` 未覆盖 `deploy/` 目录（patchcore.org 与 anomaly 站点的离线镜像），该部分仅作部署参考，与 TF.js 移植实现无关。
+- `minimind-o-tfjs` 的 Node 侧真实训练依赖 `@tensorflow/tfjs-node`；未安装时回退纯 JS CPU，只适合冒烟与演示，`node_modules/` 约 1.7 GB 也不随仓库分发。
+- `progressive-dynamic-graph-image-segmentation-tfjs` 未附许可证文件，且页面依赖仓库内 `tests/*.avif`，以 `file://` 打开需自行准备测试图，建议用 `python -m http.server`。
+- `sam3_lora-main` 的 README 标注 Apache-2.0 但仓库内没有 LICENSE 文件，`sam3-detr-lora-main` 实际为 SAM License，引用或再分发前需按各自授权确认。
+- `tools/` 下两个 EXE 均需本机 .NET Framework 4.8 与 .NET SDK 构建；PatchCoreBrowser 还依赖 WebView2 Runtime，Sam3SegmentationStudio 依赖 `pretrain_models/sam3_onnx/onnx/` 的四个 ONNX 文件。
