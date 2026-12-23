@@ -20,7 +20,7 @@ from .app_log import log_error
 from .paths import bundle_dir, executable_dir
 
 TITLE = "EdgeIntelligence边缘深度学习框架"
-DEFAULT_DETAIL = "©2026 JustSmartAuto Guangzhou Inc.\nMIT LICENSE\n工作台正在初始化，请稍候…"
+DEFAULT_DETAIL = "©2026 JustSmartAuto Guangzhou Co.,Ltd\nMIT LICENSE\n工作台正在初始化，请稍候…"
 IDLE_TIMEOUT_S = 15 * 60
 POLL_MS = 30
 

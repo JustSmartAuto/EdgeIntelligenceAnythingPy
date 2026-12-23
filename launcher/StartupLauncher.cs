@@ -52,7 +52,7 @@ namespace JustSmart.EdgeIntelLauncher
     internal sealed class BannerForm : Form
     {
         private const string TitleText = "EdgeIntelligence边缘深度学习框架";
-        private const string CopyrightText = "©2026 JustSmartAuto Guangzhou Inc.";
+        private const string CopyrightText = "©2026 JustSmartAuto Guangzhou Co.,Ltd";
         private const string LicenseText = "MIT LICENSE";
         private const string DetailText = "工作台正在初始化，请稍候…";
         private const string AppResource = "EdgeIntelligenceStudio.App.exe";
