@@ -63,6 +63,20 @@ def model_viewer_dir() -> Path | None:
     return None
 
 
+def sam3_model_dir() -> Path | None:
+    """SAM3 Q4F16 ONNX 模型目录：PyInstaller 解包目录、exe 同级或源码工程根目录。"""
+    relatives = (
+        Path("pretrain_models") / "sam3_onnx" / "onnx",
+        Path("models") / "sam3_onnx" / "onnx",
+    )
+    for base in (bundle_dir(), executable_dir()):
+        for rel in relatives:
+            candidate = base / rel
+            if (candidate / "vision_encoder_q4f16.onnx").is_file():
+                return candidate
+    return None
+
+
 def default_config_path() -> Path:
     return writable_data_dir() / "config.json"
 

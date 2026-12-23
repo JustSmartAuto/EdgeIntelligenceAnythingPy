@@ -34,6 +34,7 @@ ENTRY = SRC / "edgeintel_dataset_service" / "app.py"
 STATIC = SRC / "edgeintel_dataset_service" / "static"
 TRAINING_WEB = ROOT / "TrainingWeb"
 MODEL_VIEWER = ROOT / "ModelViewer"
+SAM3_MODELS = ROOT / "pretrain_models" / "sam3_onnx" / "onnx"
 LAUNCHER = ROOT / "launcher" / "StartupLauncher.cs"
 LAUNCHER_IPC = ROOT / "launcher" / "StartupBannerIpc.cs"
 ICON = ASSETS / "pytorch.ico"
@@ -235,6 +236,7 @@ def main() -> None:
         "--collect-all", "webview",
         "--collect-all", "mysql",
         "--collect-all", "paho",
+        "--collect-all", "onnxruntime",
         "--hidden-import", "edgeintel_dataset_service",
         "--hidden-import", "edgeintel_dataset_service.main",
         "--hidden-import", "edgeintel_dataset_service.banner",
@@ -245,10 +247,15 @@ def main() -> None:
         "--hidden-import", "edgeintel_dataset_service.image_utils",
         "--hidden-import", "edgeintel_dataset_service.inference",
         "--hidden-import", "edgeintel_dataset_service.mqtt_service",
+        "--hidden-import", "edgeintel_dataset_service.sam3_service",
         "--hidden-import", "webview.platforms.winforms",
         "--hidden-import", "webview.platforms.edgechromium",
         str(ENTRY),
     ]
+    if SAM3_MODELS.is_dir():
+        cmd[-1:-1] = ["--add-data", f"{SAM3_MODELS};pretrain_models/sam3_onnx/onnx"]
+    else:
+        LOGGER.warning("未找到 SAM3 模型目录，打包产物将不包含 SAM3 推理权重：%s", SAM3_MODELS)
     run_command(cmd)
 
     launcher = build_launcher(name, PUBLISH / f"{APP_NAME}.exe")

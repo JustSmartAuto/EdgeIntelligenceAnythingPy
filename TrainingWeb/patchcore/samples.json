@@ -1,0 +1,42 @@
+[
+  {
+    "url": "samples/good-000.png",
+    "label": 0,
+    "name": "good-000.png"
+  },
+  {
+    "url": "samples/good-001.png",
+    "label": 0,
+    "name": "good-001.png"
+  },
+  {
+    "url": "samples/good-002.png",
+    "label": 0,
+    "name": "good-002.png"
+  },
+  {
+    "url": "samples/scratch-003.png",
+    "label": 1,
+    "name": "scratch-003.png"
+  },
+  {
+    "url": "samples/scratch-004.png",
+    "label": 1,
+    "name": "scratch-004.png"
+  },
+  {
+    "url": "samples/scratch-005.png",
+    "label": 1,
+    "name": "scratch-005.png"
+  },
+  {
+    "url": "samples/scratch-006.png",
+    "label": 1,
+    "name": "scratch-006.png"
+  },
+  {
+    "url": "samples/scratch-007.png",
+    "label": 1,
+    "name": "scratch-007.png"
+  }
+]

@@ -28,7 +28,7 @@
 | `craft-anything-main/` | 独立桌面应用 | storytold/craft-anything（MIT OR Apache-2.0） | 33 MB | 1 534 | AI 辅助软件分析/重建的工程结构参考 |
 | `cognex-vidi-icons/` | 图标素材 | Cognex ViDi Training UI（专有） | 1 MB | 55 | 图标与交互素材的视觉参考 |
 | `patchcore-inspection-main/` | PyTorch 算法上游 | Amazon Research PatchCore（Apache-2.0） | 3 MB | 406 | PatchCore 训练/推理与 MVTec 评估基线 |
-| `patchcore-tfjs/` | TF.js 移植 | 本项目内部（Apache-2.0） | 27 MB | 176 | PatchCore 建库/推理/热图/评估；已用于 `tools/patchcore-browser` |
+| `patchcore-tfjs/` | TF.js 移植 | 本项目内部（Apache-2.0） | 27 MB | 176 | PatchCore 建库/推理/热图/评估；已用于 `TrainingWeb/patchcore/` 与 `tools/patchcore-browser` |
 | `jepa-mnist-tfjs/` | TF.js 复刻 | 本项目内部（MIT） | 8 MB | 26 | JEPA 自监督预训练 + 线性探测（未接入主工程） |
 | `lora-finetune-tfjs/` | TF.js 微调工具 | 本项目内部（MIT） | 1 MB | 48 | LoRA / DoRA / VeRA / LoRA+ / mLoRA 微调与合并导出（未接入主工程） |
 | `mLoRA-main/` | 上游微调框架 | TUDB-Labs/mLoRA（Apache-2.0） | 4 MB | 158 | 多 LoRA 变体算法与初始化基线 |
@@ -253,7 +253,7 @@ shadcn/ui + Tailwind CSS 4 + React 19 的玻璃拟态组件库，强调「远看
   - [train.js](patchcore-tfjs/train.js)、[predict.js](patchcore-tfjs/predict.js)、[evaluate.js](patchcore-tfjs/evaluate.js)、[serve-demo.js](patchcore-tfjs/serve-demo.js)
   - [test/parity.js](patchcore-tfjs/test/parity.js)、[test/smoke.js](patchcore-tfjs/test/smoke.js)
 - 对齐结果：预处理 `2.4e-7`、layer2 `7.5e-8`、layer3 `3.9e-8`、patch 特征 `7.7e-7`、patch 分数 `5.5e-7`、图像分数 `4.5e-7`、异常图 `3.4e-7`（tiny 主干，64×64）。
-- 与主工程关系：**已用于离线工具**。`tools/patchcore-browser` 把本工程的 `src/`、`vendor/tf.js`、内置模型与 Grid 数据打包成单文件 EXE（WebView2 外壳），主工程 `TrainingWeb/` 仍未内置异常检测页签。
+- 与主工程关系：**已用于训练页与离线工具**。`TrainingWeb/patchcore/` 直接复用本工程页面（模型与 Grid 数据放在工具目录内），在训练页以弹层/新窗口打开；`tools/patchcore-browser` 仍把同一套资源打包成单文件 EXE（WebView2 外壳）用于单机分发。
 - `deploy/`：另有 patchcore.org 浏览器版（Rust/WASM + MobileNetV4，`downloads/` 约 21 MB 权重与清单）与 `lab.siyuanchen.org/anomaly` 静态镜像，仅作部署与页面参考，不参与主工程构建。
 - 注意：Node 纯 CPU 只适合小图/小主干，真实 224×224 + Wide-ResNet50-2 建议走浏览器 WebGPU 或 `@tensorflow/tfjs-node`；`greedy` 采样需要 N×N 距离矩阵，实现上限 `N ≤ 20000`。
 
@@ -343,7 +343,9 @@ JEPA（Joint Embedding Predictive Architecture）在 MNIST 上的完整 TF.js �
 | `TrainingWeb/vendor/tfjs/*.js` | npm 发行版（非 `tfjs-master` 源码） | 离线运行所需的压缩构建 |
 | `assets/solid-glass.css` | `solid-glass-main/` | 仅借用视觉语言，未引入 React 组件 |
 | `TrainingWeb/js/model-detect.js`、`model-segment.js` | 无直接上游 | 本项目自研的轻量网格检测与 U-Net-lite |
-| `tools/patchcore-browser/` | `patchcore-tfjs/`（`src/`、`vendor/`、内置模型与 Grid 数据） | 单文件 EXE：WebView2 外壳 + 内嵌 TF.js 站点，不改动主工作台 |
+| `TrainingWeb/patchcore/` | `patchcore-tfjs/`（`src/`、`vendor/`、内置模型与 Grid 数据） | 训练页弹层/新窗口，完整建库、检测、评估与热图 |
+| `tools/patchcore-browser/` | `TrainingWeb/patchcore/` 同一套站点资源 | 单文件 EXE：WebView2 外壳，用于单机分发 |
+| `src/edgeintel_dataset_service/sam3_service.py`、`static/sam3.html` | `tools/sam3-onnx-browser/` 的预处理/解码/多边形/导出逻辑 | 标注页「SAM3 智能分割」弹层，Python ONNX CPU 推理 |
 | `tools/sam3-onnx-browser/` | `pretrain_models/sam3_onnx/onnx/`（sam3-tracker Q4F16） | 单文件 EXE：WPF + ONNX Runtime，不依赖 `reference/` |
 | 尚未接入 | `lora-finetune-tfjs/` | LoRA/mLoRA 微调，计划作为 `TrainingWeb` 页签与适配器下发底座 |
 | 尚未接入 | `jepa-mnist-tfjs/` | 自监督预训练 + 线性探测参考 |
@@ -391,6 +393,8 @@ JEPA（Joint Embedding Predictive Architecture）在 MNIST 上的完整 TF.js �
 - `ModelViewer/` 是 `netron-main/source/` 的浏览器子集（约 30 MB），已随主工程入库并纳入 PyInstaller 打包；`reference/netron-main/` 保留完整快照用于重同步。
 - `reference/` 下已有约 **21 276** 个文件被主仓库跟踪；新增大型源码快照会显著增大仓库体积，导入前建议先确认是否只保留关键子目录。
 - `tools/patchcore-browser/dist/` 与 `tools/sam3-onnx-browser/dist/` 的 EXE（约 12 MB / 306 MB）被根 `.gitignore` 的 `dist/` 规则排除，需要本地重新构建；SAM3 权重依赖 `pretrain_models/sam3_onnx/onnx/`，该目录的 `*.onnx*` 也被忽略。
+- `TrainingWeb/patchcore/` 约 11 MB，其中 `dataset/grid/` 约 8.5 MB 与 `tests/mvtec_ad1/grid/` 内容相同，是为浏览器直接访问而保留的副本；主工程打包会把整个目录带入产物。
+- SAM3 的 Q4F16 权重约 289 MB 不随 Git 分发，但 `build_exe.py` 会在本地存在时通过 `--add-data` 打进单文件 EXE；缺少权重时仍可启动主程序，仅 SAM3 功能返回「模型不可用」。
 - `nanodet-plus-tfjs_2612101031/nanodet-plus-tfjs` 与 `vit-mnist-tfjs_2612111155/vit-mnist-tfjs` 内含独立 `.git` 目录（前者约 84 MB），主仓库不会跟踪其历史；如需更新，按原仓库方式拉取后整体替换快照。
 - `tests/mvtec_ad2/` 下的 AVIF 通过 Git LFS 跟踪（见根 [.gitattributes](../.gitattributes)），克隆后需执行 `git lfs pull`。
 - 当前 `reference/.gitignore` 为空文件，没有实际忽略规则；如希望参考工程完全不入库，需要在此补充规则（会与现有已跟踪文件冲突，需先 `git rm --cached`）。
@@ -412,3 +416,5 @@ JEPA（Joint Embedding Predictive Architecture）在 MNIST 上的完整 TF.js �
 - `progressive-dynamic-graph-image-segmentation-tfjs` 未附许可证文件，且页面依赖仓库内 `tests/*.avif`，以 `file://` 打开需自行准备测试图，建议用 `python -m http.server`。
 - `sam3_lora-main` 的 README 标注 Apache-2.0 但仓库内没有 LICENSE 文件，`sam3-detr-lora-main` 实际为 SAM License，引用或再分发前需按各自授权确认。
 - `tools/` 下两个 EXE 均需本机 .NET Framework 4.8 与 .NET SDK 构建；PatchCoreBrowser 还依赖 WebView2 Runtime，Sam3SegmentationStudio 依赖 `pretrain_models/sam3_onnx/onnx/` 的四个 ONNX 文件。
+- 标注页的 SAM3 走 Python `onnxruntime` CPU，首次图像编码约 1–3 分钟（本机实测 97–147 s），同一图片同一帧的后续提示只解码（约 0.25–0.45 s）；HTTP 请求为同步长任务，前端需保留进度提示，避免误判卡死。
+- SAM3 导入标注时生成 `polygon` 区域，不再经过旋转矩形拟合；导出 JSON 的坐标始终对应原始分辨率，动画 AVIF 通过 `frame_index` 标识帧。

@@ -1,0 +1,53 @@
+{
+  "name": "MVTec AD / grid",
+  "license": "CC BY-NC-SA 4.0",
+  "train": {
+    "name": "good",
+    "label": 0,
+    "frames": 264,
+    "url": "dataset/grid/train__good.avif"
+  },
+  "test": [
+    {
+      "name": "good",
+      "label": 0,
+      "frames": 21,
+      "url": "dataset/grid/test__good.avif"
+    },
+    {
+      "name": "bent",
+      "label": 1,
+      "frames": 12,
+      "url": "dataset/grid/test__bent.avif",
+      "groundTruth": "dataset/grid/ground_truth__bent.avif"
+    },
+    {
+      "name": "broken",
+      "label": 1,
+      "frames": 12,
+      "url": "dataset/grid/test__broken.avif",
+      "groundTruth": "dataset/grid/ground_truth__broken.avif"
+    },
+    {
+      "name": "glue",
+      "label": 1,
+      "frames": 11,
+      "url": "dataset/grid/test__glue.avif",
+      "groundTruth": "dataset/grid/ground_truth__glue.avif"
+    },
+    {
+      "name": "metal_contamination",
+      "label": 1,
+      "frames": 11,
+      "url": "dataset/grid/test__metal_contamination.avif",
+      "groundTruth": "dataset/grid/ground_truth__metal_contamination.avif"
+    },
+    {
+      "name": "thread",
+      "label": 1,
+      "frames": 11,
+      "url": "dataset/grid/test__thread.avif",
+      "groundTruth": "dataset/grid/ground_truth__thread.avif"
+    }
+  ]
+}

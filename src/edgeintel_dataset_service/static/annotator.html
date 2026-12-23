@@ -297,6 +297,23 @@
   #roiInfo .ri-tip{margin-left:auto;color:#6b6455;font-size:10px;}
 
   .hidden{display:none !important;}
+
+  /* SAM3 智能分割弹层 */
+  .sam3-modal{position:fixed;inset:0;z-index:9000;display:none;align-items:center;justify-content:center;
+    background:rgba(43,35,22,.46);backdrop-filter:blur(2px);}
+  .sam3-modal.open{display:flex;}
+  .sam3-shell{width:min(1320px,96vw);height:min(920px,94vh);display:flex;flex-direction:column;
+    background:#f6f1e7;border:1px solid #cfc3b1;border-radius:12px;overflow:hidden;
+    box-shadow:0 24px 70px rgba(40,30,15,.35);}
+  .sam3-head{display:flex;align-items:center;gap:10px;padding:9px 13px;background:#fbf7ef;
+    border-bottom:1px solid #ded5c6;font-size:13px;}
+  .sam3-head strong{font-size:14px;font-weight:600;}
+  .sam3-head .sam3-status{color:#7d7364;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sam3-head .spacer{flex:1;}
+  .sam3-head button{font:inherit;min-height:28px;padding:3px 12px;border:1px solid #cfc3b1;border-radius:6px;
+    background:#fffdf8;cursor:pointer;}
+  .sam3-head button:hover{background:#fff;}
+  .sam3-frame{flex:1;width:100%;border:0;background:#f4efe6;}
 </style>
 </head>
 <body>
@@ -353,6 +370,9 @@
     </button>
     <button class="tb-btn" id="btnExportJson" title="导出 X-AnyLabeling 标注 JSON（图片以 imageData 内嵌）">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 2v7.5M5 7l3 3 3-3"/><path d="M2 11.5v2.5h12v-2.5"/></svg>
+    </button>
+    <button class="tb-btn" id="btnSam3" title="SAM3 智能分割：点/框提示生成掩码与多边形，可导入当前标注">
+      <svg viewBox="0 0 16 16" fill="none" stroke="#ed6262" stroke-width="1.25"><path d="M3 13l2.2-5.2L10.2 3l2.8 2.8-4.8 5L3 13z"/><path d="M9.4 3.8l2.8 2.8"/><circle cx="12.4" cy="12.4" r="1.6" stroke="#c15f3c"/></svg>
     </button>
 
     <select id="comboC" title="边缘/参数选择（示例）">
@@ -2922,6 +2942,133 @@ function bootEditor(cvEl){
   // 宿主集成需在 HOST / 宿主函数全部初始化之后再启动（避免 TDZ 引用错误导致图片不加载）
   bootstrapHost();
 }
+</script>
+<div class="sam3-modal" id="sam3Modal" aria-hidden="true">
+  <div class="sam3-shell">
+    <div class="sam3-head">
+      <strong>SAM3 智能分割</strong>
+      <span class="sam3-status" id="sam3ModalStatus">正在加载本地 ONNX 模型…</span>
+      <span class="spacer"></span>
+      <button type="button" id="btnSam3ModalNew">新窗口</button>
+      <button type="button" id="btnSam3ModalClose">关闭</button>
+    </div>
+    <iframe class="sam3-frame" id="sam3Frame" title="SAM3 智能分割工作台"></iframe>
+  </div>
+</div>
+<script>
+(function(){
+  "use strict";
+  var modal = document.getElementById("sam3Modal");
+  var frame = document.getElementById("sam3Frame");
+  var loaded = false;
+
+  function status(text){
+    var el = document.getElementById("sam3ModalStatus");
+    if (el) el.textContent = text;
+  }
+  function token(){
+    try { return new URLSearchParams(location.search).get("token") || ""; } catch (e) { return ""; }
+  }
+  function viewerUrl(){
+    var t = token();
+    return "sam3.html?embed=1" + (t ? "&token=" + encodeURIComponent(t) : "");
+  }
+  function open(){
+    if (!modal || !frame) { window.open(viewerUrl(), "_blank"); return; }
+    if (!loaded){
+      loaded = true;
+      status("正在加载本地 ONNX 模型…");
+      frame.src = viewerUrl();
+    }
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+  }
+  function close(){
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+  }
+  function openNewTab(){
+    window.open(viewerUrl(), "_blank");
+  }
+  function sendCurrentImage(){
+    var P = window.__fixedPanorama;
+    if (!P || !P.state || !P.state.imgLoaded) { status("就绪 · 可在 SAM3 中打开图片"); return; }
+    Promise.resolve(P.imageBase64()).then(function(b64){
+      if (!b64) { status("就绪 · 当前图片无法读取，可在 SAM3 中重新打开"); return; }
+      var mime = "image/png";
+      try {
+        var head = atob(b64.slice(0, 32));
+        if (head.charCodeAt(0) === 0xFF && head.charCodeAt(1) === 0xD8) mime = "image/jpeg";
+        else if (head.charAt(4) === "f" && head.charAt(5) === "t" && head.charAt(6) === "y" && head.charAt(7) === "p") mime = "image/avif";
+      } catch (e) { /* 保持 PNG */ }
+      try {
+        frame.contentWindow.postMessage({
+          type: "sam3-load",
+          imageData: "data:" + mime + ";base64," + b64,
+          name: P.state.imgName || "标注图片"
+        }, location.origin);
+        status("正在载入当前标注图片…");
+      } catch (e) { status("图片传递失败：" + e.message); }
+    }).catch(function(error){ status("图片传递失败：" + error.message); });
+  }
+  function importShapes(data){
+    var P = window.__fixedPanorama;
+    if (!P || !P.state) { status("标注编辑器尚未就绪"); return; }
+    var shapes = Array.isArray(data.shapes) ? data.shapes : [];
+    if (!shapes.length) { status("SAM3 没有可导入的多边形"); return; }
+    var regions = shapes.map(function(s, i){
+      var pts = (s.points || []).filter(function(p){ return Array.isArray(p) && p.length >= 2; })
+        .map(function(p){ return [Number(p[0]), Number(p[1])]; });
+      if (pts.length < 3) return null;
+      var xs = pts.map(function(p){ return p[0]; });
+      var ys = pts.map(function(p){ return p[1]; });
+      return {
+        name: s.label || ("Sam3_" + (i + 1)),
+        type: "polygon", points: pts,
+        x: (Math.min.apply(null, xs) + Math.max.apply(null, xs)) / 2,
+        y: (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2,
+        w: 0, h: 0, angle: 0, bR: 0, locked: false,
+        tool: "segment", color: "#ed6262"
+      };
+    }).filter(Boolean);
+    if (!regions.length) { status("SAM3 多边形少于 3 个点"); return; }
+    function apply(){
+      P.state.regions = (P.state.regions || []).concat(regions);
+      P.state.selected = P.state.regions.length - regions.length;
+      P.state.currentTool = "segment";
+      P.draw(); P.syncToolbar(); P.updateStatus();
+      P.notify("已从 SAM3 导入 " + regions.length + " 个多边形；按 Ctrl+S 保存到数据集或导出 JSON");
+      close();
+    }
+    if (!P.state.imgLoaded && data.imageData){
+      var raw = String(data.imageData);
+      var b64 = raw.replace(/^data:[^,]*,/, "");
+      P.loadImageSrc(raw, data.name || "sam3", b64, apply, function(error){
+        status("载入 SAM3 图片失败：" + error.message);
+      });
+    } else {
+      apply();
+    }
+  }
+
+  var openButton = document.getElementById("btnSam3");
+  if (openButton) openButton.addEventListener("click", open);
+  var closeButton = document.getElementById("btnSam3ModalClose");
+  if (closeButton) closeButton.addEventListener("click", close);
+  var newButton = document.getElementById("btnSam3ModalNew");
+  if (newButton) newButton.addEventListener("click", openNewTab);
+  if (modal) modal.addEventListener("click", function(event){ if (event.target === modal) close(); });
+  document.addEventListener("keydown", function(event){
+    if (event.key === "Escape" && modal && modal.classList.contains("open")) close();
+  });
+  window.addEventListener("message", function(event){
+    if (event.origin !== location.origin) return;
+    var data = event.data || {};
+    if (data.type === "sam3-ready") sendCurrentImage();
+    else if (data.type === "sam3-import") importShapes(data);
+  });
+})();
 </script>
 </body>
 </html>

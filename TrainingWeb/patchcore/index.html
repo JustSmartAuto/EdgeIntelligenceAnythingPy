@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PatchCore 离线异常检测</title>
+<link rel="icon" href="patchcore.ico" type="image/x-icon">
+<style>
+  :root {
+    color-scheme: light;
+    --accent: #b07d2b;
+    --accent-strong: #96661f;
+    --accent-soft: rgba(176, 125, 43, 0.14);
+    --bg: #f2ebdf;
+    --panel: rgba(255, 252, 246, 0.68);
+    --line: rgba(122, 92, 52, 0.16);
+    --line-strong: rgba(122, 92, 52, 0.28);
+    --text: #3d3325;
+    --muted: #8b7b63;
+    --danger: #b85c52;
+    --green: #3f9b6e;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(90, 66, 35, 0.05), 0 10px 28px rgba(90, 66, 35, 0.09);
+    --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.78), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  }
+  * { box-sizing: border-box; }
+  body.embed header { display: none; }
+  body.embed main { padding-top: 16px; }
+  html { min-height: 100%; background: var(--bg); }
+  body {
+    min-height: 100vh;
+    margin: 0;
+    background:
+      radial-gradient(1100px 760px at 10% -12%, rgba(212, 170, 96, 0.24), transparent 62%),
+      radial-gradient(900px 680px at 108% 8%, rgba(196, 150, 80, 0.16), transparent 58%),
+      linear-gradient(158deg, #f8f3e9 0%, #f0e8da 52%, #e9ddc9 100%);
+    background-attachment: fixed;
+    color: var(--text);
+    font: 14px/1.6 "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  button, input, select { font: inherit; }
+  button, label.file { -webkit-tap-highlight-color: transparent; }
+  ::selection { background: rgba(176, 125, 43, 0.22); }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(150, 115, 70, 0.28);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(150, 115, 70, 0.45); background-clip: content-box; }
+
+  header {
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    flex-wrap: wrap;
+    background: rgba(251, 247, 239, 0.78);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 10px 30px rgba(90, 66, 35, 0.08);
+    backdrop-filter: blur(20px) saturate(1.08);
+    -webkit-backdrop-filter: blur(20px) saturate(1.08);
+  }
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #c99643, #8f5f22);
+    color: #fffaf0;
+    box-shadow: 0 4px 12px rgba(143, 95, 34, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+  .brand-copy { min-width: 0; }
+  header h1 { font-size: 18px; line-height: 1.35; margin: 0; font-weight: 650; letter-spacing: .01em; }
+  .brand-copy p { margin: 2px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+  #backend {
+    margin-left: auto;
+    padding: 4px 11px;
+    border: 1px solid rgba(176, 125, 43, 0.16);
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: #7c5518;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  main { padding: 24px 28px 40px; max-width: 1180px; margin: 0 auto; }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(255, 252, 246, 0.56);
+    box-shadow: var(--glass-edge), var(--shadow);
+    backdrop-filter: blur(18px) saturate(1.05);
+    -webkit-backdrop-filter: blur(18px) saturate(1.05);
+  }
+  button, label.file {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 252, 246, 0.86);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 7px 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color .16s ease, background .16s ease, color .16s ease, box-shadow .16s ease;
+  }
+  button:hover:not(:disabled), label.file:hover {
+    border-color: var(--accent);
+    color: var(--accent-strong);
+    background: rgba(255, 250, 240, 0.98);
+  }
+  button:focus-visible, label.file:focus-within {
+    outline: 0;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(176, 125, 43, 0.16);
+  }
+  #run {
+    background: linear-gradient(180deg, #bd8a36, #a8742a);
+    border-color: #9c6b24;
+    color: #fffaf0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 5px 14px rgba(150, 100, 30, 0.22);
+  }
+  #run:hover:not(:disabled) {
+    background: linear-gradient(180deg, #b07d2b, #96661f);
+    border-color: #8c5f1d;
+    color: #fffdf7;
+  }
+  button:disabled { opacity: .48; cursor: not-allowed; box-shadow: none; }
+  .section-title { margin: 0 0 10px; font-size: 13px; font-weight: 650; color: #715c3d; }
+  .section-title:not(:first-child) { margin-top: 22px; }
+  .param {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .param input, select {
+    min-height: 36px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: rgba(255, 252, 246, 0.86);
+    color: var(--text);
+    padding: 6px 9px;
+  }
+  .param input { width: 76px; }
+  .param input:disabled, select:disabled { opacity: .48; }
+  select { max-width: 280px; cursor: pointer; }
+  .frame-param input { width: 64px; }
+  #frameTotal { min-width: 48px; }
+  .evaluation-bar { margin-top: -8px; }
+  #evaluation { flex: 1 1 320px; color: var(--muted); font-size: 12px; }
+  #status {
+    flex: 1 1 220px;
+    min-width: 0;
+    padding: 3px 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .views { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+  figure {
+    margin: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--glass-edge), var(--shadow);
+    backdrop-filter: blur(18px) saturate(1.04);
+    -webkit-backdrop-filter: blur(18px) saturate(1.04);
+  }
+  figure canvas {
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+    border: 1px solid rgba(122, 92, 52, 0.12);
+    border-radius: 8px;
+    background: #f1e8d9;
+    display: block;
+  }
+  figcaption { color: #7d6d56; font-size: 12px; padding: 10px 2px 0; }
+
+  .result {
+    margin-top: 18px;
+    background: rgba(255, 252, 246, 0.58);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 10px;
+    box-shadow: var(--glass-edge), var(--shadow);
+    backdrop-filter: blur(18px) saturate(1.04);
+    -webkit-backdrop-filter: blur(18px) saturate(1.04);
+  }
+  .kv {
+    padding: 10px 13px;
+    border: 1px solid rgba(122, 92, 52, 0.10);
+    border-radius: 8px;
+    background: rgba(255, 252, 246, 0.52);
+  }
+  .kv .k { color: var(--muted); font-size: 12px; }
+  .kv .v { margin-top: 2px; font-size: 20px; line-height: 1.35; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .kv .v.hot { color: var(--danger); }
+  .hint {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 18px 0 0;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    background: rgba(255, 251, 242, 0.62);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  code { background: rgba(176, 125, 43, 0.10); color: #7a5a24; padding: 1px 5px; border-radius: 4px; }
+
+  @media (max-width: 640px) {
+    header { padding: 15px 18px; }
+    #backend { margin-left: 53px; margin-top: -7px; }
+    main { padding: 18px 16px 30px; }
+    .controls { align-items: stretch; }
+    #status { flex-basis: 100%; }
+    .views { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand-mark" aria-hidden="true">PC</div>
+  <div class="brand-copy">
+    <h1>PatchCore 异常检测</h1>
+    <p>TensorFlow.js · AVIF 本地离线训练与推理</p>
+  </div>
+  <span id="backend">后端初始化中…</span>
+</header>
+<main>
+  <h2 class="section-title">1. 使用正常 AVIF 建立 memory bank</h2>
+  <div class="controls">
+    <button id="trainGrid" disabled>使用内置 Grid 训练</button>
+    <label class="file">选择正常 AVIF 训练<input id="trainFile" type="file" accept=".avif,image/avif" hidden disabled></label>
+    <label class="param">训练输入<select id="trainSize" disabled><option value="model">模型尺寸</option><option value="original">原图尺寸</option></select></label>
+    <label class="param">Coreset 比例<input id="coreset" type="number" value="0.02" min="0.01" max="1" step="0.01" disabled></label>
+    <label class="param">训练帧上限<input id="trainLimit" type="number" value="264" min="1" step="1" disabled></label>
+    <label class="param">patch 池上限<input id="patchPool" type="number" value="50000" min="1000" step="1000" disabled></label>
+  </div>
+
+  <h2 class="section-title">2. AVIF 图片与 Grid 动画缺陷测试</h2>
+  <div class="controls">
+    <label class="file">选择 AVIF / 图片<input id="file" type="file" accept="image/*,.avif" hidden disabled></label>
+    <label class="param">推理输入<select id="inferSize" disabled><option value="model">随模型</option><option value="original">原图尺寸</option></select></label>
+    <button id="sample" class="secondary" disabled>随机合成样例</button>
+    <button id="run" disabled>检测</button>
+    <span id="status"></span>
+  </div>
+  <div class="controls">
+    <select id="gridClass" aria-label="Grid 测试类别" disabled></select>
+    <label class="param frame-param">帧<input id="frame" type="number" value="1" min="1" step="1" disabled><span id="frameTotal">/ -</span></label>
+    <button id="loadFrame" disabled>读取并检测</button>
+    <button id="randomGrid" disabled>随机 Grid 测试</button>
+  </div>
+  <div class="controls evaluation-bar">
+    <button id="evaluate" disabled>评估全部 Grid 测试帧</button>
+    <span id="evaluation">正在读取内嵌 Grid 数据集…</span>
+  </div>
+
+  <div class="views">
+    <figure>
+      <canvas id="input" width="224" height="224"></canvas>
+      <figcaption>输入（Resize + CenterCrop）</figcaption>
+    </figure>
+    <figure>
+      <canvas id="heat" width="224" height="224"></canvas>
+      <figcaption>异常热图（patch 分数 → 双线性放大 → 高斯平滑）</figcaption>
+    </figure>
+  </div>
+
+  <div class="result">
+    <div class="kv"><div class="k">图像异常分数</div><div class="v" id="score">-</div></div>
+    <div class="kv"><div class="k">阈值判定</div><div class="v" id="decision">-</div></div>
+    <div class="kv"><div class="k">输入尺寸</div><div class="v" id="inputSize">-</div></div>
+    <div class="kv"><div class="k">patch 网格</div><div class="v" id="grid">-</div></div>
+    <div class="kv"><div class="k">memory bank</div><div class="v" id="bank">-</div></div>
+    <div class="kv"><div class="k">推理耗时</div><div class="v" id="elapsed">-</div></div>
+  </div>
+
+  <p class="hint">
+    分数为“每个 patch 到 memory bank 的最近邻平方 L2 距离”的图像级最大值，不同模型/类别之间不可直接比较。
+    动画 AVIF 通过 Chromium ImageDecoder 逐帧解码；全量评估会计算图像级 AUROC，并应用最佳 F1 阈值。
+    「原图尺寸」不缩放图像，仅居中裁成 32 的整数倍正方形；高分辨率训练会把 patch 汇入固定上限的池再建库。
+    内置 tiny 主干仅用于离线流程验证，工业精度需换用 ImageNet 预训练主干。
+  </p>
+</main>
+
+<script src="vendor/tf.min.js"></script>
+<script src="vendor/tf-backend-webgpu.min.js"></script>
+<script src="src/ops.js"></script>
+<script src="src/weights.js"></script>
+<script src="src/backbone.js"></script>
+<script src="src/patchmaker.js"></script>
+<script src="src/sampler.js"></script>
+<script src="src/patchcore.js"></script>
+<script src="src/metrics.js"></script>
+<script src="src/image.js"></script>
+<script src="demo.js"></script>
+</body>
+</html>

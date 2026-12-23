@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAM3 智能分割 · 标注工具</title>
+<style>
+  :root{
+    --accent:#d97757; --accent-strong:#c15f3c; --bg:#f4efe6; --panel:#fffdf8;
+    --line:#ded5c6; --line-strong:#cfc3b1; --ink:#2f2a21; --muted:#7d7364;
+    --green:#1ba27a; --red:#d9534f; --shadow:0 10px 30px rgba(90,66,35,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:linear-gradient(160deg,#faf6ee 0%,#f0e8da 60%,#e9ddc9 100%);
+    color:var(--ink); font:14px/1.55 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+    overflow:hidden;
+  }
+  body.embed #topbar{display:none}
+  body.embed #content{height:100vh}
+  #app{height:100vh;display:flex;flex-direction:column}
+  #topbar{
+    display:flex;align-items:center;gap:14px;padding:12px 20px;
+    background:rgba(251,247,239,.86);border-bottom:1px solid var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+  }
+  .brand-mark{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#e79a7b,#c15f3c);color:#fff;font-weight:700;font-size:12px;
+    box-shadow:0 4px 12px rgba(193,95,60,.28)}
+  .brand h1{font-size:17px;margin:0;font-weight:650;line-height:1.25}
+  .brand p{margin:2px 0 0;color:var(--muted);font-size:11px}
+  #topActions{margin-left:auto;display:flex;gap:8px}
+  button{
+    font:inherit;min-height:34px;padding:6px 14px;border-radius:8px;border:1px solid var(--line-strong);
+    background:rgba(255,253,248,.9);color:var(--ink);font-weight:600;cursor:pointer;
+    transition:background .15s ease,border-color .15s ease,opacity .15s ease;
+  }
+  button:hover{background:#fff}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:var(--accent-strong)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  #content{flex:1;min-height:0;display:grid;grid-template-columns:286px 1fr;gap:14px;padding:14px}
+  #sidebar{
+    background:rgba(255,253,248,.78);border:1px solid var(--line);border-radius:14px;
+    padding:14px;overflow:auto;box-shadow:var(--shadow);
+  }
+  #sidebar h3{margin:2px 0 6px;font-size:14px}
+  #sidebar .hint{color:var(--muted);font-size:11.5px;line-height:1.5;margin:2px 0 10px}
+  .mode{display:flex;align-items:center;gap:7px;margin:7px 0;font-size:13px;cursor:pointer}
+  .row{display:flex;gap:8px;margin:10px 0}
+  .row button{flex:1}
+  .sep{height:1px;background:var(--line);margin:14px 0}
+  #scoreInfo{min-height:78px;margin:10px 0 12px;font-size:12.5px;line-height:1.7;color:var(--muted);white-space:pre-wrap}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .grid2 button{width:100%;padding:7px 6px;font-size:12.5px}
+  #modelStatus{font-size:12px;color:var(--green);margin-top:6px;font-weight:600}
+  #workspace{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+  #imageBar{display:flex;align-items:center;gap:10px;padding:0 4px;min-height:30px}
+  #imageInfo{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  #frameControls{display:none;align-items:center;gap:8px}
+  #frameControls button{min-height:27px;padding:3px 10px;font-size:12px}
+  #frameInfo{font-size:12px;color:var(--muted);white-space:nowrap}
+  #stage{
+    position:relative;flex:1;min-height:0;border:1px solid var(--line);border-radius:14px;
+    background:#e9dfcf;display:flex;align-items:center;justify-content:center;overflow:hidden;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);
+  }
+  #surface{position:relative;display:none;box-shadow:0 8px 26px rgba(60,45,25,.18);background:#fff}
+  #surface img{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+  #overlay{pointer-events:none}
+  #prompts{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+  #empty{text-align:center;color:var(--muted);padding:24px}
+  #empty strong{display:block;color:var(--ink);font-size:17px;margin-bottom:7px;font-weight:600}
+  #empty code{font-size:12px;background:rgba(255,255,255,.6);border:1px solid var(--line);padding:2px 6px;border-radius:5px}
+  #statusbar{
+    padding:7px 20px;background:rgba(251,247,239,.9);border-top:1px solid var(--line);
+    font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  #status.busy{color:var(--accent-strong);font-weight:600}
+  @media (max-width:860px){#content{grid-template-columns:1fr;grid-template-rows:auto 1fr}#sidebar{max-height:42vh}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="brand-mark">SAM3</div>
+    <div class="brand">
+      <h1>SAM3 智能分割工作台</h1>
+      <p>Segment Anything with Concepts · 本地 ONNX Q4F16 · 点/框提示</p>
+    </div>
+    <div id="topActions">
+      <button type="button" id="btnOpen">打开图片</button>
+      <button type="button" class="primary" id="btnSegment" disabled>开始分割</button>
+    </div>
+  </div>
+  <div id="content">
+    <aside id="sidebar">
+      <h3>提示方式</h3>
+      <p class="hint">添加目标先验后执行掩码解码；正/负点模式左键添加当前提示，右键直接添加负点；框选模式按住左键拖拽。</p>
+      <label class="mode"><input type="radio" name="mode" value="positive" checked> 正点（目标内）</label>
+      <label class="mode"><input type="radio" name="mode" value="negative"> 负点（背景内）</label>
+      <label class="mode"><input type="radio" name="mode" value="box"> 框选（拖拽目标）</label>
+      <div class="row"><button type="button" id="btnClearPrompts" disabled>清除提示</button><button type="button" id="btnClearResult" disabled>清除结果</button></div>
+      <div class="sep"></div>
+      <h3>分割结果</h3>
+      <div id="scoreInfo">尚未生成分割结果。</div>
+      <div class="grid2">
+        <button type="button" id="btnSaveOverlay" disabled>保存叠加图</button>
+        <button type="button" id="btnSaveMask" disabled>导出黑白掩码</button>
+        <button type="button" id="btnJsonOverlay" disabled>叠加 JSON</button>
+        <button type="button" id="btnJsonMask" disabled>掩膜 JSON</button>
+      </div>
+      <div class="row"><button type="button" class="primary" id="btnImport" disabled>导入到标注</button></div>
+      <div class="sep"></div>
+      <h3>离线模型</h3>
+      <div id="modelStatus">正在加载本地模型…</div>
+      <p class="hint">onnx-community/sam3-tracker-ONNX · Q4F16 · 1008 × 1008。首次编码约 1–3 分钟，之后同一帧反复调整提示只需数百毫秒。</p>
+    </aside>
+    <main id="workspace">
+      <div id="imageBar">
+        <span id="imageInfo">尚未打开图片</span>
+        <span id="frameControls">
+          <button type="button" id="btnPrevFrame">上一帧</button>
+          <span id="frameInfo">帧 0 / 0</span>
+          <button type="button" id="btnNextFrame">下一帧</button>
+        </span>
+      </div>
+      <div id="stage">
+        <div id="empty">
+          <strong>拖入图片，或点击「打开图片」</strong>
+          支持 PNG · JPEG · BMP · TIFF · GIF · AVIF，动画 AVIF 可逐帧浏览<br>
+          <code>所有推理均在本机完成</code>
+        </div>
+        <div id="surface">
+          <img id="base" alt="">
+          <img id="overlay" alt="">
+          <canvas id="prompts"></canvas>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div id="statusbar"><span id="status">正在连接本地推理服务…</span></div>
+</div>
+<input type="file" id="file" accept=".png,.jpg,.jpeg,.bmp,.tif,.tiff,.gif,.avif,.avifs,image/*" hidden>
+<script>
+(function(){
+  "use strict";
+  var TOKEN = new URLSearchParams(location.search).get("token") || "";
+  var EMBEDDED = window.parent !== window;
+  var $ = function(id){ return document.getElementById(id); };
+  var state = {
+    imageId: "", name: "", width: 0, height: 0, frames: 1, frame: 0,
+    points: [], box: null, result: null, busy: false, drag: null, mode: "positive"
+  };
+  var timer = 0;
+
+  function apiUrl(path){
+    if (!TOKEN) return path;
+    return path + (path.indexOf("?") >= 0 ? "&" : "?") + "token=" + encodeURIComponent(TOKEN);
+  }
+  function api(path, options){
+    options = options || {};
+    options.headers = Object.assign({"Content-Type":"application/json"}, options.headers || {});
+    if (TOKEN) options.headers["X-Token"] = TOKEN;
+    return fetch(apiUrl(path), options).then(function(response){
+      return response.text().then(function(text){
+        var data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+        if (!response.ok) throw new Error((data && (data.error || data.message)) || text || ("HTTP " + response.status));
+        return data;
+      });
+    });
+  }
+  function setStatus(text, busy){
+    var el = $("status");
+    el.textContent = text || "";
+    el.classList.toggle("busy", !!busy);
+  }
+  function postHost(type, payload){
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(Object.assign({type:type}, payload || {}), location.origin);
+      }
+    } catch (e) { /* 独立打开时无宿主 */ }
+  }
+
+  function setBusy(busy){
+    state.busy = busy;
+    $("btnOpen").disabled = busy;
+    $("btnSegment").disabled = busy || !state.imageId || (!state.points.length && !state.box);
+    $("btnClearPrompts").disabled = busy || !state.imageId;
+    $("btnClearResult").disabled = busy || !state.result;
+    ["btnSaveOverlay","btnSaveMask","btnJsonOverlay","btnJsonMask"].forEach(function(id){ $(id).disabled = busy || !state.result; });
+    $("btnImport").disabled = busy || !state.result || !EMBEDDED;
+    $("btnPrevFrame").disabled = busy || state.frame <= 0;
+    $("btnNextFrame").disabled = busy || state.frame + 1 >= state.frames;
+    $("btnSegment").classList.toggle("primary", !$("btnSegment").disabled);
+  }
+
+  function startTimer(text){
+    stopTimer();
+    var started = Date.now();
+    setStatus(text + " 0s", true);
+    timer = setInterval(function(){
+      var seconds = Math.floor((Date.now() - started) / 1000);
+      setStatus(text + " " + seconds + "s（首次约 1–3 分钟）", true);
+    }, 1000);
+  }
+  function stopTimer(){ if (timer) { clearInterval(timer); timer = 0; } }
+
+  function layout(){
+    if (!state.width || !state.height) return;
+    var stage = $("stage").getBoundingClientRect();
+    var maxW = Math.max(80, stage.width - 28);
+    var maxH = Math.max(80, stage.height - 28);
+    var scale = Math.min(maxW / state.width, maxH / state.height);
+    var w = Math.max(1, Math.round(state.width * scale));
+    var h = Math.max(1, Math.round(state.height * scale));
+    var surface = $("surface");
+    surface.style.width = w + "px";
+    surface.style.height = h + "px";
+    var canvas = $("prompts");
+    canvas.width = w;
+    canvas.height = h;
+    drawPrompts();
+  }
+
+  function imageRect(){
+    return $("surface").getBoundingClientRect();
+  }
+  function toImage(event){
+    var rect = imageRect();
+    return {
+      x: Math.max(0, Math.min(state.width, (event.clientX - rect.left) / rect.width * state.width)),
+      y: Math.max(0, Math.min(state.height, (event.clientY - rect.top) / rect.height * state.height))
+    };
+  }
+
+  function drawPrompts(){
+    var canvas = $("prompts");
+    var ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!state.width) return;
+    var scale = canvas.width / state.width;
+    var radius = Math.max(4, Math.min(11, 12 * scale * (Math.max(state.width, state.height) / 700)));
+    state.points.forEach(function(point){
+      ctx.beginPath();
+      ctx.arc(point.x * scale, point.y * scale, radius, 0, Math.PI * 2);
+      ctx.fillStyle = point.label === 0 ? "#d9534f" : "#1ba27a";
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, radius * .18);
+      ctx.strokeStyle = "#fffaf0";
+      ctx.stroke();
+    });
+    if (state.box){
+      var x = Math.min(state.box.x1, state.box.x2) * scale;
+      var y = Math.min(state.box.y1, state.box.y2) * scale;
+      var w = Math.abs(state.box.x2 - state.box.x1) * scale;
+      var h = Math.abs(state.box.y2 - state.box.y1) * scale;
+      ctx.fillStyle = "rgba(176,125,43,.16)";
+      ctx.strokeStyle = "#c15f3c";
+      ctx.lineWidth = Math.max(1.5, radius * .25);
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, h);
+    }
+    if (state.drag){
+      var box = normalizeBox(state.drag);
+      var dx = box.x1 * scale, dy = box.y1 * scale;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = "#c15f3c";
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(dx, dy, (box.x2 - box.x1) * scale, (box.y2 - box.y1) * scale);
+      ctx.setLineDash([]);
+    }
+  }
+  function normalizeBox(box){
+    return {x1:Math.min(box.x1,box.x2), y1:Math.min(box.y1,box.y2), x2:Math.max(box.x1,box.x2), y2:Math.max(box.y1,box.y2)};
+  }
+
+  function clearResult(){
+    state.result = null;
+    $("overlay").removeAttribute("src");
+    $("scoreInfo").textContent = "尚未生成分割结果。";
+    setBusy(state.busy);
+  }
+  function clearPrompts(){
+    state.points = [];
+    state.box = null;
+    state.drag = null;
+    clearResult();
+    drawPrompts();
+    setBusy(state.busy);
+  }
+
+  function showImage(name){
+    state.name = name || "图片";
+    $("surface").style.display = "block";
+    $("empty").style.display = "none";
+    $("imageInfo").textContent = state.name + " · " + state.width + " × " + state.height;
+    $("frameControls").style.display = state.frames > 1 ? "inline-flex" : "none";
+    $("frameInfo").textContent = "帧 " + (state.frame + 1) + " / " + state.frames;
+    layout();
+    setBusy(state.busy);
+  }
+
+  function loadFrame(index){
+    if (!state.imageId) return Promise.resolve();
+    state.frame = Math.max(0, Math.min(state.frames - 1, index));
+    clearPrompts();
+    var url = apiUrl("/api/sam3/images/" + encodeURIComponent(state.imageId) + "/frame?index=" + state.frame + "&t=" + Date.now());
+    return new Promise(function(resolve, reject){
+      var image = $("base");
+      image.onload = function(){
+        state.width = image.naturalWidth;
+        state.height = image.naturalHeight;
+        showImage(state.name);
+        setStatus("第 " + (state.frame + 1) + " / " + state.frames + " 帧已就绪。添加提示后点击「开始分割」。");
+        resolve();
+      };
+      image.onerror = function(){ reject(new Error("帧解码失败")); };
+      image.src = url;
+    });
+  }
+
+  function loadFromBase64(dataUrl, name){
+    if (state.busy) return;
+    setBusy(true);
+    setStatus("正在上传并解析图片…", true);
+    var payload = String(dataUrl || "");
+    if (!payload) { setBusy(false); setStatus("图片数据为空"); return; }
+    api("/api/sam3/images", {method:"POST", body:JSON.stringify({imageData:payload})})
+      .then(function(info){
+        state.imageId = info.id;
+        state.frames = Math.max(1, info.frameCount || 1);
+        state.name = name || "图片";
+        state.width = info.width; state.height = info.height;
+        return loadFrame(0);
+      })
+      .then(function(){ setStatus("图片已载入。首次分割会编码图像特征，约 1–3 分钟。"); })
+      .catch(function(error){ setStatus("载入失败：" + error.message); })
+      .finally(function(){ setBusy(false); });
+  }
+
+  function readFile(file){
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){ loadFromBase64(String(reader.result), file.name); };
+    reader.onerror = function(){ setStatus("读取本地文件失败"); };
+    reader.readAsDataURL(file);
+  }
+
+  function segment(){
+    if (!state.imageId || state.busy) return;
+    if (!state.points.length && !state.box){ setStatus("请先添加至少一个点或框选提示。"); return; }
+    setBusy(true);
+    startTimer("正在编码图像特征并解码掩码…");
+    api("/api/sam3/segment", {
+      method:"POST",
+      body: JSON.stringify({
+        imageId: state.imageId,
+        frameIndex: state.frame,
+        points: state.points,
+        box: state.box ? normalizeBox(state.box) : null
+      })
+    }).then(function(result){
+      state.result = result;
+      $("overlay").src = "data:image/png;base64," + result.overlayPng;
+      var scores = (result.scores || []).map(function(value){ return Number(value).toFixed(3); }).join(" / ");
+      $("scoreInfo").textContent =
+        "候选 IoU：" + scores + "\n" +
+        "最佳掩码：#" + (result.bestIndex + 1) + " · 前景 " + (result.foregroundRatio * 100).toFixed(2) + "%\n" +
+        "解码耗时：" + result.decodeMs + " ms" + (result.encodeMs ? " · 编码 " + Math.round(result.encodeMs / 1000) + " s" : " · 编码缓存命中");
+      setStatus("分割完成。可继续调整提示，或导出叠加图与掩码。");
+    }).catch(function(error){
+      setStatus("分割失败：" + error.message);
+    }).finally(function(){
+      stopTimer();
+      setBusy(false);
+    });
+  }
+
+  function downloadBlob(blob, name){
+    var link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    setTimeout(function(){ URL.revokeObjectURL(link.href); link.remove(); }, 1200);
+  }
+  function baseName(){
+    var name = (state.name || "sam3-result").replace(/\.[^.]+$/, "");
+    if (state.frames > 1) name += "_帧" + String(state.frame + 1).padStart(4, "0");
+    return name + "_" + new Date().toISOString().replace(/[-:T]/g, "").slice(0, 15);
+  }
+  function downloadPng(kind){
+    if (!state.result) return;
+    var url = apiUrl("/api/sam3/result/" + encodeURIComponent(state.imageId) + "/" + state.frame + "/" + kind + ".png?t=" + Date.now());
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = baseName() + (kind === "mask" ? "_掩码.png" : "_叠加图.png");
+    document.body.appendChild(link); link.click();
+    setTimeout(function(){ link.remove(); }, 800);
+    setStatus(kind === "mask" ? "正在导出黑白掩码…" : "正在导出叠加图…");
+  }
+  function downloadJson(kind){
+    if (!state.result || state.busy) return;
+    setBusy(true);
+    setStatus("正在编码 AVIF 并导出 X-AnyLabeling JSON…", true);
+    api("/api/sam3/export", {method:"POST", body:JSON.stringify({imageId:state.imageId, frameIndex:state.frame, kind:kind})})
+      .then(function(data){
+        downloadBlob(new Blob([JSON.stringify(data)], {type:"application/json"}), baseName() + (kind === "mask" ? "_掩膜.json" : "_叠加图.json"));
+        setStatus("X-AnyLabeling JSON 已导出。");
+      })
+      .catch(function(error){ setStatus("JSON 导出失败：" + error.message); })
+      .finally(function(){ setBusy(false); });
+  }
+
+  function buildShapes(){
+    if (!state.result) return [];
+    var polygons = state.result.polygons || [];
+    var score = state.result.scores && state.result.scores.length ? state.result.scores[state.result.bestIndex] : null;
+    return polygons.map(function(points, index){
+      return {
+        label: polygons.length === 1 ? "sam3" : "sam3_" + (index + 1),
+        score: score == null ? null : Number(Number(score).toFixed(6)),
+        points: points,
+        group_id: null,
+        description: "",
+        difficult: false,
+        shape_type: "polygon",
+        flags: {tool:"segment"},
+        attributes: {tool:"segment", source:"Sam3OnnxWorkbench"},
+        kie_linking: [],
+        direction: 0
+      };
+    });
+  }
+  function arrayBufferToBase64(buffer){
+    var bytes = new Uint8Array(buffer);
+    var binary = "";
+    var chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk){
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+  function importToAnnotation(){
+    if (!state.result) return;
+    var shapes = buildShapes();
+    var payload = {
+      shapes: shapes,
+      imageWidth: state.width,
+      imageHeight: state.height,
+      frameIndex: state.frame,
+      name: state.name
+    };
+    setStatus("正在准备 " + shapes.length + " 个多边形并回传标注画布…");
+    fetch(apiUrl("/api/sam3/images/" + encodeURIComponent(state.imageId) + "/frame?index=" + state.frame + "&t=" + Date.now()))
+      .then(function(response){ return response.ok ? response.arrayBuffer() : null; })
+      .then(function(buffer){
+        if (buffer) payload.imageData = "data:image/jpeg;base64," + arrayBufferToBase64(buffer);
+        postHost("sam3-import", payload);
+        setStatus("已发送 " + shapes.length + " 个多边形到标注画布。");
+      })
+      .catch(function(){
+        postHost("sam3-import", payload);
+        setStatus("已发送 " + shapes.length + " 个多边形到标注画布（未附带图片）。");
+      });
+  }
+
+  // ---- 画布交互 ----
+  (function bindCanvas(){
+    var canvas = $("prompts");
+    canvas.addEventListener("pointerdown", function(event){
+      if (state.busy || !state.imageId) return;
+      if (event.button === 2) return;
+      var point = toImage(event);
+      if (state.mode === "box"){
+        state.drag = {x1:point.x, y1:point.y, x2:point.x, y2:point.y};
+        canvas.setPointerCapture(event.pointerId);
+        drawPrompts();
+      } else {
+        state.points.push({x:point.x, y:point.y, label:state.mode === "negative" ? 0 : 1});
+        clearResult();
+        drawPrompts();
+        setBusy(false);
+        setStatus(state.mode === "negative" ? "已添加负点。" : "已添加正点。");
+      }
+      event.preventDefault();
+    });
+    canvas.addEventListener("pointermove", function(event){
+      if (!state.drag) return;
+      var point = toImage(event);
+      state.drag.x2 = point.x; state.drag.y2 = point.y;
+      drawPrompts();
+    });
+    canvas.addEventListener("pointerup", function(event){
+      if (!state.drag) return;
+      var box = normalizeBox(state.drag);
+      state.drag = null;
+      if (box.x2 - box.x1 >= 3 && box.y2 - box.y1 >= 3){
+        state.box = box;
+        clearResult();
+        setStatus("已添加框选提示。");
+      }
+      drawPrompts();
+      setBusy(false);
+    });
+    canvas.addEventListener("contextmenu", function(event){
+      event.preventDefault();
+      if (state.busy || !state.imageId || state.mode === "box") return;
+      var point = toImage(event);
+      state.points.push({x:point.x, y:point.y, label:0});
+      clearResult(); drawPrompts(); setBusy(false);
+      setStatus("已添加负点。");
+    });
+  })();
+
+  // ---- 宿主与事件 ----
+  $("btnOpen").addEventListener("click", function(){ $("file").click(); });
+  $("file").addEventListener("change", function(event){
+    readFile(event.target.files && event.target.files[0]);
+    event.target.value = "";
+  });
+  $("btnSegment").addEventListener("click", segment);
+  $("btnClearPrompts").addEventListener("click", clearPrompts);
+  $("btnClearResult").addEventListener("click", clearResult);
+  $("btnSaveOverlay").addEventListener("click", function(){ downloadPng("overlay"); });
+  $("btnSaveMask").addEventListener("click", function(){ downloadPng("mask"); });
+  $("btnJsonOverlay").addEventListener("click", function(){ downloadJson("overlay"); });
+  $("btnJsonMask").addEventListener("click", function(){ downloadJson("mask"); });
+  $("btnImport").addEventListener("click", importToAnnotation);
+  $("btnPrevFrame").addEventListener("click", function(){ loadFrame(state.frame - 1).catch(function(error){ setStatus("帧读取失败：" + error.message); }); });
+  $("btnNextFrame").addEventListener("click", function(){ loadFrame(state.frame + 1).catch(function(error){ setStatus("帧读取失败：" + error.message); }); });
+  document.querySelectorAll('input[name="mode"]').forEach(function(radio){
+    radio.addEventListener("change", function(){ state.mode = this.value; });
+  });
+  window.addEventListener("resize", layout);
+  window.addEventListener("dragover", function(event){ event.preventDefault(); });
+  window.addEventListener("drop", function(event){
+    event.preventDefault();
+    var file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+    if (file) readFile(file);
+  });
+  window.addEventListener("message", function(event){
+    if (event.origin !== location.origin) return;
+    var data = event.data || {};
+    if (data.type === "sam3-load" && data.imageData) loadFromBase64(data.imageData, data.name || "标注图片");
+  });
+
+  // ---- 初始化 ----
+  var params = new URLSearchParams(location.search);
+  if (params.get("embed") === "1") document.body.classList.add("embed");
+  if (!EMBEDDED){
+    $("btnImport").textContent = "导入到标注（需从标注页打开）";
+    $("btnImport").title = "独立打开时无法写入标注画布，请从标注页的「SAM3 智能分割」进入";
+  }
+  api("/api/sam3/status").then(function(status){
+    if (!status.available){
+      $("modelStatus").textContent = "模型不可用";
+      $("modelStatus").style.color = "#d9534f";
+      setStatus("未找到 SAM3 ONNX 模型，请把 Q4F16 权重放到 pretrain_models/sam3_onnx/onnx/。");
+    } else {
+      $("modelStatus").textContent = status.loaded ? "模型已就绪 · CPU 离线推理" : "模型待加载 · 首次分割时载入";
+      setStatus("就绪。打开图片后，图像编码只执行一次。");
+    }
+    postHost("sam3-ready");
+  }).catch(function(error){
+    $("modelStatus").textContent = "服务连接失败";
+    $("modelStatus").style.color = "#d9534f";
+    setStatus("无法连接本地推理服务：" + error.message);
+    postHost("sam3-ready");
+  });
+  var imageUrl = params.get("image");
+  if (imageUrl){
+    fetch(imageUrl).then(function(response){
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.blob();
+    }).then(function(blob){
+      return new Promise(function(resolve, reject){
+        var reader = new FileReader();
+        reader.onload = function(){ resolve(String(reader.result)); };
+        reader.onerror = function(){ reject(new Error("图片读取失败")); };
+        reader.readAsDataURL(blob);
+      });
+    }).then(function(dataUrl){
+      loadFromBase64(dataUrl, decodeURIComponent(imageUrl.split("/").pop() || "示例图片"));
+    }).catch(function(error){ setStatus("载入链接图片失败：" + error.message); });
+  }
+  setBusy(false);
+})();
+</script>
+</body>
+</html>

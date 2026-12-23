@@ -1,0 +1,75 @@
+{
+  "format": "patchcore-tfjs.model.v1",
+  "created": "2026-12-18T04:55:04.292Z",
+  "backbone": {
+    "name": "tiny",
+    "dir": ".",
+    "spec": {
+      "stemWidth": 8,
+      "stages": [
+        {
+          "width": 8,
+          "out": 16
+        },
+        {
+          "width": 16,
+          "out": 32
+        },
+        {
+          "width": 32,
+          "out": 64
+        },
+        {
+          "width": 64,
+          "out": 128
+        }
+      ],
+      "blocks": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "strides": [
+        1,
+        2,
+        2,
+        2
+      ]
+    }
+  },
+  "params": {
+    "layers": [
+      "layer2",
+      "layer3"
+    ],
+    "patchsize": 3,
+    "patchstride": 1,
+    "pretrainEmbedDim": 128,
+    "targetEmbedDim": 64,
+    "anomalyScoreNumNN": 1,
+    "smoothing": 4,
+    "sampler": {
+      "method": "approx_greedy",
+      "percentage": 0.2,
+      "projectionDim": 128,
+      "startingPoints": 10,
+      "seed": 0
+    },
+    "resize": 64,
+    "imagesize": 64
+  },
+  "bank": {
+    "file": "bank.bin",
+    "rows": 76,
+    "cols": 64
+  },
+  "stats": {
+    "class": "synthetic",
+    "trainImages": 6,
+    "patches": 384,
+    "bankSize": 76,
+    "embedMs": 1476,
+    "coresetMs": 192
+  }
+}

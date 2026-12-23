@@ -23,6 +23,7 @@ from .image_utils import make_display_image, make_thumb
 from .log_stream import get_hub
 from .paths import bundle_dir, executable_dir, model_viewer_dir, static_dir, training_web_dir
 from .runtime import build_info, environment_info
+from .sam3_service import Sam3Service
 from .spaces import SpaceManager
 from . import tasks
 
@@ -71,6 +72,7 @@ class DatasetServer:
         self.spaces = SpaceManager()
         self.checkpoints = CheckpointManager()
         self.human = HumanTaskQueue(config, self.store)
+        self.sam3 = Sam3Service()
         self.cli = CliService(self)
 
     def _build_base_url(self) -> str:
@@ -213,6 +215,8 @@ def _make_handler(server: DatasetServer):
                     return self.serve_static("annotator.html")
                 if parts[0] == "training":
                     return self.serve_training(parts[1:])
+                if parts[0] == "sam3":
+                    return self.serve_static("sam3.html")
                 if parts[0] == "viewer":
                     return self.serve_viewer(parts[1:])
                 if parts[0] in {"assets", "webui"}:
@@ -220,7 +224,7 @@ def _make_handler(server: DatasetServer):
                 if len(parts) >= 2 and parts[0] == "api":
                     return self.route_api_get(parts[1:], query)
                 if Path(path).name in {
-                    "index.html", "dataset.html", "annotator.html", "app.js", "claude-style.css",
+                    "index.html", "dataset.html", "annotator.html", "sam3.html", "app.js", "claude-style.css",
                     "xterm.js", "xterm.css", "xterm-addon-fit.js", "solid-glass.css",
                 }:
                     return self.serve_static(Path(path).name)
@@ -350,11 +354,73 @@ def _make_handler(server: DatasetServer):
             finally:
                 hub.unsubscribe(channel)
 
+        # ---- SAM3 分割工作台 ----
+        @staticmethod
+        def sam3_payload(body: dict) -> bytes:
+            raw = str(body.get("imageData") or "").strip()
+            if not raw:
+                raise ValueError("缺少 imageData")
+            if raw.startswith("data:"):
+                raw = raw.split(",", 1)[-1]
+            return base64.b64decode(raw)
+
+        def route_sam3_get(self, seg: list[str], q):
+            service = server.sam3
+            try:
+                if seg == ["sam3", "status"]:
+                    return self.send_json(200, service.status())
+                if len(seg) == 4 and seg[0] == "sam3" and seg[1] == "images" and seg[3] == "frame":
+                    index = int(q("index", "0") or 0)
+                    max_edge = int(q("maxEdge", "0") or 0)
+                    return self.send_bytes(200, "image/jpeg", service.frame_jpeg(seg[2], index, max_edge))
+                if len(seg) == 5 and seg[0] == "sam3" and seg[1] == "result":
+                    kind = seg[4].replace(".png", "")
+                    if kind not in {"mask", "overlay"}:
+                        return self.bad("不支持的结果类型", 400)
+                    return self.send_bytes(200, "image/png", service.result_png(seg[2], int(seg[3]), kind))
+            except KeyError as exc:
+                return self.bad(str(exc.args[0]) if exc.args else "资源不存在", 404)
+            except (ValueError, IndexError, RuntimeError, OSError) as exc:
+                return self.bad(str(exc), 400)
+            return self.bad("接口不存在", 404)
+
+        def route_sam3_write(self, seg: list[str], method: str):
+            service = server.sam3
+            try:
+                body = self.body_json()
+                if method == "POST" and seg == ["sam3", "images"]:
+                    return self.send_json(200, service.add_image(self.sam3_payload(body)))
+                if method == "POST" and seg == ["sam3", "segment"]:
+                    return self.send_json(200, service.segment(
+                        str(body.get("imageId") or ""),
+                        int(body.get("frameIndex") or 0),
+                        body.get("points") or [],
+                        body.get("box") or None,
+                    ))
+                if method == "POST" and seg == ["sam3", "export"]:
+                    kind = str(body.get("kind") or "overlay")
+                    if kind not in {"mask", "overlay"}:
+                        return self.bad("不支持的结果类型", 400)
+                    return self.send_json(200, service.export_json(
+                        str(body.get("imageId") or ""),
+                        int(body.get("frameIndex") or 0),
+                        kind,
+                    ))
+                if method == "DELETE" and len(seg) == 3 and seg[1] == "images":
+                    return self.send_json(200, {"ok": service.remove_image(seg[2])})
+            except KeyError as exc:
+                return self.bad(str(exc.args[0]) if exc.args else "资源不存在", 404)
+            except (ValueError, IndexError, RuntimeError, OSError) as exc:
+                return self.bad(str(exc), 400)
+            return self.bad("接口不存在", 404)
+
         def route_api_get(self, seg: list[str], query: dict[str, list[str]]):
             store = server.store
             q = lambda key, default="": (query.get(key) or [default])[0]
             if not self.token_ok(query):
                 return self.send_json(401, {"error": "未授权"})
+            if seg[:1] == ["sam3"]:
+                return self.route_sam3_get(seg, q)
             if seg == ["logs"]:
                 hub = get_hub()
                 return self.send_json(200, {
@@ -713,6 +779,8 @@ def _make_handler(server: DatasetServer):
 
         def route_api_write(self, seg: list[str], method: str):
             store = server.store
+            if seg[:1] == ["sam3"]:
+                return self.route_sam3_write(seg, method)
             if seg == ["mariadb"] and method == "POST":
                 return self.apply_mariadb()
             if seg == ["cli"] and method == "POST":

@@ -12,8 +12,8 @@
 
 | 层 | 位置 | 职责 |
 | --- | --- | --- |
-| 数据标注 | `src/edgeintel_dataset_service` | 本地 HTTP / 桌面服务：扫描图片入库、分类/检测/分割标注、数据集管理与统计，导出 X-AnyLabeling、YOLO、COCO 格式 |
-| 模型训练 | `TrainingWeb/`、`application/ClassifyAnything/` | 浏览器内使用 TensorFlow.js 训练分类、定位、分割模型并导出 `model.json`；PyTorch 微调 ViT 图像分类模型 |
+| 数据标注 | `src/edgeintel_dataset_service` | 本地 HTTP / 桌面服务：扫描图片入库、分类/检测/分割标注、SAM3 点/框提示智能分割、数据集管理与统计，导出 X-AnyLabeling、YOLO、COCO 格式 |
+| 模型训练 | `TrainingWeb/`、`application/ClassifyAnything/` | 浏览器内使用 TensorFlow.js 训练分类、定位、分割模型并导出 `model.json`；PatchCore 无监督异常检测建库与热图；PyTorch 微调 ViT 图像分类模型 |
 | 模型结构可视化 | `ModelViewer/`、`tools/sync_netron.py` | 内置 Netron 9.4.0 浏览器子集，查看训练记录、断点与推理 Space 的模型结构；支持 TFJS LayersModel / GraphModel |
 | 离线单文件工具 | `tools/` | 独立 EXE：PatchCoreBrowser 无监督异常检测、SAM3 ONNX 分割工作台，双击即用，不依赖 Python / Node / 网络 |
 | 模型推理服务 | `src/edgeintel_dataset_service` | MQTT 订阅 `segment` / `classify` / `locate` 请求并同步返回结果，同时提供 HTTP 接口；定位与分割可分别接入 LocateAnything、SAM 3；未接入模型时由「人工处理」队列兜底 |
@@ -121,6 +121,27 @@ VisionPro 翻译为 Record / PanDuan / BLXM
 
 定位与分割工具入口均出现在对应训练任务（`?task=locate` / `?task=segment`）的配置区，不改变原有 CNN / U-Net 训练流程。
 
+### PatchCore 无监督异常检测（训练页）
+
+`TrainingWeb/patchcore/` 是 `tools/patchcore-browser` 完整功能在训练模块内的浏览器实现，入口为训练页配置区的「PatchCore 无监督异常检测」卡片，三个任务（`?task=classify|locate|segment`）下均可见，弹层或新窗口打开，不依赖 WebView2 / .NET / 本地服务。
+
+- 训练：内置 Grid 动画 AVIF（264 帧正常样本）或自选正常样本动画；「训练输入」可选模型尺寸（默认 64px）或原图尺寸（居中裁成 32 的整数倍），原图尺寸训练后检测自动沿用同一尺度；patch 池默认上限 50 000，先按帧蓄水池均匀采样再做 Coreset。
+- 推理：普通图片、静态 AVIF、动画 AVIF 逐帧检测，可选随模型或原图尺寸；输出异常分数、判定、patch 网格、memory bank、编解码耗时与热图。
+- 评估：内置 Grid 正常 / 缺陷帧，计算图像级 AUROC、最佳 F1 与阈值；支持随机合成样例快速点检。
+- 数据与权重：`TrainingWeb/patchcore/model/` 为内置 tiny 主干与 memory bank（约 340 KB），`dataset/grid/` 为 Grid 数据集（约 8.5 MB）；替换 `model/model.json`、`bank.bin` 与主干 `manifest.json` + `weights.bin` 即可换用真实模型。
+- WebGL 后端即可运行，适合离线 CPU / 集显环境；工业精度需换用 ImageNet 预训练主干。
+
+## SAM3 智能分割（标注页）
+
+标注页工具栏新增「SAM3 智能分割」按钮，弹层内嵌 `static/sam3.html`，完整复刻 `tools/sam3-onnx-browser` 的交互：本地 ONNX Q4F16 模型、点/负点/框选提示、动画 AVIF 逐帧、掩码叠加、PNG 与 X-AnyLabeling JSON 导出，并可直接把多边形导入当前标注画布。
+
+- 模型：`pretrain_models/sam3_onnx/onnx/` 下的 `vision_encoder_q4f16.onnx` 与 `prompt_encoder_mask_decoder_q4f16.onnx`（含 `.onnx_data`，约 289 MB）；`onnxruntime` 作为 Python 依赖，CPUExecutionProvider 离线推理。
+- 首次分割会编码 1008×1008 图像特征（约 1–3 分钟，视 CPU 而定），同一图片同一帧的后续提示只运行解码器（数百毫秒）；服务按图片 + 帧缓存嵌入，最多保留 3 帧。
+- 支持 PNG / JPEG / BMP / TIFF / GIF / AVIF；动画 AVIF 按帧切换，坐标始终对应原始分辨率。
+- 导出：叠加图 PNG、黑白掩码 PNG、叠加/掩膜 X-AnyLabeling JSON（图片以 AVIF 内嵌）；「导入到标注」把掩码多边形写入当前标注页，保留 `polygon` 形状，按 `Ctrl+S` 保存到数据集或导出。
+- API：`POST /api/sam3/images`、`POST /api/sam3/segment`、`POST /api/sam3/export`、`GET /api/sam3/images/{id}/frame`、`GET /api/sam3/result/{id}/{frame}/mask.png`，均走现有 `token` 鉴权。
+- 独立打开：`/sam3` 或 `/sam3?image=/path/to/image.avif`（同源 URL），也可在弹层中「新窗口」打开。
+
 ## YOLO26 训练与推理工作台
 
 `TrainingWeb/yolo26/` 是 `reference/yolo26-tfjs` 的完整移植与功能补全：原参考工程只提供结构与前向，这里补齐了分类、定位、语义分割三条任务链，训练与推理都在浏览器本地完成。
@@ -219,6 +240,8 @@ python demo/server.py --service http://127.0.0.1:19191
 - 图片：支持 PNG / JPEG / BMP / TIFF / GIF / AVIF，动画 AVIF 可逐帧浏览与分割。
 - 导出：黑白掩码 PNG、叠加图，以及内嵌 AVIF 图片的 X-AnyLabeling JSON，可直接进入数据标注与训练流程。
 - 构建依赖 `pretrain_models/sam3_onnx/onnx/` 下的 4 个 ONNX 文件（约 289 MB，已被 `.gitignore` 的 `*.onnx*` 规则排除），缺失时 `build.ps1` 会直接报错。
+
+两个工具的完整功能已分别合并进主工作台：PatchCore 在训练页、SAM3 在标注页。`tools/` 下的独立 EXE 继续保留，用于单机分发、现场排障或不便启动主程序的场景；两条路径共享同一套浏览器实现与 ONNX 权重。
 
 ## 命令行与 MQTT 命令
 
@@ -389,11 +412,13 @@ edgeintelligence/
 │       ├── human_service.py         # 人工处理队列与标注回执
 │       ├── inference.py             # 分割 / 分类 / 定位推理
 │       ├── database.py              # 数据集与标注存储
+│       ├── sam3_service.py          # SAM3 ONNX 会话、提示解码与多边形导出
 │       ├── tasks.py                 # 导出 X-AnyLabeling / YOLO / COCO
-│       └── static/                  # 标注与数据集管理页面
+│       └── static/                  # 标注、数据集管理与 SAM3 页面（sam3.html）
 ├── TrainingWeb/                     # TensorFlow.js 浏览器训练与推理
 │   ├── sift/ dedode/ nanosam/       # 定位 / 分割特征与提示式工具
 │   ├── yolo26/                      # YOLO26 分类 / 定位 / 分割训练与推理
+│   ├── patchcore/                   # PatchCore 异常检测（模型、Grid 数据与 TF.js 页面）
 │   └── models/nanosam/              # NanoSAM 权重（manifest.json + weights.bin）
 ├── ModelViewer/                     # 内置 Netron 模型结构查看器
 ├── tools/                           # 资源同步脚本与独立单文件工具
