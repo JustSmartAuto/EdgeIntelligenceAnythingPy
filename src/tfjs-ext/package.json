@@ -1,0 +1,14 @@
+{
+  "name": "@edgeintel/tfjs-ext",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EdgeIntelligence TFJS 扩展：融合算子、训练/推理算法与工程能力",
+  "main": "index.js",
+  "scripts": {
+    "test": "node scripts/run-tests.js",
+    "bench": "node scripts/bench.js"
+  },
+  "peerDependencies": {
+    "@tensorflow/tfjs": ">=4.22.0"
+  }
+}
