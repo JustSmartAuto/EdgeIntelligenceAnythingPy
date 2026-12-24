@@ -1,0 +1,20 @@
+{
+  "name": "rembg-tfjs",
+  "version": "0.1.0",
+  "description": "用 TensorFlow.js 复刻 rembg 的图像去背景流程（U2Net 系列模型，纯浏览器推理）",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node test/run_all.js",
+    "convert": "python tools/convert_onnx.py",
+    "convert:u2net": "python tools/convert_onnx.py u2net.onnx -o models/u2net",
+    "demo": "npx http-server . -p 5176"
+  },
+  "keywords": ["rembg", "u2net", "background-removal", "tfjs", "tensorflow.js"],
+  "license": "MIT",
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  }
+}

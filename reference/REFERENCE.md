@@ -2,7 +2,7 @@
 
 本目录存放主工程用到的**上游源码、算法移植来源、文档快照与 UI 素材**，用于对照实现、排查算法细节和后续扩展。所有内容均为只读参考，**不参与 EdgeIntelligenceStudio 的运行时与打包**。
 
-- 整理时间：2026-12-11；最近更新：2026-12-24（新增 MTT S80 eGPU 驱动研究工程，此前补充 PatchCore、LoRA/mLoRA、JEPA、渐进式动态图、MiniMind-O、SAM3-LoRA 等工程）
+- 整理时间：2026-12-11；最近更新：2026-12-24（新增 rembg 的 TF.js 复刻与 MTT S80 eGPU 驱动研究工程，此前补充 PatchCore、LoRA/mLoRA、JEPA、渐进式动态图、MiniMind-O、SAM3-LoRA 等工程）
 - 主工程：`../src/edgeintel_dataset_service`、`../TrainingWeb`
 - 目录约定：同一工程的带时间戳快照命名为 `_YYMMDDHHMM`（如 `vit-mnist-tfjs_2612111155`）
 
@@ -37,6 +37,7 @@
 | `progressive-dynamic-graph-image-segmentation-tfjs/` | TF.js 论文复现 | 论文 DOI `10.13203/j.whugis20220070`（未标注许可证） | 1 MB | 8 | 渐进式动态图轮廓分割演示（独立页面） |
 | `sam3_lora-main/` | PyTorch 微调工程 | Sompote/SAM3_LoRA（README 标注 Apache-2.0，未附 LICENSE） | 37 MB | 256 | SAM3 LoRA 微调、提示判别与评估流程参考 |
 | `sam3-detr-lora-main/` | PyTorch 微调/蒸馏工程 | SAM3 模块化 + DETR LoRA（SAM License） | 104 MB | 732 | SAM3 模块化、道路标线 LoRA 与轻量蒸馏实验参考 |
+| `rembg-tfjs/` | TF.js 复刻 | rembg（MIT）+ U2Net 权重 | 1.8 MB | 25 | 去背景推理链路的浏览器端复刻，未接入主工程 |
 | `mtt-s80-egpu/` | 硬件逆向 / 驱动研究 | 本项目内部（未标注许可证） | 0.2 MB | 22 | USB4 eGPU 的 PCI 枚举、bring-up 与 didriver64 逆向复现（未接入主工程） |
 
 总体积约 **810 MB**（以上为不含 `node_modules/` 与 `.git/` 的磁盘占用，含本地权重与构建产物）。`sift-tfjs` 的 `node_modules/` 约 272 MB、`patchcore-tfjs/` 约 302 MB、`minimind-o-tfjs/` 约 1.7 GB，其它 TF.js 工程也各自带有依赖目录，均已被根 `.gitignore` 与各工程自身的 `.gitignore` 忽略。
@@ -346,6 +347,26 @@ JEPA（Joint Embedding Predictive Architecture）在 MNIST 上的完整 TF.js �
 
 ---
 
+## 24. rembg-tfjs — 去背景流程的 TF.js 复刻
+
+上游为 `rembg-main`（[danielgatis/rembg](https://github.com/danielgatis/rembg)，MIT），Python 侧用 onnxruntime + pymatting。本目录把其中的 U2Net 推理链路整体搬到 TensorFlow.js：ONNX 图与权重转换一次，之后在浏览器或 Node 里纯前端执行，不需要 onnxruntime。
+
+- 上游参考：[rembg-main 源码](https://github.com/danielgatis/rembg)（本地未随仓库保留，仅保留转换器与复刻实现）
+- 入口：
+  - [tools/convert_onnx.py](rembg-tfjs/tools/convert_onnx.py)：ONNX → `graph.json` + `weights.bin` + `manifest.json`
+  - [src/graph.js](rembg-tfjs/src/graph.js)：ONNX 子集执行器（Conv/Relu/Sigmoid/Add/Concat/MaxPool/Resize，NHWC，按引用计数释放中间张量）
+  - [src/preprocess.js](rembg-tfjs/src/preprocess.js)：Pillow 兼容的 Lanczos3 缩放 + rembg 的 LUT 归一化
+  - [src/session.js](rembg-tfjs/src/session.js)、[src/cutout.js](rembg-tfjs/src/cutout.js)：对标 `U2netSession.predict` 与 `bg.remove`
+  - [demo/index.html](rembg-tfjs/demo/index.html)：拖拽图片即可运行的浏览器演示
+- 转换结果：1055 个节点里 684 个是 Resize 的形状脚手架，求值后丢弃，保留 371 个计算节点；38 个 Resize 的目标尺寸全部按脚手架实算（不能一律当成 2 倍上采样）。
+- 两个关键坑：tfjs `resizeBilinear` 的 `halfPixelCenters` 默认 `false`，与 PyTorch 的 `pytorch_half_pixel` 差半个像素，逐层累积会让掩膜 IoU 掉到 0.81；Pillow 的 Lanczos 每趟都截断回 8 bit，复刻时必须同样处理，否则高对比边缘差 20 级。
+- 数值对齐（夹具 `examples/girl-1.jpg` → 240x180）：模型输出 max\|Δ\| `1.48e-4`，最终掩膜超差像素 0.000%，与 rembg 逐像素 max\|Δ\| 1；15 项单元测试与数值对齐测试全部通过。
+- 能力边界：alpha matting / decontaminate / ViTMatte 未实现（依赖稀疏线性求解）；Node 侧只支持 8 bit PNG，EXIF 方向与 ICC 未处理；仅验证 u2net，BiRefNet/BRIA/SAM 等未适配。
+- 性能：Node CPU 后端约 207 s/张（320x320），仅用于数值验证，实际使用需 WebGL/WebGPU。
+- 与主工程关系：**未接入**。`models/*/weights.bin`（168 MB）与 `out/` 已在本地 `.gitignore` 排除，仓库只保留转换器、复刻代码与 1.7 MB 测试夹具。
+
+---
+
 ## 与主工程的对应关系
 
 | 主工程文件 | 参考来源 | 说明 |
@@ -401,6 +422,7 @@ JEPA（Joint Embedding Predictive Architecture）在 MNIST 上的完整 TF.js �
 | `progressive-dynamic-graph-image-segmentation-tfjs` | 未标注 | 仅内部参考，论文与插图版权归原作者 |
 | `sam3_lora-main` | README 标注 Apache-2.0，未附 LICENSE | 权重遵循 SAM License，再分发前需补全授权文件 |
 | `sam3-detr-lora-main` | SAM License | 代码与权重同受 SAM License 约束 |
+| `rembg-tfjs` | MIT | 复刻 rembg（MIT）；U2Net 权重来自 rembg 发布物，仅本地转换使用，`weights.bin` 不入库 |
 
 ## 体积与版本库维护
 
