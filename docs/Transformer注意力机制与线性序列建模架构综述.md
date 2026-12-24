@@ -39,8 +39,7 @@ $$Q=XW_Q,\qquad K=XW_K,\qquad V=XW_V$$
 
 缩放点积注意力为：
 
-$$\operatorname{Attention}(Q,K,V)=
-\operatorname{Softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$
+$$\operatorname{Attention}(Q,K,V)=\operatorname{Softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V$$
 
 其中，$d_k$ 是键向量维度，缩放因子 $\sqrt{d_k}$ 用于避免点积过大导致 Softmax 饱和。
 
@@ -71,8 +70,7 @@ $$Q=Y W_Q,\qquad K=XW_K,\qquad V=XW_V$$
 
 $$\operatorname{head}_i=\operatorname{Attention}(Q_i,K_i,V_i)$$
 
-$$\operatorname{MHA}(Q,K,V)=
-\operatorname{Concat}(\operatorname{head}_1,\ldots,\operatorname{head}_h)W^O$$
+$$\operatorname{MHA}(Q,K,V)=\operatorname{Concat}(\operatorname{head}_1,\ldots,\operatorname{head}_h)W^O$$
 
 不同头可以学习局部搭配、长距离依赖、句法关系或其他模式。MHA 是后续 KV 共享方案的比较基准，但每个头都有独立 K/V，解码缓存开销也最大。
 
