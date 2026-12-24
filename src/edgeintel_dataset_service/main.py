@@ -255,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.serve:
         try:
-            webbrowser.open(server.base_url)
+            webbrowser.open(server.local_url)
         except Exception:
             pass
         _wait_forever()
@@ -280,6 +280,14 @@ def main(argv: list[str] | None = None) -> int:
                             force_gpu = "--force-high-performance-gpu"
                             if force_gpu not in current:
                                 props.AdditionalBrowserArguments = (current + " " + force_gpu).strip()
+                            # 主界面 URL 是本机网卡地址（allow_lan 时可能落在代理
+                            # fake-ip 网段，如 198.18.x.x），系统代理对它返回 502。
+                            # 本机界面必须直连，禁用 WebView2 的系统代理。
+                            no_proxy = "--no-proxy-server"
+                            if no_proxy not in props.AdditionalBrowserArguments:
+                                props.AdditionalBrowserArguments = (
+                                    props.AdditionalBrowserArguments + " " + no_proxy
+                                ).strip()
                         return base_webview2.EnsureCoreWebView2Async(self, *args)
 
                 edgechromium.WebView2 = HighPerformanceWebView2
@@ -310,9 +318,9 @@ def main(argv: list[str] | None = None) -> int:
         log_error("桌面窗口启动失败，回退纯服务模式", exc)
         if banner is not None:
             banner.close()
-        print(f"桌面窗口不可用，已回退 HTTP 服务：{server.base_url}", flush=True)
+        print(f"桌面窗口不可用，已回退 HTTP 服务：{server.local_url}", flush=True)
         try:
-            webbrowser.open(server.base_url)
+            webbrowser.open(server.local_url)
         except Exception:
             pass
         _wait_forever()

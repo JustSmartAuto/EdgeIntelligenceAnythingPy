@@ -125,9 +125,12 @@ Get-NetTCPConnection -State Listen -LocalPort 19090
 9. **`/exec` 报「连接超时」不代表命令没执行**：`Start-Process` 启动 `build_exe.py` 那次客户端报连接超时，但远端构建其实已正常起跑。不要立刻重复启动，先查 `build_err.txt` 是否有新日志、再决定是否重跑，否则会起两个 PyInstaller。
 10. **远端 `Expand-Archive` 静默不生效时换 `tar.exe -xf` 或 Python 解压**；`Invoke-RemotePowerShell.ps1 -Command` 里嵌 Python `-c` 的双层引号极易被吃掉（报 `Expected one or more names after 'import'`），凡是要在远端跑的 Python 一律先写成 `.py` 上传再执行。
 11. **新增 Python 依赖后必须补 wheelhouse**：例如 `onnxruntime>=1.21` 加入后，旧 wheelhouse 只有 27 个 wheel 不够。本机用 `python -m pip wheel onnxruntime==<lock版本> flatbuffers==<...> protobuf==<...> numpy==<...> packaging==<...> sympy==<...> typing-extensions==<...> -w wheels_delta`（版本以 `uv export` 的 reqs.txt 为准），上传解压合并进 `D:\JustSmartAuto\_build\wheelhouse` 并覆盖 `reqs.txt`，再 `uv pip install --offline --no-index --find-links ... -r reqs.txt`。冒烟用 `python -c "import onnxruntime; print(onnxruntime.__version__)"`，别在 print 里写带引号的字符串。
+12. **主界面 HTTP 502（本机装有 Clash/FlClash 等系统代理时）**：服务本身正常，是 WebView2 走系统代理访问 `server.base_url`（`allow_lan=true` 时取主机名解析 IP，可能落到 fake-ip 网段 `198.18.x.x`），代理返回 502。修复：`main.py` 给 WebView2 `CreationProperties.AdditionalBrowserArguments` 追加 `--no-proxy-server`；`--serve` 与窗口回退改用 `server.local_url`（`localhost`，在系统代理 bypass 列表内）。诊断：`curl --noproxy '*' http://<addr>:<port>/api/health` 直连对比 `curl -x http://127.0.0.1:7890 ...` 走代理，前者 200 后者 502 即确诊。不要简单把窗口 URL 改成 `127.0.0.1`，本机 TUN 环境下回环直连反而可能超时。
+13. **本机验证打包 exe**：`Start-Process` 启动的进程会随 Shell 会话结束被回收，表现为"启动后静默退出"，应改用 WMI 独立启动（`Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine=...}`，写成 .ps1 再执行避免引号转义）。onefile 解包 + 初始化在本机约需 2 分钟（工控机约 45 秒），未到时间不要判定卡死，以 `App/data/service.log` 出现「数据集服务已启动」为准。主界面是否正常用 Computer Use 读 UIA 树（`document` 的 URL + 「服务正常」文本）确认，比截图可靠。
 
 ## 192.168.99.219 打包记录（2026-12-24）
 
 - 该主机名 `OPTPC`，同样预置 `D:\JustSmartAuto\edgeintelligence`（含 `.venv`）与 `D:\JustSmartAuto\_build\wheelhouse`，Python 3.13.9 + `C:\Program Files\uv\uv.exe`，源码/产物目录布局与 192.168.1.99 完全一致，可直接复用本流程。
 - 只打包不部署时，做完第 3 步即可用 `curl -X POST http://192.168.99.219:10022/download -F "path=D:/JustSmartAuto/edgeintelligence/dist/<exe>" -o <本地 dist>` 拉回，**下载后务必比对两端 SHA-256**。
 - 本次产物 `EdgeIntelligenceStudio_20261224091959.exe`，561,045,504 字节（约 535 MB，比无 SAM3 权重的旧构建大约 290 MB），PyInstaller → csc 启动器全链路约 5 分钟。
+- 同日修复主界面 502（仅改 `server.py`/`main.py` 两个文件，增量上传即可，不必重传整包源码）后重新构建：`EdgeIntelligenceStudio_20261224095505.exe`，561,046,016 字节，SHA-256 `9ee37ba485961008d4c8d24ff19f4e24b0bf43ed127df77d65e93753932c5909`，本机与工控机均验证主界面正常、`/api/health` 200。

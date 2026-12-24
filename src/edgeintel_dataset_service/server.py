@@ -84,6 +84,16 @@ class DatasetServer:
                 host = "0.0.0.0"
         return f"http://{host}:{self.config.port}"
 
+    @property
+    def local_url(self) -> str:
+        """供系统浏览器使用的本机地址。
+
+        allow_lan 时 base_url 取主机名解析 IP，可能落到代理 fake-ip 网段
+        （如 198.18.x.x），系统代理的 bypass 列表通常不含该网段，
+        浏览器访问会被代理返回 502。localhost 在 bypass 列表内且指向本机。
+        """
+        return f"http://localhost:{self.config.port}"
+
     def start(self, block: bool = False) -> None:
         self.human.start()
         self.spaces.preload()

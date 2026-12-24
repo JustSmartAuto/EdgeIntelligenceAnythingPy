@@ -204,3 +204,88 @@ Traceback (most recent call last):
     ~~~~~~~~~~~~~~~~~~^^^
 ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
 2026-12-14 11:40:02,621 INFO MariaDB 已连接：mysql://192.168.1.99:8306/edge_intelligence
+2026-12-24 09:47:20,488 WARNING MariaDB 连接失败，回退 SQLite：2003: Can't connect to MySQL server on '127.0.0.1:8306' (Errno 10061: 由于目标计算机积极拒绝，无法连接。)
+2026-12-24 09:47:20,548 INFO Space 已就绪：test-cnn（test-cnn 颜色分类）
+2026-12-24 09:47:20,558 INFO 数据集服务已启动：http://198.18.0.1:19090
+2026-12-24 09:47:56,877 WARNING MariaDB 连接失败，回退 SQLite：2003: Can't connect to MySQL server on '127.0.0.1:8306' (Errno 10061: 由于目标计算机积极拒绝，无法连接。)
+2026-12-24 09:47:56,922 INFO Space 已就绪：test-cnn（test-cnn 颜色分类）
+2026-12-24 09:47:56,930 INFO 数据集服务已启动：http://198.18.0.1:19090
+2026-12-24 09:48:36,399 WARNING MariaDB 连接失败，回退 SQLite：2003: Can't connect to MySQL server on '127.0.0.1:8306' (Errno 10061: 由于目标计算机积极拒绝，无法连接。)
+2026-12-24 09:48:36,538 INFO Space 已就绪：test-cnn（test-cnn 颜色分类）
+2026-12-24 09:48:36,559 INFO 数据集服务已启动：http://198.18.0.1:19090
+2026-12-24 09:49:16,311 ERROR GET 请求失败
+Traceback (most recent call last):
+  File "D:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 235, in do_GET
+    return self.route_api_get(parts[1:], query)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "D:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 442, in route_api_get
+    return self.send_json(200, {
+           ~~~~~~~~~~~~~~^^^^^^^
+        "status": "ok",
+        ^^^^^^^^^^^^^^^
+    ...<5 lines>...
+        "build": build_info(),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    })
+    ^^
+  File "D:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 163, in send_json
+    self.wfile.write(body)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\Lenovo\AppData\Local\Programs\Python\Python313\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+2026-12-24 09:50:25,689 WARNING MariaDB 连接失败，回退 SQLite：2003: Can't connect to MySQL server on '127.0.0.1:8306' (Errno 10061: 由于目标计算机积极拒绝，无法连接。)
+2026-12-24 09:50:25,807 INFO Space 已就绪：test-cnn（test-cnn 颜色分类）
+2026-12-24 09:50:25,828 INFO 数据集服务已启动：http://198.18.0.1:19090
+2026-12-24 09:51:04,985 ERROR GET 请求失败
+Traceback (most recent call last):
+  File "D:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 235, in do_GET
+    return self.route_api_get(parts[1:], query)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "D:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 442, in route_api_get
+    return self.send_json(200, {
+           ~~~~~~~~~~~~~~^^^^^^^
+        "status": "ok",
+        ^^^^^^^^^^^^^^^
+    ...<5 lines>...
+        "build": build_info(),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    })
+    ^^
+  File "D:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 163, in send_json
+    self.wfile.write(body)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\Lenovo\AppData\Local\Programs\Python\Python313\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+2026-12-24 09:51:04,987 ERROR GET 请求失败
+Traceback (most recent call last):
+  File "D:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 235, in do_GET
+    return self.route_api_get(parts[1:], query)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "D:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 442, in route_api_get
+    return self.send_json(200, {
+           ~~~~~~~~~~~~~~^^^^^^^
+        "status": "ok",
+        ^^^^^^^^^^^^^^^
+    ...<5 lines>...
+        "build": build_info(),
+        ^^^^^^^^^^^^^^^^^^^^^^
+    })
+    ^^
+  File "D:\JustStupid\edgeintelligence边缘智能_2611220841\src\edgeintel_dataset_service\server.py", line 163, in send_json
+    self.wfile.write(body)
+    ~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\Lenovo\AppData\Local\Programs\Python\Python313\Lib\socketserver.py", line 845, in write
+    self._sock.sendall(b)
+    ~~~~~~~~~~~~~~~~~~^^^
+ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。
+2026-12-24 09:52:45,180 WARNING MariaDB 连接失败，回退 SQLite：2003: Can't connect to MySQL server on '127.0.0.1:8306' (Errno 10061: 由于目标计算机积极拒绝，无法连接。)
+2026-12-24 09:52:45,281 INFO Space 已就绪：test-cnn（test-cnn 颜色分类）
+2026-12-24 09:52:45,297 INFO 数据集服务已启动：http://198.18.0.1:19090
+2026-12-24 09:52:45,425 INFO MQTT 推理服务启动：127.0.0.1:8907 topics=['/justsmart/edgeintelligence/segment/raw', '/justsmart/edgeintelligence/classify/raw', '/justsmart/edgeintelligence/locate/raw']
+2026-12-24 09:52:45,427 INFO MQTT 已连接并订阅推理主题：/justsmart/edgeintelligence/classify/raw, /justsmart/edgeintelligence/cli/raw, /justsmart/edgeintelligence/locate/raw, /justsmart/edgeintelligence/segment/raw, /justsmart/edgeintelligence/space/test-cnn/classify/raw
+2026-12-24 09:52:56,051 INFO PyTorch: {'available': True, 'version': '2.15.0+cpu', 'cudaAvailable': False, 'cudaVersion': None}
+2026-12-24 09:52:58,485 INFO 主窗口图标已设置
