@@ -120,3 +120,14 @@ Get-NetTCPConnection -State Listen -LocalPort 19090
 4. **杀进程后要等几秒**再确认端口释放，否则重启会端口冲突（新 exe 有自动递推端口，但会让验证地址对不上）。
 5. **MariaDB 手工验证**：`mysql -h127.0.0.1` 会被解析成 host=`127`，必须 `"--host=127.0.0.1" "--port=8306" "--user=justsmart" "--password=justsmart" "--ssl=0"`。
 6. **本机下载走系统 Python**：`uv venv` 生成的环境没有 pip。
+7. **源码 zip 一律用 Python `zipfile` 生成与解压，不要用两端 bsdtar**。本机 `tar.exe -a -c -f x.zip` + 工控机 `tar.exe -xf` 的组合实测产出严重错乱：`build_exe.py`/`pyproject.toml`/ONNX 权重长度不变但内容全是 `00`，`TrainingWeb/index.html` 尺寸对但同属一批次损坏，直到 Python 报 `source code cannot contain null bytes` 才暴露。稳妥做法：本机 `python make_zip.py`（`os.walk` + `ZIP_DEFLATED, compresslevel=1`，排除 `__pycache__`），上传后工控机跑 `extract_zip.py`（先 `testzip()` 校验 CRC 再 `extractall`），解压后抽查 `build_exe.py` 头部字节应为 `22 22 22`（`"""`）。另外 Git Bash 里 `tar -f C:\...` 会被当成远程主机，必须加 `--force-local`。
+8. **SAM3 权重走 Git LFS**：`pretrain_models/sam3_onnx/onnx/*` 命中 LFS 规则，`git archive HEAD` 导出的是指针文本而非权重。打包输入要直接压工作区文件，不要依赖 `git archive`；只打包部署时若跳过 `pretrain_models`，产物会缺 SAM3 推理能力（体积从约 535 MB 掉回 270 MB）。
+9. **`/exec` 报「连接超时」不代表命令没执行**：`Start-Process` 启动 `build_exe.py` 那次客户端报连接超时，但远端构建其实已正常起跑。不要立刻重复启动，先查 `build_err.txt` 是否有新日志、再决定是否重跑，否则会起两个 PyInstaller。
+10. **远端 `Expand-Archive` 静默不生效时换 `tar.exe -xf` 或 Python 解压**；`Invoke-RemotePowerShell.ps1 -Command` 里嵌 Python `-c` 的双层引号极易被吃掉（报 `Expected one or more names after 'import'`），凡是要在远端跑的 Python 一律先写成 `.py` 上传再执行。
+11. **新增 Python 依赖后必须补 wheelhouse**：例如 `onnxruntime>=1.21` 加入后，旧 wheelhouse 只有 27 个 wheel 不够。本机用 `python -m pip wheel onnxruntime==<lock版本> flatbuffers==<...> protobuf==<...> numpy==<...> packaging==<...> sympy==<...> typing-extensions==<...> -w wheels_delta`（版本以 `uv export` 的 reqs.txt 为准），上传解压合并进 `D:\JustSmartAuto\_build\wheelhouse` 并覆盖 `reqs.txt`，再 `uv pip install --offline --no-index --find-links ... -r reqs.txt`。冒烟用 `python -c "import onnxruntime; print(onnxruntime.__version__)"`，别在 print 里写带引号的字符串。
+
+## 192.168.99.219 打包记录（2026-12-24）
+
+- 该主机名 `OPTPC`，同样预置 `D:\JustSmartAuto\edgeintelligence`（含 `.venv`）与 `D:\JustSmartAuto\_build\wheelhouse`，Python 3.13.9 + `C:\Program Files\uv\uv.exe`，源码/产物目录布局与 192.168.1.99 完全一致，可直接复用本流程。
+- 只打包不部署时，做完第 3 步即可用 `curl -X POST http://192.168.99.219:10022/download -F "path=D:/JustSmartAuto/edgeintelligence/dist/<exe>" -o <本地 dist>` 拉回，**下载后务必比对两端 SHA-256**。
+- 本次产物 `EdgeIntelligenceStudio_20261224091959.exe`，561,045,504 字节（约 535 MB，比无 SAM3 权重的旧构建大约 290 MB），PyInstaller → csc 启动器全链路约 5 分钟。
