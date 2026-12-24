@@ -2,7 +2,7 @@
 
 本目录存放主工程用到的**上游源码、算法移植来源、文档快照与 UI 素材**，用于对照实现、排查算法细节和后续扩展。所有内容均为只读参考，**不参与 EdgeIntelligenceStudio 的运行时与打包**。
 
-- 整理时间：2026-12-11；最近更新：2026-12-23（补充 PatchCore、LoRA/mLoRA、JEPA、渐进式动态图、MiniMind-O、SAM3-LoRA 等工程，并同步体积与许可证）
+- 整理时间：2026-12-11；最近更新：2026-12-24（新增 MTT S80 eGPU 驱动研究工程，此前补充 PatchCore、LoRA/mLoRA、JEPA、渐进式动态图、MiniMind-O、SAM3-LoRA 等工程）
 - 主工程：`../src/edgeintel_dataset_service`、`../TrainingWeb`
 - 目录约定：同一工程的带时间戳快照命名为 `_YYMMDDHHMM`（如 `vit-mnist-tfjs_2612111155`）
 
@@ -37,6 +37,7 @@
 | `progressive-dynamic-graph-image-segmentation-tfjs/` | TF.js 论文复现 | 论文 DOI `10.13203/j.whugis20220070`（未标注许可证） | 1 MB | 8 | 渐进式动态图轮廓分割演示（独立页面） |
 | `sam3_lora-main/` | PyTorch 微调工程 | Sompote/SAM3_LoRA（README 标注 Apache-2.0，未附 LICENSE） | 37 MB | 256 | SAM3 LoRA 微调、提示判别与评估流程参考 |
 | `sam3-detr-lora-main/` | PyTorch 微调/蒸馏工程 | SAM3 模块化 + DETR LoRA（SAM License） | 104 MB | 732 | SAM3 模块化、道路标线 LoRA 与轻量蒸馏实验参考 |
+| `mtt-s80-egpu/` | 硬件逆向 / 驱动研究 | 本项目内部（未标注许可证） | 0.2 MB | 22 | USB4 eGPU 的 PCI 枚举、bring-up 与 didriver64 逆向复现（未接入主工程） |
 
 总体积约 **810 MB**（以上为不含 `node_modules/` 与 `.git/` 的磁盘占用，含本地权重与构建产物）。`sift-tfjs` 的 `node_modules/` 约 272 MB、`patchcore-tfjs/` 约 302 MB、`minimind-o-tfjs/` 约 1.7 GB，其它 TF.js 工程也各自带有依赖目录，均已被根 `.gitignore` 与各工程自身的 `.gitignore` 忽略。
 
@@ -324,6 +325,24 @@ JEPA（Joint Embedding Predictive Architecture）在 MNIST 上的完整 TF.js �
 - [sam3-detr-lora-main/](sam3-detr-lora-main/)：SAM3 模块化拆分 + 道路标线 DETR LoRA 微调 + EfficientViT/TinyViT 蒸馏 + P12 轻量部署实验，附《SAM3 微调与轻量蒸馏最佳实践》；许可证为 **SAM License**。
 - [mLoRA-main/](mLoRA-main/)：TUDB-Labs 的多 LoRA 并行微调框架（共享基座、流水线并行），提供 LoRA / DoRA / VeRA / LoRA+ 等变体与 `kaiming_normal` 初始化基线；Apache-2.0。
 - 与主工程关系：`lora-finetune-tfjs` 的变体算法对齐 `mLoRA-main` 的模块实现，方案见 [docs/LoRA与mLoRA模型微调实施方案.md](../docs/LoRA与mLoRA模型微调实施方案.md)；三个工程本身**未接入**主工程。
+
+---
+
+## 23. mtt-s80-egpu — USB4 显卡坞的纯 Python 驱动研究
+
+来源为本机 `Downloads/项目源码/MTT-eGPU`（2026-12-23 ~ 24 实机联调产物），属本项目内部研究代码，不是上游开源工程，与视觉训练链路无关，仅作硬件逆向与底层驱动方法参考。
+
+- 目标：不使用原厂驱动栈，用纯 Python 3 标准库（ctypes/struct，无第三方依赖）驱动 USB4 显卡坞内的 MTT S80。
+- 目录：
+  - [mtt_egpu/](mtt-s80-egpu/mtt_egpu/)：PCI 机制一配置空间、BAR/能力链解码、SetupAPI 用户态枚举、bring-up、热插拔监控、仿真后端。
+  - [test_selftest.py](mtt-s80-egpu/test_selftest.py)：25 项离线自测，不依赖硬件。
+  - [didriver64_repro/](mtt-s80-egpu/didriver64_repro/)：`didriver64.sys` 端口 I/O 行为的 1:1 复现（模拟器 + 真实驱动客户端），内置 15 项自测。
+  - [docs/USB4_eGPU_实机联调记录.md](mtt-s80-egpu/docs/USB4_eGPU_实机联调记录.md)：Win10/Win11 USB4 栈差异、0x577 代码完整性拒绝与测试签名路径。
+  - `drivers/signed/didriver64.sys`（18 KB 厂商原版副本）与 `drivers/testcert/*.cer`：保留用于复现驱动加载链路。
+- 整理时排除：`drivers/wu_intel/`（约 203 MB 的 Intel Windows Update 驱动负载）、`drivers/usb4/`（微软 USB4 驱动，1.9 MB）、`drivers/testcert/*.pfx`（测试证书私钥）、外层 zip 与 Thunderbolt 驱动安装包、`__pycache__`。
+- 已脱敏：`_dbg_enum.py`、`_dbg_res.py` 中的个人工作路径改为当前目录占位；全目录扫描确认无邮箱、个人用户名与内网地址残留。
+- 整理后验证：`python test_selftest.py` 25/25、`python didriver64_repro/didriver64.py` 15/15 通过。
+- 能力边界：仅完成 PCIe 层（枚举、识别、BAR、链路、bring-up、热插拔），**未实现 GPU 命令提交**，3x3 矩阵计算未在 S80 上真实执行；结论见 [docs/MTT_S80_eGPU任务总结_20261223_24.md](../docs/MTT_S80_eGPU任务总结_20261223_24.md)。
 
 ---
 
