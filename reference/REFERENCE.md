@@ -2,7 +2,7 @@
 
 本目录存放主工程用到的**上游源码、算法移植来源、文档快照与 UI 素材**，用于对照实现、排查算法细节和后续扩展。所有内容均为只读参考，**不参与 EdgeIntelligenceStudio 的运行时与打包**。
 
-- 整理时间：2026-12-11；最近更新：2026-12-27（新增启发式学习 Heuristic Learning 文章快照与 `learning-beyond-gradients` 上游工程；此前补充 rembg 的 TF.js 复刻、MTT S80 eGPU 驱动研究、PatchCore、LoRA/mLoRA、JEPA 等工程）
+- 整理时间：2026-12-11；最近更新：2026-12-27（新增启发式学习 Heuristic Learning 文章快照、`learning-beyond-gradients` 上游工程与 `heuristic-learning-tfjs/` TFJS 代码即策略 MNIST 实现；此前补充 rembg 的 TF.js 复刻、MTT S80 eGPU 驱动研究、PatchCore、LoRA/mLoRA、JEPA 等工程）
 - 主工程：`../src/edgeintel_dataset_service`、`../TrainingWeb`
 - 目录约定：同一工程的带时间戳快照命名为 `_YYMMDDHHMM`（如 `vit-mnist-tfjs_2612111155`）
 
@@ -40,6 +40,7 @@
 | `rembg-tfjs/` | TF.js 复刻 | rembg（MIT）+ U2Net 权重 | 1.8 MB | 25 | 去背景推理链路的浏览器端复刻，未接入主工程 |
 | `mtt-s80-egpu/` | 硬件逆向 / 驱动研究 | 本项目内部（未标注许可证） | 0.2 MB | 22 | USB4 eGPU 的 PCI 枚举、bring-up 与 didriver64 逆向复现（未接入主工程） |
 | `learning-beyond-gradients-HL_2612271532/` | 启发式学习文章与代码快照 | Trinkle23897/learning-beyond-gradients + 一定要配温开水博客文章 | 68 MB | 131 | Heuristic Learning 设计逻辑、代码即策略与审计式实验账本参考；整理文档见 `docs/启发式学习Heuristic_Learning完整整理.md` |
+| `heuristic-learning-tfjs/` | HL × TFJS 代码即策略工程 | 本项目内部（基于上述 HL Benchmark 设计） | 0.2 MB | 16 | MNIST 启发式学习/推理（无神经网络与梯度），dev 93.53%、全量 audit 92.54%，含 append-only 账本与固定 seed 回归测试 |
 
 总体积约 **810 MB**（以上为不含 `node_modules/` 与 `.git/` 的磁盘占用，含本地权重与构建产物）。`sift-tfjs` 的 `node_modules/` 约 272 MB、`patchcore-tfjs/` 约 302 MB、`minimind-o-tfjs/` 约 1.7 GB，其它 TF.js 工程也各自带有依赖目录，均已被根 `.gitignore` 与各工程自身的 `.gitignore` 忽略。
 

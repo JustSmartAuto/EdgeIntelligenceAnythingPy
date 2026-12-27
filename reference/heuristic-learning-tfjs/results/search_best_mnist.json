@@ -1,0 +1,10 @@
+{
+  "wGrid": 1.3,
+  "wProj": 0.45,
+  "wTopo": 0.2,
+  "wRaw": 0,
+  "ruleGain": 1,
+  "prototypesPerClass": 30,
+  "deskewSign": 1,
+  "topoThreshold": 0.28
+}
