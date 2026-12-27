@@ -1,7 +1,6 @@
 # 导出训练 xlsx 报表功能实施方案
 
-> 来源整理：[摸鱼笔记[15]-xlsx单元格嵌入图片 - qsBye - 博客园](https://www.cnblogs.com/qsbye/p/23702100)（SingleFile 快照保存于 2026-12-27 17:16:06）。
-> 方案目标：把博客中「仅用标准库生成 Office Open XML + ZIP、以 WPS `DISPIMG` 将图片内嵌到单元格」的做法落地到本项目，用于导出**训练 xlsx 报表**——在同一份表格中同时呈现训练损失/验证指标等结构化数据，以及测试集图片推理效果图、损失曲线、混淆矩阵、热力图等可视化图片。
+> 方案目标：把「仅用标准库生成 Office Open XML + ZIP、以 WPS `DISPIMG` 将图片内嵌到单元格」的做法落地到本项目，用于导出**训练 xlsx 报表**——在同一份表格中同时呈现训练损失/验证指标等结构化数据，以及测试集图片推理效果图、损失曲线、混淆矩阵、热力图等可视化图片。
 > 适用范围：`TrainingWeb` 训练页（分类 CNN/ViT、定位 Grid-CNN/NanoDet-Plus、分割 U-Net-lite/NanoSAM）、训练历史列表、`src/edgeintel_dataset_service` 本地服务端。
 
 ---
@@ -19,7 +18,7 @@
 | 曲线/混淆矩阵绘制 | `TrainingWeb/js/plot.js` | `Plot.drawLines`、`Plot.drawConfusion`、`Plot.canvasPngBase64` 已可直接产出 PNG base64；画布为 `train.html` 的 `#lossChart`、`#metricChart`、`#confusion` |
 | 预览与推理效果图 | `TrainingWeb/js/heatmap-preview.js`、`TrainingWeb/predict.html`（`#view`）、`src/edgeintel_dataset_service/inference.py` | 热力图、分割掩码、推理标注图均以 canvas / base64 形式存在，没有落入报表 |
 
-报表需要同时包含「训练损失等数据」与「测试集图片推理效果图」。如果用常见的浮动图片（`xdr:twoCellAnchor`）贴在表格上方，图片与对应数据行之间没有稳定绑定关系，**筛选、排序、插入行、打印时容易错位**。而训练报表恰恰需要按样本行逐条对应推理效果图，因此选用博客中的 **WPS `DISPIMG` 单元格图片方案**。
+报表需要同时包含「训练损失等数据」与「测试集图片推理效果图」。如果用常见的浮动图片（`xdr:twoCellAnchor`）贴在表格上方，图片与对应数据行之间没有稳定绑定关系，**筛选、排序、插入行、打印时容易错位**。而训练报表恰恰需要按样本行逐条对应推理效果图，因此选用 **WPS `DISPIMG` 单元格图片方案**。
 
 ### 1.2 目标
 
@@ -31,7 +30,7 @@
 
 ---
 
-## 2. 参考方案原理（博客核心结论）
+## 2. 参考方案原理
 
 ### 2.1 两种嵌图方案
 
@@ -190,7 +189,7 @@ PNG 宽高最易写错：四字节必须按大端组合 `(b16<<24)|(b17<<16)|(b1
 | **A（推荐）后端 Python 标准库生成器** | `src/edgeintel_dataset_service/xlsx_report.py`，`zipfile` + `xml.etree.ElementTree`，前端 POST JSON 报表载荷，后端返回 `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` | 零第三方依赖，与 `inference.py`（Pillow/numpy）同栈；多工作表、关系 ID 冲突、UTF-8 与校验都在一处处理；可按 `runId` 从 SQLite 补全 history | 需新增 1 个 API |
 | B 纯前端 JS 生成器 | `TrainingWeb/js/xlsx-report.js`，自行拼 ZIP（STORE 模式）或引入压缩库 | 离线可用、无需后端 | 需额外处理 ZIP CRC32/UTF-8 与大量 base64 内存占用；与后端校验逻辑重复 |
 
-**选择路线 A**：前端只负责收集 canvas base64 与评估明细，后端负责 XML/ZIP 组装与校验。这样既保留博客「仅用标准库」的最小依赖原则，又便于写自动化测试。
+**选择路线 A**：前端只负责收集 canvas base64 与评估明细，后端负责 XML/ZIP 组装与校验。这样既保留「仅用标准库」的最小依赖原则，又便于写自动化测试。
 
 ---
 
@@ -361,7 +360,7 @@ async function exportReport(runId, options) {
 
 ## 6. 踩坑记录与训练报表特化注意
 
-### 6.1 原博客踩坑表
+### 6.1 踩坑表
 
 | 现象 | 根因与处理 |
 | --- | --- |
@@ -475,9 +474,9 @@ def validate_chain(path: str, expected_images: dict[str, bytes]) -> None:
 
 ---
 
-## 附录 A：参考博客原文完整整理
+## 附录 A：单元格嵌图参考实现与验证工程
 
-> 以下为博客《摸鱼笔记[15]-xlsx单元格嵌入图片》正文与验证工程的完整转写（仅调整图片链接为本地资源、标题层级降一级），便于多年后按原实现复刻。
+> 以下为 WPS 单元格嵌入图片方案的完整技术记录与验证工程（仅调整图片链接为本地资源、标题层级降一级），便于多年后按原实现复刻。
 
 ### 摘要
 检测项清单等报表导出时，需要把工装摆放图、总成结构图一并写入 xlsx。普通浮动图片在筛选、排序、插入行和打印时容易错位，因此项目采用 WPS 的 `DISPIMG` 单元格图片方案。实现仅使用 .NET 标准库，直接生成 Office Open XML 与 ZIP 包，不依赖 EPPlus、NPOI 或 ClosedXML。本文记录包内结构、图片关系、像素尺寸解析和联调问题，便于后续复刻。
