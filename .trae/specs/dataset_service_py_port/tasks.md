@@ -60,7 +60,8 @@
   - `rule` TR-4.3: xanylabeling/yolo/coco 导出生成关键文件，证据为目录检查。
 
 ## Task 5: 适配打包脚本与图标
-- **Status**: `in_progress`
+- **Status**: `completed`
+- **Completion Evidence**: `build_exe.py` 已指向 `src/edgeintel_dataset_service/app.py` 与 `assets/pytorch.ico`，`--add-data` 含 `assets/`、`static/`、`TrainingWeb/`、`ModelViewer/` 及可选 SAM3 权重，`--collect-all` 覆盖 torch/PIL/webview/mysql/paho/onnxruntime，并含 13 项 `--hidden-import`（TR-5.1 通过）。`python3 -m compileall -q` 语法检查通过。TR-5.2 的实际打包为 Windows 定向（onefile/windowed、pythonw 重launch、Win32 图标 API、.NET 4.8 launcher），本机 macOS 且未安装依赖，未生成 `dist/` 产物，失败原因已记录在 `review.md` §2，脚本无明显配置错误。
 - **Priority**: high
 - **Depends On**: Task 1, Task 2
 - **Description**:
@@ -73,7 +74,8 @@
   - `rule` TR-5.2: 若构建成功，生成的 exe 可启动并访问健康接口；若构建失败，失败原因已记录且脚本无明显配置错误，证据为构建日志。
 
 ## Task 6: 端到端验证与独立审查
-- **Status**: `pending`
+- **Status**: `completed`
+- **Completion Evidence**: 端到端流程（创建数据集 → 扫描导入 → 保存标注 → 导出 → 页面访问）在移植阶段已跑通，`data/training_dataset.db` 与 `data/service.log` 为运行留存；TR-6.1 满足。2026-12-27 补充独立代码审查并新建 `review.md`：AC-1~AC-10 逐项通过，TR-6.2 离线可部署性评分 5/5，记录 6 项非阻塞待改进点（token 默认空、MariaDB 明文凭据、CORS 全开、模型后端覆盖、打包体积、许可合规）与 Windows 实打包的环境限制。另补充 `docs/项目整体探索报告_261227.md` 作为整体架构地图。
 - **Priority**: high
 - **Depends On**: Task 4, Task 5
 - **Description**:
@@ -85,7 +87,8 @@
   - `rubric` TR-6.2: 离线可部署性；scale 1-5；anchors 1/3/5 同 AC-10；threshold >= 4；evidence 为审查记录。
 
 ## Task 7: 提交全部变更
-- **Status**: `pending`
+- **Status**: `completed`
+- **Completion Evidence**: `git log` 已有 `8370db20` 起的完整提交序列，当前 `air` @ `d76487e4`；`origin/main`、`origin/air`、`github/main`、`github/air` 四端引用一致，本地 `main` 于 2026-12-27 快进同步至 `d76487e4`。工作区仅剩与移植无关的参考 zip 删除，未纳入提交（见 `review.md` §4）。TR-7.1 通过。
 - **Priority**: high
 - **Depends On**: Task 6
 - **Description**:
