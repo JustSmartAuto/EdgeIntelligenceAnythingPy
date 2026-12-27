@@ -1,0 +1,364 @@
+{
+  "name": "custom",
+  "format": "patchcore-tfjs.v1",
+  "spec": {
+    "stemWidth": 8,
+    "stages": [
+      {
+        "width": 8,
+        "out": 16
+      },
+      {
+        "width": 16,
+        "out": 32
+      },
+      {
+        "width": 32,
+        "out": 64
+      },
+      {
+        "width": 64,
+        "out": 128
+      }
+    ],
+    "blocks": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "strides": [
+      1,
+      2,
+      2,
+      2
+    ]
+  },
+  "file": "weights.bin",
+  "dtype": "float32",
+  "tensors": [
+    {
+      "name": "conv1.b",
+      "shape": [
+        8
+      ],
+      "offset": 0,
+      "length": 8
+    },
+    {
+      "name": "conv1.w",
+      "shape": [
+        7,
+        7,
+        3,
+        8
+      ],
+      "offset": 32,
+      "length": 1176
+    },
+    {
+      "name": "layer1.0.conv1.b",
+      "shape": [
+        8
+      ],
+      "offset": 4736,
+      "length": 8
+    },
+    {
+      "name": "layer1.0.conv1.w",
+      "shape": [
+        1,
+        1,
+        8,
+        8
+      ],
+      "offset": 4768,
+      "length": 64
+    },
+    {
+      "name": "layer1.0.conv2.b",
+      "shape": [
+        8
+      ],
+      "offset": 5024,
+      "length": 8
+    },
+    {
+      "name": "layer1.0.conv2.w",
+      "shape": [
+        3,
+        3,
+        8,
+        8
+      ],
+      "offset": 5056,
+      "length": 576
+    },
+    {
+      "name": "layer1.0.conv3.b",
+      "shape": [
+        16
+      ],
+      "offset": 7360,
+      "length": 16
+    },
+    {
+      "name": "layer1.0.conv3.w",
+      "shape": [
+        1,
+        1,
+        8,
+        16
+      ],
+      "offset": 7424,
+      "length": 128
+    },
+    {
+      "name": "layer1.0.downsample.b",
+      "shape": [
+        16
+      ],
+      "offset": 7936,
+      "length": 16
+    },
+    {
+      "name": "layer1.0.downsample.w",
+      "shape": [
+        1,
+        1,
+        8,
+        16
+      ],
+      "offset": 8000,
+      "length": 128
+    },
+    {
+      "name": "layer2.0.conv1.b",
+      "shape": [
+        16
+      ],
+      "offset": 8512,
+      "length": 16
+    },
+    {
+      "name": "layer2.0.conv1.w",
+      "shape": [
+        1,
+        1,
+        16,
+        16
+      ],
+      "offset": 8576,
+      "length": 256
+    },
+    {
+      "name": "layer2.0.conv2.b",
+      "shape": [
+        16
+      ],
+      "offset": 9600,
+      "length": 16
+    },
+    {
+      "name": "layer2.0.conv2.w",
+      "shape": [
+        3,
+        3,
+        16,
+        16
+      ],
+      "offset": 9664,
+      "length": 2304
+    },
+    {
+      "name": "layer2.0.conv3.b",
+      "shape": [
+        32
+      ],
+      "offset": 18880,
+      "length": 32
+    },
+    {
+      "name": "layer2.0.conv3.w",
+      "shape": [
+        1,
+        1,
+        16,
+        32
+      ],
+      "offset": 19008,
+      "length": 512
+    },
+    {
+      "name": "layer2.0.downsample.b",
+      "shape": [
+        32
+      ],
+      "offset": 21056,
+      "length": 32
+    },
+    {
+      "name": "layer2.0.downsample.w",
+      "shape": [
+        1,
+        1,
+        16,
+        32
+      ],
+      "offset": 21184,
+      "length": 512
+    },
+    {
+      "name": "layer3.0.conv1.b",
+      "shape": [
+        32
+      ],
+      "offset": 23232,
+      "length": 32
+    },
+    {
+      "name": "layer3.0.conv1.w",
+      "shape": [
+        1,
+        1,
+        32,
+        32
+      ],
+      "offset": 23360,
+      "length": 1024
+    },
+    {
+      "name": "layer3.0.conv2.b",
+      "shape": [
+        32
+      ],
+      "offset": 27456,
+      "length": 32
+    },
+    {
+      "name": "layer3.0.conv2.w",
+      "shape": [
+        3,
+        3,
+        32,
+        32
+      ],
+      "offset": 27584,
+      "length": 9216
+    },
+    {
+      "name": "layer3.0.conv3.b",
+      "shape": [
+        64
+      ],
+      "offset": 64448,
+      "length": 64
+    },
+    {
+      "name": "layer3.0.conv3.w",
+      "shape": [
+        1,
+        1,
+        32,
+        64
+      ],
+      "offset": 64704,
+      "length": 2048
+    },
+    {
+      "name": "layer3.0.downsample.b",
+      "shape": [
+        64
+      ],
+      "offset": 72896,
+      "length": 64
+    },
+    {
+      "name": "layer3.0.downsample.w",
+      "shape": [
+        1,
+        1,
+        32,
+        64
+      ],
+      "offset": 73152,
+      "length": 2048
+    },
+    {
+      "name": "layer4.0.conv1.b",
+      "shape": [
+        64
+      ],
+      "offset": 81344,
+      "length": 64
+    },
+    {
+      "name": "layer4.0.conv1.w",
+      "shape": [
+        1,
+        1,
+        64,
+        64
+      ],
+      "offset": 81600,
+      "length": 4096
+    },
+    {
+      "name": "layer4.0.conv2.b",
+      "shape": [
+        64
+      ],
+      "offset": 97984,
+      "length": 64
+    },
+    {
+      "name": "layer4.0.conv2.w",
+      "shape": [
+        3,
+        3,
+        64,
+        64
+      ],
+      "offset": 98240,
+      "length": 36864
+    },
+    {
+      "name": "layer4.0.conv3.b",
+      "shape": [
+        128
+      ],
+      "offset": 245696,
+      "length": 128
+    },
+    {
+      "name": "layer4.0.conv3.w",
+      "shape": [
+        1,
+        1,
+        64,
+        128
+      ],
+      "offset": 246208,
+      "length": 8192
+    },
+    {
+      "name": "layer4.0.downsample.b",
+      "shape": [
+        128
+      ],
+      "offset": 278976,
+      "length": 128
+    },
+    {
+      "name": "layer4.0.downsample.w",
+      "shape": [
+        1,
+        1,
+        64,
+        128
+      ],
+      "offset": 279488,
+      "length": 8192
+    }
+  ]
+}

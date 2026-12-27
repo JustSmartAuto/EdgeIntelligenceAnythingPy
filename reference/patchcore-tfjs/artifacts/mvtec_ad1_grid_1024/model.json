@@ -1,0 +1,122 @@
+{
+  "format": "patchcore-tfjs.model.v1",
+  "created": "2026-12-27T10:10:35.226Z",
+  "backbone": {
+    "name": "tiny_seed0",
+    "dir": ".",
+    "spec": {
+      "stemWidth": 8,
+      "stages": [
+        {
+          "width": 8,
+          "out": 16
+        },
+        {
+          "width": 16,
+          "out": 32
+        },
+        {
+          "width": 32,
+          "out": 64
+        },
+        {
+          "width": 64,
+          "out": 128
+        }
+      ],
+      "blocks": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "strides": [
+        1,
+        2,
+        2,
+        2
+      ]
+    }
+  },
+  "params": {
+    "layers": [
+      "layer2",
+      "layer3"
+    ],
+    "patchsize": 3,
+    "patchstride": 1,
+    "pretrainEmbedDim": 32,
+    "targetEmbedDim": 32,
+    "anomalyScoreNumNN": 1,
+    "smoothing": 4,
+    "sampler": {
+      "method": "approx_greedy",
+      "percentage": 0.002,
+      "projectionDim": 64,
+      "startingPoints": 10,
+      "seed": 0
+    },
+    "resize": 1024,
+    "imagesize": 1024
+  },
+  "bank": {
+    "file": "bank.bin",
+    "rows": 786,
+    "cols": 32
+  },
+  "stats": {
+    "dataset": "mvtec_ad1/grid (animated AVIF, original resolution)",
+    "class": "grid",
+    "trainFrames": 24,
+    "availableTrainFrames": 264,
+    "resolution": [
+      1024,
+      1024
+    ],
+    "patches": 393216,
+    "bankSize": 786,
+    "embedMs": 205861,
+    "coresetMs": 391718,
+    "totalMs": 600165,
+    "probeCount": 4096,
+    "lossCurve": [
+      {
+        "ratio": 0.0005,
+        "bankSize": 196,
+        "compression": 0.000498,
+        "meanLoss": 0.001301,
+        "rmse": 0.036071,
+        "maxLoss": 0.003074,
+        "coresetMs": 27761
+      },
+      {
+        "ratio": 0.001,
+        "bankSize": 393,
+        "compression": 0.000999,
+        "meanLoss": 0.000933,
+        "rmse": 0.030552,
+        "maxLoss": 0.002174,
+        "coresetMs": 52884
+      },
+      {
+        "ratio": 0.002,
+        "bankSize": 786,
+        "compression": 0.001999,
+        "meanLoss": 0.000662,
+        "rmse": 0.025731,
+        "maxLoss": 0.001641,
+        "coresetMs": 103496
+      },
+      {
+        "ratio": 0.004,
+        "bankSize": 1572,
+        "compression": 0.003998,
+        "meanLoss": 0.000482,
+        "rmse": 0.021946,
+        "maxLoss": 0.001057,
+        "coresetMs": 207577
+      }
+    ],
+    "finalRatio": 0.002
+  }
+}
