@@ -1,0 +1,2547 @@
+{
+  "version": "v6_tuned",
+  "split": "test",
+  "pool": "test",
+  "start": 0,
+  "count": 50,
+  "correct": 46,
+  "accuracy": 0.92,
+  "rows": 28,
+  "cols": 28,
+  "config": {
+    "wGrid": 1.3,
+    "wProj": 0.45,
+    "wTopo": 0.2,
+    "wRaw": 0,
+    "ruleGain": 1,
+    "deskewSign": 1,
+    "prototypesPerClass": 30,
+    "topoThreshold": 0.28
+  },
+  "git_commit": "300a90b3",
+  "generated_at": "2026-12-27T09:50:34.185Z",
+  "confusion": [
+    [
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      9,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      7,
+      0,
+      1,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      3,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      6,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      4
+    ]
+  ],
+  "samples": [
+    {
+      "index": 0,
+      "true_label": 7,
+      "prediction": 7,
+      "correct": true,
+      "confidence": 1,
+      "top_k": [
+        {
+          "digit": 7,
+          "confidence": 1
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        },
+        {
+          "digit": 4,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1071,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 15,
+        "aspect": 0.8,
+        "bboxFill": 0.2625,
+        "leftMinusRightInk": -0.3333,
+        "topMinusBottomInk": 0.0238,
+        "centerInk": 0.3452,
+        "hCrossings": 2,
+        "vCrossings": 3.3,
+        "strokeWidthProxy": 0.9333,
+        "topRightInk": 0.3095,
+        "bottomLeftInk": 0.131
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFS5n5c8JAAAAAAAAAAAAAAAAAAAAAAAAAAAAADe/v7+/vHGxsbGxsbGxqo0AAAAAAAAAAAAAAAAQ3JIcqPj/uH+/v765f7+jAAAAAAAAAAAAAAAAAAAAAAAEUIOQ0NDOxXs/moAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABT/dESAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAW6f9TAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgf7uLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAO/n+PgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIX+uwUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAnN+DoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+/rYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABL+/A5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAT3f6mAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADy/7bIwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJv7+TQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH+D+cwEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIX+/jQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD3y/v40AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB5/v7bKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAef7PEgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 1,
+      "true_label": 2,
+      "prediction": 2,
+      "correct": true,
+      "confidence": 1,
+      "top_k": [
+        {
+          "digit": 2,
+          "confidence": 1
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        },
+        {
+          "digit": 6,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        },
+        {
+          "digit": 1,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1696,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 2,
+        "aspect": 1,
+        "bboxFill": 0.3325,
+        "leftMinusRightInk": 0.0677,
+        "topMinusBottomInk": -0.1128,
+        "centerInk": 0.2707,
+        "hCrossings": 2,
+        "vCrossings": 4.6,
+        "strokeWidthProxy": 1.1667,
+        "topRightInk": 0.203,
+        "bottomLeftInk": 0.2932
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHR9q///ll0AAAAAAAAAAAAAAAAAAAAAAAAAAKn9/f39/f3aHgAAAAAAAAAAAAAAAAAAAAAAAKn9/f3VjrD9/XoAAAAAAAAAAAAAAAAAAAAAADT6/dIgDAAGzv2MAAAAAAAAAAAAAAAAAAAAAABN+9IZAAAAevj9QQAAAAAAAAAAAAAAAAAAAAAAAB8SAAAAANH9/UEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHX3/cYKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEz3/ec/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/f2QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACw9v2fDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZ6v3pIwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAxv39jQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATvj9vQwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE8j9/Y0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIb9/a0MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4/f0ZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+P39KxQUFBQFAAUUFCWWlpaTCgAAAAAAAAAAAPj9/f39/f39qI+m/f39/f39/XsAAAAAAAAAAACu/f39/f39/f39/f359/epdXU5AAAAAAAAAAAAAHZ7e3um/f39m3t7KQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 2,
+      "true_label": 1,
+      "prediction": 1,
+      "correct": true,
+      "confidence": 0.999932,
+      "top_k": [
+        {
+          "digit": 1,
+          "confidence": 0.999932
+        },
+        {
+          "digit": 7,
+          "confidence": 0.000054
+        },
+        {
+          "digit": 9,
+          "confidence": 0.00001
+        },
+        {
+          "digit": 4,
+          "confidence": 0.000003
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.0625,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 12,
+        "aspect": 0.4,
+        "bboxFill": 0.3063,
+        "leftMinusRightInk": -0.5918,
+        "topMinusBottomInk": -0.1429,
+        "centerInk": 0.5102,
+        "hCrossings": 2,
+        "vCrossings": 1.4,
+        "strokeWidthProxy": 0.875,
+        "topRightInk": 0.4286,
+        "bottomLeftInk": 0.2041
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAm/m0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAV/xSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIfxAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC30lgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABU/j8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAyt8LAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIP7YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF/+wwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACM/k0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA57c0IAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfP+lAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKv+UQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABjo1wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB4/p8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAl/6OAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOT+QgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD37/kIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACN/s0DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK1/55AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABcawCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 3,
+      "true_label": 0,
+      "prediction": 0,
+      "correct": true,
+      "confidence": 0.999951,
+      "top_k": [
+        {
+          "digit": 0,
+          "confidence": 0.999951
+        },
+        {
+          "digit": 2,
+          "confidence": 0.000047
+        },
+        {
+          "digit": 6,
+          "confidence": 0.000002
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        },
+        {
+          "digit": 4,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.2054,
+        "holes": 1,
+        "components": 1,
+        "euler": 0,
+        "endpoints": 1,
+        "branchpoints": 20,
+        "aspect": 0.8,
+        "bboxFill": 0.5031,
+        "leftMinusRightInk": -0.0311,
+        "topMinusBottomInk": -0.0683,
+        "centerInk": 0.2795,
+        "hCrossings": 3.8,
+        "vCrossings": 3.8,
+        "strokeWidthProxy": 1.4636,
+        "topRightInk": 0.2484,
+        "bottomLeftInk": 0.2671
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAuW/cofAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAl+/v9awAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVxfv7/WsAAAAAAAAAAAAAAAAAAAAAAAAAAABuvvv7+/2pbT4AAAAAAAAAAAAAAAAAAAAAAAAA/fv7+/v9+/vcMwAAAAAAAAAAAAAAAAAAAAAAtv/9/f396t79/f0AAAAAAAAAAAAAAAAAAAAAP939+/v7k00+gPv7aQAAAAAAAAAAAAAAAAAAIOf7/fvciQoAAB/m+/NxBQAAAAAAAAAAAAAAACX7+/28FAAAAAAAbfv9+yMAAAAAAAAAAAAAAAAl+/vJHgAAAAAAAB/I/fsjAAAAAAAAAAAAAAAAJf39AAAAAAAAAAAgyv/9pAAAAAAAAAAAAAAAAIz7+wAAAAAAAAAAbfv9+yMAAAAAAAAAAAAAAADZ+/sAAAAAAAAVP+f7/eYeAAAAAAAAAAAAAAAA2fv7AAAAAAAAkPv7+909AAAAAAAAAAAAAAAAANn7+wAAAAAAtt37+/u0AAAAAAAAAAAAAAAAAADa/f1JSeT9/f/9/f39AAAAAAAAAAAAAAAAAAAAcfv7/fv7+/v9+/v7kwAAAAAAAAAAAAAAAAAAAB/m+/37+/v7/ea9IwoAAAAAAAAAAAAAAAAAAAAAPo79+/v7+/1rAAAAAAAAAAAAAAAAAAAAAAAAAAAASK77rUdIHgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 4,
+      "true_label": 4,
+      "prediction": 9,
+      "correct": false,
+      "confidence": 0.77566,
+      "top_k": [
+        {
+          "digit": 9,
+          "confidence": 0.77566
+        },
+        {
+          "digit": 4,
+          "confidence": 0.224204
+        },
+        {
+          "digit": 7,
+          "confidence": 0.000136
+        },
+        {
+          "digit": 6,
+          "confidence": 0
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1199,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 11,
+        "aspect": 0.7,
+        "bboxFill": 0.3357,
+        "leftMinusRightInk": -0.2128,
+        "topMinusBottomInk": -0.3191,
+        "centerInk": 0.383,
+        "hCrossings": 3.6,
+        "vCrossings": 2.6,
+        "strokeWidthProxy": 0.9792,
+        "topRightInk": 0.1596,
+        "bottomLeftInk": 0.2128
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMuAAAAAAAAAARh0AAAAAAAAAAAAAAAAAAAAAAHnnAAAAAAAAAJSoAAAAAAAAAAAAAAAAAAAAAATD5wAAAAAAAABg0gsAAAAAAAAAAAAAAAAAAABF/IYAAAAAAAAAcvwVAAAAAAAAAAAAAAAAAAAt7NkMAAAAAAAAAMD8FQAAAAAAAAAAAAAAAAAAqPc1AAAAAAAAABL//RUAAAAAAAAAAAAAAAAAVPLTAAAAAAAAAACN/b0FAAAAAAAAAAAAAAAAAKn8agAAAAAAAAAg6PpCAAAAAAAAAAAAAAAAAA/h/AAAAAAAAAAAhvzTAAAAAAAAAAAAAAAAAAAW/KQAAAAAAAAAAKn8pwAAAAAAAAAAAAAAAAAACczREgAAAAAAABb9/WsAAAAAAAAAAAAAAAAAAACp/MdVVVVVgaTD/PxqAAAAAAAAAAAAAAAAAAAAKar1/Pz8/Ojn+/z8CQAAAAAAAAAAAAAAAAAAAAAAMVRUVFQAAKH8/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//PwtAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgP39AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/8/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACH/PQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA6OxvAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALNCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 5,
+      "true_label": 1,
+      "prediction": 1,
+      "correct": true,
+      "confidence": 0.999998,
+      "top_k": [
+        {
+          "digit": 1,
+          "confidence": 0.999998
+        },
+        {
+          "digit": 7,
+          "confidence": 0.000002
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        },
+        {
+          "digit": 4,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.0829,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 0,
+        "aspect": 0.4,
+        "bboxFill": 0.4063,
+        "leftMinusRightInk": -0.5692,
+        "topMinusBottomInk": -0.1692,
+        "centerInk": 0.5077,
+        "hCrossings": 2,
+        "vCrossings": 1.4,
+        "strokeWidthProxy": 1.1607,
+        "topRightInk": 0.4154,
+        "bottomLeftInk": 0.2154
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATf5rAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE+P+/gkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFH+/qUBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfL/v5JAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1/v76AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAhv7+tAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMT++DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADr+/u0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABv/v6EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAo/7uHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPPz+3wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE/+/poAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACj/u41AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc/P7SAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVv7+gwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGn+6hQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACv/swFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF0/7EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA57+oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAanWsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 6,
+      "true_label": 4,
+      "prediction": 4,
+      "correct": true,
+      "confidence": 0.955099,
+      "top_k": [
+        {
+          "digit": 4,
+          "confidence": 0.955099
+        },
+        {
+          "digit": 7,
+          "confidence": 0.041397
+        },
+        {
+          "digit": 9,
+          "confidence": 0.001887
+        },
+        {
+          "digit": 8,
+          "confidence": 0.00138
+        },
+        {
+          "digit": 5,
+          "confidence": 0.000205
+        }
+      ],
+      "topology": {
+        "ink": 0.125,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 18,
+        "aspect": 0.85,
+        "bboxFill": 0.2882,
+        "leftMinusRightInk": -0.1837,
+        "topMinusBottomInk": 0.1837,
+        "centerInk": 0.398,
+        "hCrossings": 3,
+        "vCrossings": 3.8,
+        "strokeWidthProxy": 0.8909,
+        "topRightInk": 0.2755,
+        "bottomLeftInk": 0.0918
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWwIYgAAAAAAAAAAAPTQUAAAAAAAAAAAAAAAAR6/qpAAAAAAAAAAAP3PElAAAAAAAAAAAAAAAUvf2TAAAAAAAAAAAAi/1kAAAAAAAAAAAAAAAARv39FQAAAAAAAAAAK/6tDQAAAAAAAAAAAAAAFpn9YAAAAAAAAAAAK+f+XAAAAAAAAAAAAAAAAKP/zAsAAAAAAAAAAGj+ngAAAAAAAAAAAAAAAACi/bIFAAAAAAAACYPt/QAAAAAAAAAAAAAAAAAAov39v69GRkZGhcX9/akAAAAAAAAAAAAAAAAAADPk/f3+/f39/f79/dsjAAAAAAAAAAAAAAAAAAAAEUGJ/uiJiYks/f2hAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIv7OFQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKD9RQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFX+8TIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACe/qUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5/QyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAaP7oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAND9nQANHgAAAAAAAAAAAAAAAAAAAAAAAAAAAADQ/ZpbzKEAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0P3+/ZodAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2+gBcGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 7,
+      "true_label": 9,
+      "prediction": 9,
+      "correct": true,
+      "confidence": 0.816463,
+      "top_k": [
+        {
+          "digit": 9,
+          "confidence": 0.816463
+        },
+        {
+          "digit": 4,
+          "confidence": 0.183225
+        },
+        {
+          "digit": 2,
+          "confidence": 0.000172
+        },
+        {
+          "digit": 6,
+          "confidence": 0.000109
+        },
+        {
+          "digit": 3,
+          "confidence": 0.000016
+        }
+      ],
+      "topology": {
+        "ink": 0.125,
+        "holes": 1,
+        "components": 1,
+        "euler": 0,
+        "endpoints": 1,
+        "branchpoints": 20,
+        "aspect": 0.8,
+        "bboxFill": 0.3063,
+        "leftMinusRightInk": -0.2449,
+        "topMinusBottomInk": -0.1429,
+        "centerInk": 0.7041,
+        "hCrossings": 3.4,
+        "vCrossings": 2.6,
+        "strokeWidthProxy": 1.0652,
+        "topRightInk": 0.2143,
+        "bottomLeftInk": 0.1633
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOlcEFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABb4P39EwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc6/79/aYSAAAAAAAAAAAAAAAAAAAAAAAAAAAAkP3+/f397nMGAAAAAAAAAAAAAAAAAAAAAAAAH/H90Ln9/f3nGAAAAAAAAAAAAAAAAAAAAAAAAE/+wQAIYtv+/8kSAAAAAAAAAAAAAAAAAAAAAABW/VAAAAC2/f6/DAAAAAAAAAAAAAAAAAAAAAAAr/2bAAAA6v3+hwAAAAAAAAAAAAAAAAAAAAAAAFb90ChVpvvt/uwqAAAAAAAAAAAAAAAAAAAAAAAS7v3+/f25JNj9mAAAAAAAAAAAAAAAAAAAAAAAAETw//6RCACG/t8jAAAAAAAAAAAAAAAAAAAAAAAARJ6ODAAACa/9oQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABY/eISAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqb9fgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAw9f0mAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHP+rAkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAV2v4uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB7+pQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAuvQqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA7fTgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 8,
+      "true_label": 5,
+      "prediction": 5,
+      "correct": true,
+      "confidence": 0.961212,
+      "top_k": [
+        {
+          "digit": 5,
+          "confidence": 0.961212
+        },
+        {
+          "digit": 4,
+          "confidence": 0.019683
+        },
+        {
+          "digit": 9,
+          "confidence": 0.009243
+        },
+        {
+          "digit": 2,
+          "confidence": 0.008459
+        },
+        {
+          "digit": 6,
+          "confidence": 0.001386
+        }
+      ],
+      "topology": {
+        "ink": 0.1773,
+        "holes": 1,
+        "components": 2,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 11,
+        "aspect": 1,
+        "bboxFill": 0.3475,
+        "leftMinusRightInk": -0.1223,
+        "topMinusBottomInk": -0.1655,
+        "centerInk": 0.2734,
+        "hCrossings": 2.2,
+        "vCrossings": 3.8,
+        "strokeWidthProxy": 1.287,
+        "topRightInk": 0.2734,
+        "bottomLeftInk": 0.295
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAES8vLxCBVS8AAAAAAAAAAAAAAAAAAAAAAABLmdn9/f3X9v39AAAAAAAAAAAAAAAAAAAAI470/P39/f39/f39/QAAAAAAAAAAAAAAAAAAAD/9/f39/f391aqqqqoAAAAAAAAAAAAAABSESAA57uPuqHxFFAsAAAAAAAAAAAAAAAAAAAvO/U4AACAAHgIAAAAAAAAAAAAAAAAAAAAAAAax/YQKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAyF/ekPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABc/d8cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlv2uAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOr99n8xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//f39+5NbeVUqKlUcAAAAAAAAAAAAAAAAAAAAi/39/f39/f39/f396KgAAAAAAAAAAAAAAAAAAAM12t77/f39/f39/f38fAAAAAAAAAAAAAAAAAAAAAAAQ0jI/f39/f39/a8AAAAAAAAAAAAAAAAAAAAAAAAAeP35mDOk/f2vAAAAAAAAAAAAAAAAAAAAAAAAADL9/f28/P39lAAAAAAAAAAAAAAAAAAAAAAAAAAJp/39/f36rwsAAAAAAAAAAAAAAAAAAAAAAAAAABe05/3dgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF2VFgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 9,
+      "true_label": 9,
+      "prediction": 9,
+      "correct": true,
+      "confidence": 0.877201,
+      "top_k": [
+        {
+          "digit": 9,
+          "confidence": 0.877201
+        },
+        {
+          "digit": 7,
+          "confidence": 0.122536
+        },
+        {
+          "digit": 4,
+          "confidence": 0.000211
+        },
+        {
+          "digit": 8,
+          "confidence": 0.000052
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1824,
+        "holes": 2,
+        "components": 1,
+        "euler": -1,
+        "endpoints": 0,
+        "branchpoints": 20,
+        "aspect": 0.85,
+        "bboxFill": 0.4206,
+        "leftMinusRightInk": -0.1888,
+        "topMinusBottomInk": -0.2028,
+        "centerInk": 0.4685,
+        "hCrossings": 3,
+        "vCrossings": 4.1,
+        "strokeWidthProxy": 1.2768,
+        "topRightInk": 0.2727,
+        "bottomLeftInk": 0.2797
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAkOInJx18lAAAAAAAAAAAAAAAAAAAAAAAAAC2Y6v7+/v7++tOXBgAAAAAAAAAAAAAAAAAALpnw/v7jpoX7yP7l4WgAAAAAAAAAAAAAAAAAmer+/ruOCAAAvyjG9t/9FQAAAAAAAAAAAAAIfv3+6YALAAAAANIrRv7+/hUAAAAAAAAAAAAASPP+5DYAAAAAAyB04fL+/6IFAAAAAAAAAAAAAEvw/t9tirKyqdL75/7+/ugmAAAAAAAAAAAAAAAJr/T9//7++/7+/v7+/KsZAAAAAAAAAAAAAAAAAAAQiMOwkpnI/v7+/pYQAAAAAAAAAAAAAAAAAAAAAAAAAAAAov7+8WMDAAAAAAAAAAAAAAAAAAAAAAAAAAAAdvr+/loAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZPL+/tMHAAAAAAAAAAAAAAAAAAAAAAAAAAAANvH+/vI7AAAAAAAAAAAAAAAAAAAAAAAAAAAAAIP+/vRAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA35/v6YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAzk/v7QCAAAAAAAAAAAAAAAAAAAAAAAAAAAAABO//7+QgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0f7+iQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOP/6RkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABx/2wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 10,
+      "true_label": 0,
+      "prediction": 0,
+      "correct": true,
+      "confidence": 1,
+      "top_k": [
+        {
+          "digit": 0,
+          "confidence": 1
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        },
+        {
+          "digit": 6,
+          "confidence": 0
+        },
+        {
+          "digit": 8,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1786,
+        "holes": 1,
+        "components": 1,
+        "euler": 0,
+        "endpoints": 0,
+        "branchpoints": 11,
+        "aspect": 0.85,
+        "bboxFill": 0.4118,
+        "leftMinusRightInk": -0.1714,
+        "topMinusBottomInk": -0.1,
+        "centerInk": 0.1214,
+        "hCrossings": 4,
+        "vCrossings": 3.8,
+        "strokeWidthProxy": 1.129,
+        "topRightInk": 0.2857,
+        "bottomLeftInk": 0.25
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPQMqdsF2dj0AAAAAAAAAAAAAAAAAAAAAAAAOs/Xs8v7+/v7161QAAAAAAAAAAAAAAAAAAAAAl/7+/tXAsrK0/v7xLgAAAAAAAAAAAAAAAAAAK+v+4kAcDAAAAoD8/60RAAAAAAAAAAAAAAAAADj+/WsAAAAAAAAAhvr+SwAAAAAAAAAAAAAAAAA//p4AAAAAAAAAAADd/p0AAAAAAAAAAAAAAAAAwv5nAAAAAAAAAAAAlv7VAAAAAAAAAAAAAAAAItzvOgAAAAAAAAAAAFT+1QAAAAAAAAAAAAAAAH7+qwAAAAAAAAAAAABU/tUAAAAAAAAAAAAAAADW7zwAAAAAAAAAAAAAVP7VAAAAAAAAAAAAAAAA1scAAAAAAAAAAAAAAFT+1QAAAAAAAAAAAAAAC9vHAAAAAAAAAAAAAABU/tUAAAAAAAAAAAAAAGL+xwAAAAAAAAAAAAAAov7RAAAAAAAAAAAAAABi/scAAAAAAAAAAAAAM+7+SwAAAAAAAAAAAAAAYv7HAAAAAAAAAAAAM6X+wwQAAAAAAAAAAAAAAELxxwAAAAAAAAAAA6f+4zcAAAAAAAAAAAAAAAAA1tUUAAAAAAAumMr+/j8AAAAAAAAAAAAAAAAAANb+zLS0tLS06/7+6pwKAAAAAAAAAAAAAAAAAABRzf7+/v7+/v786ngAAAAAAAAAAAAAAAAAAAAAABrS/v7+/v6ZaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 11,
+      "true_label": 6,
+      "prediction": 6,
+      "correct": true,
+      "confidence": 0.999991,
+      "top_k": [
+        {
+          "digit": 6,
+          "confidence": 0.999991
+        },
+        {
+          "digit": 0,
+          "confidence": 0.000005
+        },
+        {
+          "digit": 5,
+          "confidence": 0.000003
+        },
+        {
+          "digit": 2,
+          "confidence": 0
+        },
+        {
+          "digit": 4,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1735,
+        "holes": 1,
+        "components": 1,
+        "euler": 0,
+        "endpoints": 1,
+        "branchpoints": 20,
+        "aspect": 0.8,
+        "bboxFill": 0.425,
+        "leftMinusRightInk": 0.1176,
+        "topMinusBottomInk": -0.1029,
+        "centerInk": 0.3235,
+        "hCrossings": 5.4,
+        "vCrossings": 4.6,
+        "strokeWidthProxy": 0.9577,
+        "topRightInk": 0.1985,
+        "bottomLeftInk": 0.3088
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfM/bAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeW/Px9AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB1/Lo4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjfx2AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJr3MgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABr9xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACW/cQAAAAAAAAAOVVVJgAAAAAAAAAAAAAAAAAA4f1gAAAAAACX4vP8/O59AAAAAAAAAAAAAAAACuXiAAAABDbl/f/qr+H/5B8AAAAAAAAAAAAAAG78lgAAGoD8/OOGHAAAsvw4AAAAAAAAAAAAAACf/HEAAJb9/LorAAAAAI38OAAAAAAAAAAAAAAAufxxACbt/ZcGAAAAAACNygYAAAAAAAAAAAAAAMb9cgCT/aMAAAAAAAAAmsUAAAAAAAAAAAAAAADF/HEArPy8AAAAAAAAGv2rAAAAAAAAAAAAAAAAxfxxABPn93oTAAAAAMj0OAAAAAAAAAAAAAAAGt78cQAAGcv8wQ0ATMj5fQAAAAAAAAAAAAAAAAC5/bMKAAAATCMdmv30fQAAAAAAAAAAAAAAAAAAHNH9xFI5OYPF/P3WUQAAAAAAAAAAAAAAAAAAAAAZ2Pz8/P38/PycEwAAAAAAAAAAAAAAAAAAAAAAABBni/CMi4soAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 12,
+      "true_label": 9,
+      "prediction": 9,
+      "correct": true,
+      "confidence": 0.997358,
+      "top_k": [
+        {
+          "digit": 9,
+          "confidence": 0.997358
+        },
+        {
+          "digit": 4,
+          "confidence": 0.002316
+        },
+        {
+          "digit": 7,
+          "confidence": 0.000325
+        },
+        {
+          "digit": 5,
+          "confidence": 0.000001
+        },
+        {
+          "digit": 8,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1352,
+        "holes": 1,
+        "components": 1,
+        "euler": 0,
+        "endpoints": 0,
+        "branchpoints": 13,
+        "aspect": 0.7,
+        "bboxFill": 0.3786,
+        "leftMinusRightInk": -0.4528,
+        "topMinusBottomInk": -0.2264,
+        "centerInk": 0.5377,
+        "hCrossings": 3.4,
+        "vCrossings": 3.6,
+        "strokeWidthProxy": 1.0392,
+        "topRightInk": 0.2736,
+        "bottomLeftInk": 0.1604
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADG0/f/9qSQLTAkAAAAAAAAAAAAAAAAAAAAABUTk/Pz9/Pygvf1cAAAAAAAAAAAAAAAAAAAAADf8/ONPRUVkWuz3QwAAAAAAAAAAAAAAAAAAACvp/LkyAAAAGsv8hwAAAAAAAAAAAAAAAAAAAACo/bIlAAAAAEb8/D8AAAAAAAAAAAAAAAAAAACb/fIqAAAAAAW//b4AAAAAAAAAAAAAAAAAAAAAz/zmAAAAAAWI/PxAAAAAAAAAAAAAAAAAAAAAAM/85gAAACCK/PzjEAAAAAAAAAAAAAAAAAAAAACl/PnPz8/k/fz8oAAAAAAAAAAAAAAAAAAAAAAACbP9/Pz8/Eup/DgAAAAAAAAAAAAAAAAAAAAAAAAAQHR0SgCV/dcVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/fyiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIP3wMgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJ39pAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACvw/VwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABd/fxUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcvzRAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM/8dAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACl/HQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXcg/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 13,
+      "true_label": 0,
+      "prediction": 0,
+      "correct": true,
+      "confidence": 1,
+      "top_k": [
+        {
+          "digit": 0,
+          "confidence": 1
+        },
+        {
+          "digit": 8,
+          "confidence": 0
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        },
+        {
+          "digit": 6,
+          "confidence": 0
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1709,
+        "holes": 1,
+        "components": 1,
+        "euler": 0,
+        "endpoints": 0,
+        "branchpoints": 15,
+        "aspect": 0.75,
+        "bboxFill": 0.4467,
+        "leftMinusRightInk": -0.1493,
+        "topMinusBottomInk": -0.0597,
+        "centerInk": 0.2612,
+        "hCrossings": 4,
+        "vCrossings": 3.6,
+        "strokeWidthProxy": 1.1356,
+        "topRightInk": 0.2836,
+        "bottomLeftInk": 0.2388
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQor//amKFwAAAAAAAAAAAAAAAAAAAAAAAAV45Pz8/fz8/J4AAAAAAAAAAAAAAAAAAAAAAABs/Pz8/L78/Pz8AAAAAAAAAAAAAAAAAAAAAAAr6fz8/HQFh/z8/AAAAAAAAAAAAAAAAAAAAAArsv383SsCAAU26PzSAAAAAAAAAAAAAAAAAAAAXf3/+XMAAAAAAIj7/5oAAAAAAAAAAAAAAAAAAKb8/bkAAAAAAAAA0f3OAAAAAAAAAAAAAAAAABPc/P1cAAAAAAAAAHT9zgAAAAAAAAAAAAAAAABG/PzAEQAAAAAAAAB0/d8ZAAAAAAAAAAAAAAAAevz8PwAAAAAAAAAAdP38RQAAAAAAAAAAAAAAAIT9/QAAAAAAAAAAAHT//UUAAAAAAAAAAAAAAAC4/PwAAAAAAAAAAAB0/fxFAAAAAAAAAAAAAAAAuPz8AAAAAAAAAAAAdP3wMgAAAAAAAAAAAAAAALj8/AAAAAAAAAAAANL9cAAAAAAAAAAAAAAAAAAw6PyeAAAAAAAAAADm6AgAAAAAAAAAAAAAAAAAAF399DIAAAAAAACb/agAAAAAAAAAAAAAAAAAAAAipP1xAAAAAABC7OcqAAAAAAAAAAAAAAAAAAAAACDe8IYAACZb6vyJAAAAAAAAAAAAAAAAAAAAAAAAGbHwz2fp/PywIwAAAAAAAAAAAAAAAAAAAAAAAAAPNrP8iYk2BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 14,
+      "true_label": 1,
+      "prediction": 1,
+      "correct": true,
+      "confidence": 1,
+      "top_k": [
+        {
+          "digit": 1,
+          "confidence": 1
+        },
+        {
+          "digit": 7,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        },
+        {
+          "digit": 4,
+          "confidence": 0
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.0893,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 0,
+        "aspect": 0.25,
+        "bboxFill": 0.7,
+        "leftMinusRightInk": -0.9143,
+        "topMinusBottomInk": -0.0857,
+        "centerInk": 0.5,
+        "hCrossings": 2,
+        "vCrossings": 1.4,
+        "strokeWidthProxy": 1.2963,
+        "topRightInk": 0.4571,
+        "bottomLeftInk": 0.0429
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA/78AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAv///QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAID//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL///4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC///+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABA////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAv////4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQP///0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAED/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 15,
+      "true_label": 5,
+      "prediction": 5,
+      "correct": true,
+      "confidence": 0.999051,
+      "top_k": [
+        {
+          "digit": 5,
+          "confidence": 0.999051
+        },
+        {
+          "digit": 3,
+          "confidence": 0.000696
+        },
+        {
+          "digit": 8,
+          "confidence": 0.000252
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        },
+        {
+          "digit": 2,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1365,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 10,
+        "aspect": 0.85,
+        "bboxFill": 0.3147,
+        "leftMinusRightInk": -0.1402,
+        "topMinusBottomInk": -0.0467,
+        "centerInk": 0.271,
+        "hCrossings": 2.2,
+        "vCrossings": 5.6,
+        "strokeWidthProxy": 0.8359,
+        "topRightInk": 0.2056,
+        "bottomLeftInk": 0.1589
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADOE1v3+/cuiKQAAAAAAAAAAAAAAAAAAAGaOy8v9/P38l0YAAAAAAAAAAAAAAAAAAAAAAAD+/fTLjmZSAAAAAAAAAAAAAAAAAAAAAAAAAAAArPzLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABXf6h4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAev0yAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHv+WzMzMwoAAAAAAAAAAAAAAAAAAAAAAAAAABXf/fz9/P2sUgAAAAAAAAAAAAAAAAAAAAAAABXW/cuiZmbL3/79MwoAAAAAAAAAAAAAAAAAAAA9/asAAAAAABRwwP3UKQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmy+ozAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABTV6FIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPsvqcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU1fwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJn9AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACnp1AAAAAAAAAAAAAAAAHFcAAAAAAAAAAAAAB+t9CgAAAAAAAAAAAAAAFL9lwAAAAAAABVmZrfp1FEAAAAAAAAAAAAAAABS//3qmJnBrf3+/f7VjhQAAAAAAAAAAAAAAAAAAEeXl+j91MCXgzIyCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 16,
+      "true_label": 9,
+      "prediction": 4,
+      "correct": false,
+      "confidence": 0.532916,
+      "top_k": [
+        {
+          "digit": 4,
+          "confidence": 0.532916
+        },
+        {
+          "digit": 9,
+          "confidence": 0.467058
+        },
+        {
+          "digit": 7,
+          "confidence": 0.000026
+        },
+        {
+          "digit": 8,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1352,
+        "holes": 1,
+        "components": 1,
+        "euler": 0,
+        "endpoints": 1,
+        "branchpoints": 6,
+        "aspect": 0.7,
+        "bboxFill": 0.3786,
+        "leftMinusRightInk": -0.2453,
+        "topMinusBottomInk": -0.0755,
+        "centerInk": 0.3962,
+        "hCrossings": 3.6,
+        "vCrossings": 4.2,
+        "strokeWidthProxy": 0.9636,
+        "topRightInk": 0.2453,
+        "bottomLeftInk": 0.1604
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAkuX/zXgAAAAAAAAAAAAAAAAAAAAAAAAAABjG/P3h2Ov8WQAAAAAAAAAAAAAAAAAAAAAAABTN/d9GDwAdzq4CVyYBAAAAAAAAAAAAAAAAAACJ/eMGAAAAACMcTP39CQAAAAAAAAAAAAAAAABY++sMAAAAAAAAKu79rgEAAAAAAAAAAAAAAAAAhv3AAAAAAAAAAA7u/aEAAAAAAAAAAAAAAAAAAKn9SgAAAAAAAABV9/1LAAAAAAAAAAAAAAAAAAr6/S8AAAAAAAAG2/3xHwAAAAAAAAAAAAAAAAAK/f0vAAAAAAAFSP39jwAAAAAAAAAAAAAAAAAABt39dQAAAAAZdv39/S8AAAAAAAAAAAAAAAAAAAAc8v67aJKf3PTv/uASAAAAAAAAAAAAAAAAAAAAAE7J/f3415xD9/2dAAAAAAAAAAAAAAAAAAAAAAAABTg4MgAAJv39SgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEL9/RIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACV/f0SAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAe7v2/BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQv39cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFf99AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACq/cYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/v2VAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 17,
+      "true_label": 7,
+      "prediction": 7,
+      "correct": true,
+      "confidence": 1,
+      "top_k": [
+        {
+          "digit": 7,
+          "confidence": 1
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        },
+        {
+          "digit": 2,
+          "confidence": 0
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1339,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 1,
+        "branchpoints": 5,
+        "aspect": 0.9,
+        "bboxFill": 0.2917,
+        "leftMinusRightInk": -0.3333,
+        "topMinusBottomInk": 0.0095,
+        "centerInk": 0.2667,
+        "hCrossings": 2,
+        "vCrossings": 3.4,
+        "strokeWidthProxy": 1.0714,
+        "topRightInk": 0.2571,
+        "bottomLeftInk": 0.0857
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABK+f7+/vWnp4gZUDwAAAAAAAAAAAAAAAAAAAAAaP7+/v7+/v7++f78xXFHJwAAAAAAAAAAAAAAAAVjh2lpcsDAwOn+/v7+/vaBAAAAAAAAAAAAAAAAAAAAAAAAAAAtcnLL/v7+8A8AAAAAAAAAAAAAAAAAAAAAAAAAAAAACCOb/v6CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJP7xIgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHP+/nYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACLz/vARAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABv/v6LAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAl8/70KAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUsP7+cQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjP7+3AIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWP3+8y0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/H+/lMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEPP+/pMFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAm/+/ssFAAAAAAAAAAAAAAAAAAAAAAAAAAAAADr+/v5UAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA7t/v/CBAAAAAAAAAAAAAAAAAAAAAAAAAAAAABS/v7CGwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJ+bBHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 18,
+      "true_label": 3,
+      "prediction": 3,
+      "correct": true,
+      "confidence": 0.994658,
+      "top_k": [
+        {
+          "digit": 3,
+          "confidence": 0.994658
+        },
+        {
+          "digit": 8,
+          "confidence": 0.005291
+        },
+        {
+          "digit": 9,
+          "confidence": 0.00004
+        },
+        {
+          "digit": 5,
+          "confidence": 0.000011
+        },
+        {
+          "digit": 2,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.2092,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 19,
+        "aspect": 1,
+        "bboxFill": 0.41,
+        "leftMinusRightInk": -0.1341,
+        "topMinusBottomInk": -0.1585,
+        "centerInk": 0.3171,
+        "hCrossings": 3.4,
+        "vCrossings": 5,
+        "strokeWidthProxy": 1.1714,
+        "topRightInk": 0.1463,
+        "bottomLeftInk": 0.1585
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwpkpIwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAyB/f39+qMSAAAAAAAAAAAAAAAAAAAAAAAAAACF/f39/f395UYAAAAAAAAAAAAAAAAAAAAAAAAAZf38kWZr7f33gAoAAAAAAAAAAAAAAAAAAAAAALX9pwAAAD3r/f2jBQAAAAAAAAAAAAAAAAAAAAD//SsAAAAAOsH9/aQEAAAAAAAAAAAAAAAAAAAAu/0gAAAAAAA37P39VgAAAAAAAAAAAAAAAAAAAJL9IABkvldXV5P9/XsAAAAAAAAAAAAAAAAAAABe/U4o+P39/f39/f3fVA8AAAAAAAAAAAAAAAAADlwMI/D9/f39/f39/f30WQoAAAAAAAAAAAAAAAAAAABLobP9/f39/f39/f3RKwAAAAAAAAAAAAAAAAAAAAADEBAnJhAQkfP9/bkwAAAAAAAAAAAAAAAAABQ6AAAAAAAAAAA60f39twAAAAAAAAAAAAAAAE3d908AAAAAAAAAAA3b/fBIAAAAAAAAAAAAAABa9/38OQAAAAAAAAAANfv9vwAAAAAAAAAAAAAAAHT9/TsAAAAAAAAAAGP8/ZEAAAAAAAAAAAAAAAAOvP3dniYAAAAAb9P2/f2RAAAAAAAAAAAAAAAAAAzd9v37+fn5+f39/f3IEwAAAAAAAAAAAAAAAAAAAF+35P39/f39/cN8FwAAAAAAAAAAAAAAAAAAAAAAABglikp+WCUHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 19,
+      "true_label": 4,
+      "prediction": 4,
+      "correct": true,
+      "confidence": 0.999936,
+      "top_k": [
+        {
+          "digit": 4,
+          "confidence": 0.999936
+        },
+        {
+          "digit": 9,
+          "confidence": 0.000063
+        },
+        {
+          "digit": 7,
+          "confidence": 0.000001
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.102,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 6,
+        "aspect": 0.6,
+        "bboxFill": 0.3333,
+        "leftMinusRightInk": -0.375,
+        "topMinusBottomInk": -0.35,
+        "centerInk": 0.5625,
+        "hCrossings": 3.4,
+        "vCrossings": 2.8,
+        "strokeWidthProxy": 0.9091,
+        "topRightInk": 0.2,
+        "bottomLeftInk": 0.1875
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACoWwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC6n4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM/5+AAAAAAAAAAAAAAAAAAAAAAAmsh8AAAAAADP+UQAAAAAAAAAAAAAAAAAAAAAAXv5TAAAAAABX/jYAAAAAAAAAAAAAAAAAAAAAAKD+OAAAAAAAve4EAAAAAAAAAAAAAAAAAAAAAA3jqAIAAAAAAMLsAAAAAAAAAAAAAAAAAAAAAAA3/nIAAAAAABDrpwAAAAAAAAAAAAAAAAAAAAAAc/4yAAAAAABn/mkAAAAAAAAAAAAAAAAAAAAAB93sS5y0vvz8/f5yAAAAAAAAAAAAAAAAAAAAAA/+/v7807Ozs/b+914AAAAAAAAAAAAAAAAAAAAI2e91FgAAAADi/vLFAAAAAAAAAAAAAAAAAAAAAA4SAAAAAAAb888uJQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY/6EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHT+QwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB0/j0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAdP49AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK7/ZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC7/lMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc7AKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 20,
+      "true_label": 9,
+      "prediction": 9,
+      "correct": true,
+      "confidence": 0.999998,
+      "top_k": [
+        {
+          "digit": 9,
+          "confidence": 0.999998
+        },
+        {
+          "digit": 8,
+          "confidence": 0.000001
+        },
+        {
+          "digit": 7,
+          "confidence": 0.000001
+        },
+        {
+          "digit": 4,
+          "confidence": 0
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1556,
+        "holes": 2,
+        "components": 1,
+        "euler": -1,
+        "endpoints": 2,
+        "branchpoints": 20,
+        "aspect": 0.7,
+        "bboxFill": 0.4357,
+        "leftMinusRightInk": -0.3279,
+        "topMinusBottomInk": 0,
+        "centerInk": 0.5492,
+        "hCrossings": 2.8,
+        "vCrossings": 3.8,
+        "strokeWidthProxy": 1.2708,
+        "topRightInk": 0.3852,
+        "bottomLeftInk": 0.2213
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4zBLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAmkvD+/uQwTS4AAAAAAAAAAAAAAAAAAAAAAAIr5v7+/v7+8f7FAgAAAAAAAAAAAAAAAAAAABWC/v7+7/z+/v7+7QQAAAAAAAAAAAAAAAAAAACa/v75aEfG/v7+6jkAAAAAAAAAAAAAAAAAAAKt/PzOM3jX/v7+/rgAAAAAAAAAAAAAAAAAAABw/v7XV/f+/v7+/tkfAAAAAAAAAAAAAAAAAAAF5/7+/v7+7IDE/v53AAAAAAAAAAAAAAAAAAAAA8X+/vXugxEu9/7HDgAAAAAAAAAAAAAAAAAAAAAQXFgoAAAMrf7yJgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAX/7+mwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEtL+4QYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMX+/mMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACLy/rMDAAAAAAAAAAAAAAAAAAAAAAAAAAAAABvf/uEeAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABN/v9/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA27v74NQAAAAAAAAAAAAAAAAAAAAAAAAAAAAALt/7+5ykAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcf7+5jAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG7vfhkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 21,
+      "true_label": 6,
+      "prediction": 6,
+      "correct": true,
+      "confidence": 0.986552,
+      "top_k": [
+        {
+          "digit": 6,
+          "confidence": 0.986552
+        },
+        {
+          "digit": 5,
+          "confidence": 0.013445
+        },
+        {
+          "digit": 4,
+          "confidence": 0.000001
+        },
+        {
+          "digit": 8,
+          "confidence": 0.000001
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1327,
+        "holes": 1,
+        "components": 1,
+        "euler": 0,
+        "endpoints": 1,
+        "branchpoints": 17,
+        "aspect": 0.6,
+        "bboxFill": 0.4333,
+        "leftMinusRightInk": 0.1154,
+        "topMinusBottomInk": -0.2115,
+        "centerInk": 0.4808,
+        "hCrossings": 2.8,
+        "vCrossings": 4.2,
+        "strokeWidthProxy": 1.0612,
+        "topRightInk": 0.1058,
+        "bottomLeftInk": 0.2692
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMbT99DIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALj8/OikAAAAAAAAAAAAAAAAAAAAAAAAAAAAAELq/IgmOAAAAAAAAAAAAAAAAAAAAAAAAAAAABPs/LAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABM/Pw4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAi/2tAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFtT8RQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHT98DIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACd/c4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5v1mAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOf/tIq0/f/93mEDAAAAAAAAAAAAAAAAAAAAAADm/fz8/PzT/Pz8dQAAAAAAAAAAAAAAAAAAAAAA5v3wt1lFB0Wr/PxVAAAAAAAAAAAAAAAAAAAAAIf9mQAAAAAADdf8dAAAAAAAAAAAAAAAAAAAAAB0/c4AAAAAAACb/HQAAAAAAAAAAAAAAAAAAAAAav/TBwAAAAAx6f10AAAAAAAAAAAAAAAAAAAAAACf/JoJAAAexfz8XwAAAAAAAAAAAAAAAAAAAAAAEeP8mkZR5PzjggAAAAAAAAAAAAAAAAAAAAAAAAAy4/z8/fy5MgAAAAAAAAAAAAAAAAAAAAAAAAAAADCz/L51BgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 22,
+      "true_label": 6,
+      "prediction": 6,
+      "correct": true,
+      "confidence": 0.999985,
+      "top_k": [
+        {
+          "digit": 6,
+          "confidence": 0.999985
+        },
+        {
+          "digit": 4,
+          "confidence": 0.000009
+        },
+        {
+          "digit": 9,
+          "confidence": 0.000006
+        },
+        {
+          "digit": 2,
+          "confidence": 0
+        },
+        {
+          "digit": 7,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1518,
+        "holes": 1,
+        "components": 1,
+        "euler": 0,
+        "endpoints": 1,
+        "branchpoints": 19,
+        "aspect": 0.8,
+        "bboxFill": 0.3719,
+        "leftMinusRightInk": -0.1092,
+        "topMinusBottomInk": -0.1092,
+        "centerInk": 0.4034,
+        "hCrossings": 5.2,
+        "vCrossings": 3,
+        "strokeWidthProxy": 1.0259,
+        "topRightInk": 0.2101,
+        "bottomLeftInk": 0.2101
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcv85AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOL/OQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB3/cgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABy/1YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAxv8dAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHf/iAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAI3/jQAAAAAAADlWVo05AAAAAAAAAAAAAAAAAACq/1YAAAAAADni/////zkAAAAAAAAAAAAAAAAAqv9WAAAAAACq//9yOeLGAAAAAAAAAAAAAAAAAKr/VgAAAAA5//9WAACq/wAAAAAAAAAAAAAAAACq/1YAAAAAqv9WAAAAqv9WAAAAAAAAAAAAAAAAjf9yAAAAHf/GAAAAAKr/VgAAAAAAAAAAAAAAAB3//wAAAKr/cgAAAADG4gAAAAAAAAAAAAAAAAAAxv9yAACq/1YAAABW/3IAAAAAAAAAAAAAAAAAAFb//6o5//8dAABW4uIdAAAAAAAAAAAAAAAAAAAAcuL/////Vlaq//85AAAAAAAAAAAAAAAAAAAAAAAdjf///////8YdAAAAAAAAAAAAAAAAAAAAAAAAAAAA4v//jVYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAI3//6qqOQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjeKqch0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 23,
+      "true_label": 5,
+      "prediction": 5,
+      "correct": true,
+      "confidence": 0.999995,
+      "top_k": [
+        {
+          "digit": 5,
+          "confidence": 0.999995
+        },
+        {
+          "digit": 3,
+          "confidence": 0.000003
+        },
+        {
+          "digit": 6,
+          "confidence": 0.000002
+        },
+        {
+          "digit": 8,
+          "confidence": 0
+        },
+        {
+          "digit": 4,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1263,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 8,
+        "aspect": 0.9,
+        "bboxFill": 0.275,
+        "leftMinusRightInk": -0.1515,
+        "topMinusBottomInk": -0.1919,
+        "centerInk": 0.3535,
+        "hCrossings": 2,
+        "vCrossings": 4.6,
+        "strokeWidthProxy": 0.9,
+        "topRightInk": 0.2626,
+        "bottomLeftInk": 0.2828
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARZjt/v7//vw0AAAAAAAAAAAAAAAAAAAAAFek7f3+2opTJ5r+hwAAAAAAAAAAAAAAAAAAivb9/tinNgUAAABkvwMAAAAAAAAAAAAAAAAAAOn+qTUGAAAAAAAAIwgAAAAAAAAAAAAAAAAAAACu/l4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAm9d0NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjv6VAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJf+cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADi8iAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM8MssLCwsCAAAAAAAAAAAAAAAAAAAAAAAAAAARv7+/v7+/s1VCAAAAAAAAAAAAAAAAAAAAAAAACW4qYWFotT+/qYIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJM7H+fQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABvR/mgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/R/sINAAAAAAAAAAAAAAAAAAAAAAAAAAYACon0/sY0AAAAAAAAAAAAAAAAAAAAAAAADVd6k9/+938NAAAAAAAAAAAAAAAAAAAAAAADdvrS+P78xzEAAAAAAAAAAAAAAAAAAAAAAAAAiv7+/vrJSAAAAAAAAAAAAAAAAAAAAAAAAAAAAE+nxVcHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 24,
+      "true_label": 4,
+      "prediction": 4,
+      "correct": true,
+      "confidence": 0.888851,
+      "top_k": [
+        {
+          "digit": 4,
+          "confidence": 0.888851
+        },
+        {
+          "digit": 7,
+          "confidence": 0.103724
+        },
+        {
+          "digit": 9,
+          "confidence": 0.007384
+        },
+        {
+          "digit": 5,
+          "confidence": 0.000019
+        },
+        {
+          "digit": 3,
+          "confidence": 0.000013
+        }
+      ],
+      "topology": {
+        "ink": 0.0893,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 4,
+        "branchpoints": 9,
+        "aspect": 0.7,
+        "bboxFill": 0.25,
+        "leftMinusRightInk": -0.2,
+        "topMinusBottomInk": -0.1429,
+        "centerInk": 0.5429,
+        "hCrossings": 3.4,
+        "vCrossings": 2.8,
+        "strokeWidthProxy": 0.7447,
+        "topRightInk": 0.2,
+        "bottomLeftInk": 0.1714
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMU8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADLzKgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK67BUAAACGUwAAAAAAAAAAAAAAAAAAAAAAAABY1RoAAAAAgaoAAAAAAAAAAAAAAAAAAAAAAAAAgHgAAAAAAFvRAAAAAAAAAAAAAAAAAAAAAAAAIOpwAAAAAABb8h4AAAAAAAAAAAAAAAAAAAAAAHTeFQAAAAAAqvQ6AAAAAAAAAAAAAAAAAAAAAB7wfAAAAAAAKPmKAAAAAAAAAAAAAAAAAAAAAAN/8RIAAAAAAA/mhgAAAAAAAAAAAAAAAAAAAAAQ/rMAAAAAAAAApYYAAAAAAAAAAAAAAAAAAAAACb/piGUUAAAAAHHXHx8fAgAAAAAAAAAAAAAAAAAIWYDC2tLS09Li/v7MeAcAAAAAAAAAAAAAAAAAAAAAAAoPJVpaxPEiBQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKXpEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACljwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAW7wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFvpIgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAU/j0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNHbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABrpgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 25,
+      "true_label": 0,
+      "prediction": 0,
+      "correct": true,
+      "confidence": 0.99997,
+      "top_k": [
+        {
+          "digit": 0,
+          "confidence": 0.99997
+        },
+        {
+          "digit": 2,
+          "confidence": 0.00003
+        },
+        {
+          "digit": 4,
+          "confidence": 0
+        },
+        {
+          "digit": 6,
+          "confidence": 0
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.2908,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 8,
+        "aspect": 1,
+        "bboxFill": 0.57,
+        "leftMinusRightInk": -0.0351,
+        "topMinusBottomInk": -0.0702,
+        "centerInk": 0.2061,
+        "hCrossings": 3.8,
+        "vCrossings": 3.6,
+        "strokeWidthProxy": 1.8689,
+        "topRightInk": 0.2719,
+        "bottomLeftInk": 0.2895
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADUMNVUFBQDgAAAAAAAAAAAAAAAAAAAAAAAAAACf39/f39/ZgAAAAAAAAAAAAAAAAAAAAACz44AAn9/f39/f377TkAAAAAAAAAAAAAAAAAAI398VMEof39/f39/f08AAAAAAAAAAAAAAAAC434/f2TAEnR/P39/f391AAAAAAAAAAAAAAAAJP9/f39xyIAAKD9jsL9/fRNAAAAAAAAAAAACYj6/f39/f1FAAAPNAUbyf39nAAAAAAAAAAAAFD9/f39/f3RKQAAAAAAACT9/cQhAAAAAAAAAABW/f39/f3qKQAAAAAAAAAq/f39TgAAAAAAAAAA/v39/f39pQAAAAAAAAAA0/39/U4AAAAAAAAAAP79/f39rBIAAAAAAAAAANP9/f1OAAAAAAAAAAD+/f390gQAAAAAAAAq5fb8/f2fAwAAAAAAAAAA/v39/dEAAAAAAGOV0v39/f3yQQAAAAAAAAAAAP/9/f3aNTU1tOT0/f39/f39TQAAAAAAAAAAAACj/f39/f39/f39/f39/f39wR0AAAAAAAAAAAAAUP39/f39/f39/f39/f3qwRgAAAAAAAAAAAAAACzS/f39/f39/f39/f3lQwAAAAAAAAAAAAAAAAAAJuT9/f39/f39/fjrQQAAAAAAAAAAAAAAAAAAAAAn0v39/f39/b1yAAAAAAAAAAAAAAAAAAAAAAAAACts/f2zTk4bAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 26,
+      "true_label": 7,
+      "prediction": 7,
+      "correct": true,
+      "confidence": 0.999912,
+      "top_k": [
+        {
+          "digit": 7,
+          "confidence": 0.999912
+        },
+        {
+          "digit": 9,
+          "confidence": 0.000088
+        },
+        {
+          "digit": 4,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.0969,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 1,
+        "branchpoints": 10,
+        "aspect": 0.8421,
+        "bboxFill": 0.25,
+        "leftMinusRightInk": -0.4211,
+        "topMinusBottomInk": 0.1053,
+        "centerInk": 0.3947,
+        "hCrossings": 2.8,
+        "vCrossings": 2.2,
+        "strokeWidthProxy": 0.9268,
+        "topRightInk": 0.2632,
+        "bottomLeftInk": 0
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVAAAAC1yt/f79/v0+AAAAAAAAAAAAAAAAAAAAjgAVZtX86ZeDg/38jgAAAAAAAAAAAAAAAAAAo5iY1um3ZgAAAACE/f8yAAAAAAAAAAAAAAAAUvP9/IMeAAAAAAAACtT9gwAAAAAAAAAAAAAAAHvLZhQAAAAAAAAAAADL/5cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAov2XAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGb+lwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABm/ZcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAo/5bAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMv9MgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADLywAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAV33oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASP1mAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOn8ZgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+6QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAp/ZcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAe/4yAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFd/pHgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADP9twAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAz/BQAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 27,
+      "true_label": 4,
+      "prediction": 4,
+      "correct": true,
+      "confidence": 0.999045,
+      "top_k": [
+        {
+          "digit": 4,
+          "confidence": 0.999045
+        },
+        {
+          "digit": 9,
+          "confidence": 0.000955
+        },
+        {
+          "digit": 7,
+          "confidence": 0
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        },
+        {
+          "digit": 6,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1327,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 17,
+        "aspect": 0.7,
+        "bboxFill": 0.3714,
+        "leftMinusRightInk": -0.2308,
+        "topMinusBottomInk": -0.2308,
+        "centerInk": 0.4712,
+        "hCrossings": 3.4,
+        "vCrossings": 3,
+        "strokeWidthProxy": 1.0833,
+        "topRightInk": 0.2019,
+        "bottomLeftInk": 0.2019
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADdcwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAz/pQAAAAAFuaGAAAAAAAAAAAAAAAAAAAAAAAAqP5zAAAAABj9uAAAAAAAAAAAAAAAAAAAAAAAM+r+UQAAAABb/bgAAAAAAAAAAAAAAAAAAAAADd3+oAAAAAAAjf5/AAAAAAAAAAAAAAAAAAAAAHL9/UwAAAAAAM/9XQAAAAAAAAAAAAAAAAAAAA/o/WYAAAAAAADP/REAAAAAAAAAAAAAAAAAAADl/coTAAAAAAAi8P0AAAAAAAAAAAAAAAAAAAeq/v4uAAAAAAAAL/7+AAAAAAAAAAAAAAAAAAAY/f796qMvLxoAAIL9/QAAAAAAAAAAAAAAAAAAFfb+/f39/v3ortDo/bEAAAAAAAAAAAAAAAAAAABUodPb2/79/f3+/fRFAAAAAAAAAAAAAAAAAAAAAAAAAABdjo5dqv7mAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJn91QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACq/YkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA3P2JAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPP/+UAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF3+/S4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAz/tcJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALpqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 28,
+      "true_label": 0,
+      "prediction": 0,
+      "correct": true,
+      "confidence": 1,
+      "top_k": [
+        {
+          "digit": 0,
+          "confidence": 1
+        },
+        {
+          "digit": 8,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        },
+        {
+          "digit": 2,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.2028,
+        "holes": 1,
+        "components": 1,
+        "euler": 0,
+        "endpoints": 1,
+        "branchpoints": 17,
+        "aspect": 0.7,
+        "bboxFill": 0.5679,
+        "leftMinusRightInk": -0.2327,
+        "topMinusBottomInk": -0.1572,
+        "centerInk": 0.2201,
+        "hCrossings": 3.8,
+        "vCrossings": 3.8,
+        "strokeWidthProxy": 1.4455,
+        "topRightInk": 0.2893,
+        "bottomLeftInk": 0.2516
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAg//7//v7+nYJYAQAAAAAAAAAAAAAAAAAAAAAAIP39/f39/f39/WwCAAAAAAAAAAAAAAAAAAAAAA6B7v39/f39/f39HgAAAAAAAAAAAAAAAAAAAAAAADj9+Kfr/f39/WgAAAAAAAAAAAAAAAAAAAAAAAWy/bYAG4b3/f3XDwAAAAAAAAAAAAAAAAAAAAWC/d4bAAAAuv39/RgAAAAAAAAAAAAAAAAAAAAg/f16AAAAAEP2/f1qAAAAAAAAAAAAAAAAAAAAdf3HGQAAAAAAu/39lAAAAAAAAAAAAAAAAAAALuH1QwAAAAAAAFj9/ZQAAAAAAAAAAAAAAAAAAJX9uQAAAAAAAABY/f2UAAAAAAAAAAAAAAAAAA/k/V0AAAAAAAAAWP39lAAAAAAAAAAAAAAAAAAT/f1dAAAAAAAAAFj9/ZQAAAAAAAAAAAAAAAAAE/39XQAAAAAAAABY/f1tAAAAAAAAAAAAAAAAABP9/YYAAAAAAAAAWP3bEAAAAAAAAAAAAAAAAAAT/f3mIAAAAAAAAIT9mgAAAAAAAAAAAAAAAAAAE/39/el4AEpkZMj42SEAAAAAAAAAAAAAAAAAAAKf/f39+eb3/f39/W0AAAAAAAAAAAAAAAAAAAAAX/39/f39/f39/XYDAAAAAAAAAAAAAAAAAAAAAAIp/f39/f39/XcCAAAAAAAAAAAAAAAAAAAAAAAAEDNY1qVjBQUBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 29,
+      "true_label": 1,
+      "prediction": 1,
+      "correct": true,
+      "confidence": 1,
+      "top_k": [
+        {
+          "digit": 1,
+          "confidence": 1
+        },
+        {
+          "digit": 6,
+          "confidence": 0
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        },
+        {
+          "digit": 7,
+          "confidence": 0
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.0791,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 0,
+        "aspect": 0.3,
+        "bboxFill": 0.5167,
+        "leftMinusRightInk": 0.0323,
+        "topMinusBottomInk": -0.0323,
+        "centerInk": 0.5,
+        "hCrossings": 2,
+        "vCrossings": 1.2,
+        "strokeWidthProxy": 1.1923,
+        "topRightInk": 0.1129,
+        "bottomLeftInk": 0.1452
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2v0LAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANn8XAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADI/PwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAT8z6GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABP+ZUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbfzxAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM/88QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+/PEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoPzxAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOX8/WcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1uP+rAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHn95AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB5/eQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAef3kAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHn95AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADV/escAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAyf38YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHn9/GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB5/fxgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQMPxMgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 30,
+      "true_label": 3,
+      "prediction": 3,
+      "correct": true,
+      "confidence": 0.999513,
+      "top_k": [
+        {
+          "digit": 3,
+          "confidence": 0.999513
+        },
+        {
+          "digit": 5,
+          "confidence": 0.000486
+        },
+        {
+          "digit": 9,
+          "confidence": 0.000001
+        },
+        {
+          "digit": 1,
+          "confidence": 0
+        },
+        {
+          "digit": 7,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.148,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 15,
+        "aspect": 0.7,
+        "bboxFill": 0.4143,
+        "leftMinusRightInk": -0.0517,
+        "topMinusBottomInk": 0.0172,
+        "centerInk": 0.3879,
+        "hCrossings": 2.2,
+        "vCrossings": 4.6,
+        "strokeWidthProxy": 1.1837,
+        "topRightInk": 0.2328,
+        "bottomLeftInk": 0.1983
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABVxwf79/v3+rFIAAAAAAAAAAAAAAAAAAAAAAAC3/fz9/P38/fzzKAAAAAAAAAAAAAAAAAAAAAAAy//pt2bLy+r9/pcAAAAAAAAAAAAAAAAAAAAAAFGXMgAAACnB/P1vAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAvV/v3LAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHvV/P38UQAAAAAAAAAAAAAAAAAAAAAAAAAAADP9/v3+lxUAAAAAAAAAAAAAAAAAAAAAAAAAAAAK1P38/ejfelIAAAAAAAAAAAAAAAAAAAAAAAAAAAB73/79/v3+RwAAAAAAAAAAAAAAAAAAAAAAAAAAABQyg9X8/cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVov79ZgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFcv9/D0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIT9/lsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFY79/OkeAAAAAAAAAAAAAAAAAAAAAAAAAAAAKdb9/tUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAo/P9/KwKAAAAAAAAAAAAAAAAAAAAAAAAC62t/f/94FEAAAAAAAAAAAAAAAAAAAAAAAAAAIT8/fz9qxQAAAAAAAAAAAAAAAAAAAAAAAAAAACZ/fTLUgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXMB6AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 31,
+      "true_label": 1,
+      "prediction": 1,
+      "correct": true,
+      "confidence": 1,
+      "top_k": [
+        {
+          "digit": 1,
+          "confidence": 1
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        },
+        {
+          "digit": 4,
+          "confidence": 0
+        },
+        {
+          "digit": 7,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.0676,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 0,
+        "aspect": 0.3,
+        "bboxFill": 0.4417,
+        "leftMinusRightInk": -0.8491,
+        "topMinusBottomInk": -0.1698,
+        "centerInk": 0.5283,
+        "hCrossings": 2,
+        "vCrossings": 1.2,
+        "strokeWidthProxy": 1.0192,
+        "topRightInk": 0.3396,
+        "bottomLeftInk": 0
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADLwR4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAy/2DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGb+lwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABm/ZcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKf79AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD9/FIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAmP3LAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJj8ywAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABc/dYKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACtT9MgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADL/nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAov2XAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGb+lwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABm/cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZv79AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGb9/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAp//0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP38AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACt/T4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM/xmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 32,
+      "true_label": 3,
+      "prediction": 3,
+      "correct": true,
+      "confidence": 0.999871,
+      "top_k": [
+        {
+          "digit": 3,
+          "confidence": 0.999871
+        },
+        {
+          "digit": 5,
+          "confidence": 0.000123
+        },
+        {
+          "digit": 9,
+          "confidence": 0.000005
+        },
+        {
+          "digit": 8,
+          "confidence": 0.000001
+        },
+        {
+          "digit": 6,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1505,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 13,
+        "aspect": 0.75,
+        "bboxFill": 0.3933,
+        "leftMinusRightInk": -0.1186,
+        "topMinusBottomInk": -0.1017,
+        "centerInk": 0.3898,
+        "hCrossings": 2.2,
+        "vCrossings": 5.2,
+        "strokeWidthProxy": 1.0926,
+        "topRightInk": 0.1695,
+        "bottomLeftInk": 0.161
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGP+/v7+2XYpAAAAAAAAAAAAAAAAAAAAAAAAALL3/f39/f39jAAAAAAAAAAAAAAAAAAAAAAAAED0/dCxsTdj/flcAAAAAAAAAAAAAAAAAAAAAAATpbMZAAAARf39bQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEX9+V8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2Z/Y8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAADnw/f1ZAAAAAAAAAAAAAAAAAAAAAAAAAAAABm/3/f3jKQAAAAAAAAAAAAAAAAAAAAAAAAAAH+T9/f39/d1YAAAAAAAAAAAAAAAAAAAAAAAAACP9/f39/f39/M4wAAAAAAAAAAAAAAAAAAAAAAAczc3NUkREvP394jMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADqn/f3gJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA7D9/ToAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAArf3dJQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGj9/UsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACnj/f1LAAAAAAAAAAAAAAAAAAAAAAAAAAAMP4zi/f3uOQAAAAAAAAAAAAAAAAAAAAAAKSqZwf39/f3ZVgAAAAAAAAAAAAAAAAAAAAMdnvv9/f39/ehmDQAAAAAAAAAAAAAAAAAAAAAQdLr9/f3jdHEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 33,
+      "true_label": 4,
+      "prediction": 6,
+      "correct": false,
+      "confidence": 0.511155,
+      "top_k": [
+        {
+          "digit": 6,
+          "confidence": 0.511155
+        },
+        {
+          "digit": 0,
+          "confidence": 0.449377
+        },
+        {
+          "digit": 5,
+          "confidence": 0.028326
+        },
+        {
+          "digit": 2,
+          "confidence": 0.007998
+        },
+        {
+          "digit": 4,
+          "confidence": 0.002669
+        }
+      ],
+      "topology": {
+        "ink": 0.1441,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 13,
+        "aspect": 1.25,
+        "bboxFill": 0.3531,
+        "leftMinusRightInk": 0.0973,
+        "topMinusBottomInk": -0.2389,
+        "centerInk": 0.3009,
+        "hCrossings": 4,
+        "vCrossings": 2.8,
+        "strokeWidthProxy": 1.066,
+        "topRightInk": 0.1593,
+        "bottomLeftInk": 0.3274
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAu7BMAAAAAAAAAAAAABYEAAAAAAAAAAAAAAAAAIn+cQAAAAAAAAAAAACGiwAAAAAAAAAAAAAAAABs/nEAAAAAAAAAAABF+P4AAAAAAAAAAAAAAAAA1f5xAAAAAAAAAAAAhf7MAAAAAAAAAAAAAAAALPD+cQAAAAAAAAAAAMr+TgAAAAAAAAAAAAAAAGX+/mYAAAAAAAAAAAfP9RAAAAAAAAAAAAAAAAzY/q0AAAAAAAAAAABW/pkAAAAAAAAAAAAAAACb/v4vAAAAAAAAAAAAuP6ZAAAAAAAAAAAAAABO8P7eCAAAAAAAAAAAD87+mQAAAAAAAAAAAAAOy/7+MAAAAAAAAAAAADD+/jYAAAAAAAAAAAAAJP7+rQMAAAAAAAAAAAAw/v4jAAAAAAAAAAAAR8z+2hkAAQwMDAcMDAEAMP6tAQAAAAAAAAAAAJb+/uGUlJf+/v/N/v5aDXb+nQAAAAAAAAAAAADp/v7+/v7+/v7+2uHT/svg/jUAAAAAAAAAAAAAa/7+4Mm9vXtHRxEbB0Wy/s8PAAAAAAAAAAAAAAQ1NRwKAAAAAAAAAAAAlP6WAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABUjCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 34,
+      "true_label": 7,
+      "prediction": 7,
+      "correct": true,
+      "confidence": 0.999949,
+      "top_k": [
+        {
+          "digit": 7,
+          "confidence": 0.999949
+        },
+        {
+          "digit": 9,
+          "confidence": 0.00005
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        },
+        {
+          "digit": 8,
+          "confidence": 0
+        },
+        {
+          "digit": 2,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1505,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 12,
+        "aspect": 0.8,
+        "bboxFill": 0.3688,
+        "leftMinusRightInk": -0.2712,
+        "topMinusBottomInk": -0.0678,
+        "centerInk": 0.2881,
+        "hCrossings": 2.2,
+        "vCrossings": 4,
+        "strokeWidthProxy": 1.2041,
+        "topRightInk": 0.3644,
+        "bottomLeftInk": 0.2627
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOTTWQAAAAAAADN5eeL96CwAAAAAAAAAAAAAAAA96/nw8PDw8PH1/Pz8/PxdAAAAAAAAAAAAAAAAAEC3/Pz8/Pz9/Pz8/Pz8XQAAAAAAAAAAAAAAAAAACycnNV8nJycn2/z8xT8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAS/T80REAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHr8/MYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF/0/PyxAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA3x/Px+GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjF/Pz4MgAAAAAAAAAAAAAAAAAAAAAAAAAAAAjE/fz8ZgAAAAAAAAAAAAAAAAAAAAAAAAAAAA3F/f/9nwAAAAAAAAAAAAAAAAAAAAAAAAAAABF7/Pz9/GcAAAAAAAAAAAAAAAAAAAAAAAAAAABa/Pz8/SUDAAAAAAAAAAAAAAAAAAAAAAAAAAARxvz80W4CAAAAAAAAAAAAAAAAAAAAAAAAAAASsPz8+FgAAAAAAAAAAAAAAAAAAAAAAAAAAAARa/z8/IwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAq/z8/OkhAAAAAAAAAAAAAAAAAAAAAAAAAAAACtn8/PyMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFn6/PzdJwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1dnZTwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 35,
+      "true_label": 2,
+      "prediction": 2,
+      "correct": true,
+      "confidence": 0.999166,
+      "top_k": [
+        {
+          "digit": 2,
+          "confidence": 0.999166
+        },
+        {
+          "digit": 3,
+          "confidence": 0.000714
+        },
+        {
+          "digit": 5,
+          "confidence": 0.000074
+        },
+        {
+          "digit": 0,
+          "confidence": 0.000045
+        },
+        {
+          "digit": 7,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.176,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 17,
+        "aspect": 0.95,
+        "bboxFill": 0.3632,
+        "leftMinusRightInk": -0.2029,
+        "topMinusBottomInk": -0.1449,
+        "centerInk": 0.1014,
+        "hCrossings": 2.6,
+        "vCrossings": 4.4,
+        "strokeWidthProxy": 1.0147,
+        "topRightInk": 0.2754,
+        "bottomLeftInk": 0.2464
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACR9v9r//v7xMwAAAAAAAAAAAAAAAAAAAAAAAMz5/f39/f39/frrAAAAAAAAAAAAAAAAAAAAWPH7/eGOMQwMDGn9/W8AAAAAAAAAAAAAAAAAX+H9p3EOAAAAAAAQ0/11AAAAAAAAAAAAAAAAW+79qhwAAAAAAAAAAJb9dQAAAAAAAAAAAAAAYvvaMAUAAAAAAAAAAACW/XUAAAAAAAAAAAAAAHD9cAAAAAAAAAAAAAAJuPISAAAAAAAAAAAAAAAULQUAAAAAAAAAAAAAQ/3wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG+r4aQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALJ39hAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC739yxsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC5z99k0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAC5z9ykQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC5z94kcAAAAAAAAAAAAAAAAAAAAAAAAeISGMo7r94iYAAAAAAAAAAAAAAAAAAAAAAAxR9P39/f39/f26RhcAABacTQAAAAAAAAAAAFDD/f39/f346qb4/f3wlkmQaDMAAAAAAAAAAAf4/f39/f3yaQAAa/L9/f31oAAAAAAAAAAAAAA5+v39/feHFQAAAAAVdbe3MAAAAAAAAAAAAAAAAHl7sIcQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 36,
+      "true_label": 7,
+      "prediction": 7,
+      "correct": true,
+      "confidence": 0.999431,
+      "top_k": [
+        {
+          "digit": 7,
+          "confidence": 0.999431
+        },
+        {
+          "digit": 2,
+          "confidence": 0.000516
+        },
+        {
+          "digit": 9,
+          "confidence": 0.000048
+        },
+        {
+          "digit": 3,
+          "confidence": 0.000005
+        },
+        {
+          "digit": 4,
+          "confidence": 0.000001
+        }
+      ],
+      "topology": {
+        "ink": 0.1352,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 9,
+        "aspect": 0.9,
+        "bboxFill": 0.2944,
+        "leftMinusRightInk": -0.1887,
+        "topMinusBottomInk": 0.0755,
+        "centerInk": 0.2264,
+        "hCrossings": 2.8,
+        "vCrossings": 3.6,
+        "strokeWidthProxy": 1.0192,
+        "topRightInk": 0.2264,
+        "bottomLeftInk": 0.0943
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2clFlRnP/+/v7YnJQpAAAAAAAAAAAAAAAAABrP/v39/fXqw+np6fb98RgAAAAAAAAAAAAAAACm/f79/YAwAAAAAAAw4v1XAAAAAAAAAAAAAASu+/30fBMCAAAAAAAAANb9EwAAAAAAAAAAAACE/f2xLQAAAAAAAAAAAC70/RMAAAAAAAAAAAAAgMNaAAAAAAAAAAAAAACz/pgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAI/vtIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApf6lAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJfj+LgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE39qwkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABPv/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJc/f3X1ta1AAAAAAAAAAAAAAAAAAAAAAAAABOn/f39/v391QAAAAAAAAAAAAAAAAAAAAAAAADJ/f39uXUiExAAAAAAAAAAAAAAAAAAAAAAAAAAd0nB7SQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQ/tYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAdv2oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHb9dQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB2/XUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASMEiAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 37,
+      "true_label": 1,
+      "prediction": 1,
+      "correct": true,
+      "confidence": 1,
+      "top_k": [
+        {
+          "digit": 1,
+          "confidence": 1
+        },
+        {
+          "digit": 6,
+          "confidence": 0
+        },
+        {
+          "digit": 7,
+          "confidence": 0
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.0753,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 0,
+        "aspect": 0.2,
+        "bboxFill": 0.7375,
+        "leftMinusRightInk": -0.1525,
+        "topMinusBottomInk": -0.0847,
+        "centerInk": 0.5254,
+        "hCrossings": 2,
+        "vCrossings": 0.8,
+        "strokeWidthProxy": 1.2292,
+        "topRightInk": 0.2034,
+        "bottomLeftInk": 0.1695
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA3a0T4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGvfy5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKn81wYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACp/P0/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAqfz9PwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG39/qgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABA/P2oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAO/n90gsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADT/fwVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0/38FQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANT//RUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADT/fwVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0/38FQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKf9/BUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADT/fwVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1P/9FQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIP9/BUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABq/fwVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAav38FQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABLRtgQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 38,
+      "true_label": 2,
+      "prediction": 2,
+      "correct": true,
+      "confidence": 0.694079,
+      "top_k": [
+        {
+          "digit": 2,
+          "confidence": 0.694079
+        },
+        {
+          "digit": 6,
+          "confidence": 0.199064
+        },
+        {
+          "digit": 3,
+          "confidence": 0.063167
+        },
+        {
+          "digit": 5,
+          "confidence": 0.024033
+        },
+        {
+          "digit": 1,
+          "confidence": 0.019623
+        }
+      ],
+      "topology": {
+        "ink": 0.1186,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 4,
+        "aspect": 0.8,
+        "bboxFill": 0.2906,
+        "leftMinusRightInk": 0.0323,
+        "topMinusBottomInk": -0.2043,
+        "centerInk": 0.2473,
+        "hCrossings": 2.8,
+        "vCrossings": 4.2,
+        "strokeWidthProxy": 0.8304,
+        "topRightInk": 0.2366,
+        "bottomLeftInk": 0.3548
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAyqv47AAAAAAAAAAAAAAAAAAAAAAAAAAAAACS/9f7+rwAAAAAAAAAAAAAAAAAAAAAAAAAAA0by/uvp/rYAAAAAAAAAAAAAAAAAAAAAAAAAF7j+82Mbbv62AAAAAAAAAAAAAAAAAAAAAAAAFM33YhoAAG7+lQAAAAAAAAAAAAAAAAAAAAAAAChoFAAAAABu/iEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbuoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAINaVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIbIEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABTnkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACS9EgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQyYQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAApOIfAAAAAAAAAAt6zS8AAAAAAAAAAAAAAAAAT/+AAAAAAAAAD1TY+pAMAAAAAAAAAAAAAAAAB8/kJQAAAAAUiO7+5D8AAAAAAAAAAAAAAAAAAIf+QgAAADW+/v7FdQAAAAAAAAAAAAAAAAAAABXntgAgZbj577NgBAAAAAAAAAAAAAAAAAAAAACA/mOA6P77uTsAAAAAAAAAAAAAAAAAAAAAAAAE3f7+/v7ARgAAAAAAAAAAAAAAAAAAAAAAAAAAN/7+vGlICwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 39,
+      "true_label": 1,
+      "prediction": 1,
+      "correct": true,
+      "confidence": 1,
+      "top_k": [
+        {
+          "digit": 1,
+          "confidence": 1
+        },
+        {
+          "digit": 6,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        },
+        {
+          "digit": 7,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.0995,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 0,
+        "aspect": 0.3,
+        "bboxFill": 0.65,
+        "leftMinusRightInk": -0.2308,
+        "topMinusBottomInk": 0,
+        "centerInk": 0.5128,
+        "hCrossings": 2,
+        "vCrossings": 1.4,
+        "strokeWidthProxy": 1.4444,
+        "topRightInk": 0.3718,
+        "bottomLeftInk": 0.2564
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQt4dAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH9/+fwkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEL+/v6tAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC1/v7+rQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtf7+/p4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAALX+/vMqAAAAAAAAAAAAAAAAAAAAAAAAAAAAACLm/v6zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACH/v7+mwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKwP7+/jcAAAAAAAAAAAAAAAAAAAAAAAAAAAAALP7+/v43AAAAAAAAAAAAAAAAAAAAAAAAAAAAACz+/v7sKQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAs/v7+ugAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALP7+/lYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACz+/soLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAX1/72YwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG9/+/roAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABPQ/v66AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAX1/7+ugAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGNn+/roAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABy//99AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 40,
+      "true_label": 1,
+      "prediction": 1,
+      "correct": true,
+      "confidence": 1,
+      "top_k": [
+        {
+          "digit": 1,
+          "confidence": 1
+        },
+        {
+          "digit": 6,
+          "confidence": 0
+        },
+        {
+          "digit": 7,
+          "confidence": 0
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        },
+        {
+          "digit": 9,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.0434,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 0,
+        "aspect": 0.2,
+        "bboxFill": 0.425,
+        "leftMinusRightInk": -0.1765,
+        "topMinusBottomInk": -0.1176,
+        "centerInk": 0.5,
+        "hCrossings": 2,
+        "vCrossings": 1,
+        "strokeWidthProxy": 0.68,
+        "topRightInk": 0.3235,
+        "bottomLeftInk": 0.2941
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAChHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2ZcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIXnAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABO5wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQuoJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+NgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/jYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP42AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+XQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/lQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/9NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE7+NgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABO6QcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgOcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKXnAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADn1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA55cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+lOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADb9JgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABl/QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 41,
+      "true_label": 7,
+      "prediction": 7,
+      "correct": true,
+      "confidence": 0.999596,
+      "top_k": [
+        {
+          "digit": 7,
+          "confidence": 0.999596
+        },
+        {
+          "digit": 2,
+          "confidence": 0.000273
+        },
+        {
+          "digit": 9,
+          "confidence": 0.000074
+        },
+        {
+          "digit": 4,
+          "confidence": 0.000031
+        },
+        {
+          "digit": 5,
+          "confidence": 0.000021
+        }
+      ],
+      "topology": {
+        "ink": 0.1059,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 10,
+        "aspect": 0.7,
+        "bboxFill": 0.2964,
+        "leftMinusRightInk": -0.4458,
+        "topMinusBottomInk": -0.0361,
+        "centerInk": 0.494,
+        "hCrossings": 2.6,
+        "vCrossings": 2.9,
+        "strokeWidthProxy": 0.9432,
+        "topRightInk": 0.2892,
+        "bottomLeftInk": 0.0843
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFmG1/v/dagMAAAAAAAAAAAAAAAAAAAAAAByA1fX+/vbv/v5eAAAAAAAAAAAAAAAAAAAAG5fv/v7ezL1GG9f+YgAAAAAAAAAAAAAAAAAAACv4/ukoDwAAAABg/m8AAAAAAAAAAAAAAAAAAAAAeUghAAAAAAAATP67AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF7+lQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB8/igAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGy64BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZv56AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAo383+cyEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKPj+/v7yv0cAAAAAAAAAAAAAAAAAAAAAAAAAAACM/v740f7VAAAAAAAAAAAAAAAAAAAAAAAAAAADutBHMUq/hgAAAAAAAAAAAAAAAAAAAAAAAAAAhv53AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEMWoAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIzhKwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADPpagAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACh4xEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5HwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKgGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 42,
+      "true_label": 4,
+      "prediction": 4,
+      "correct": true,
+      "confidence": 0.815222,
+      "top_k": [
+        {
+          "digit": 4,
+          "confidence": 0.815222
+        },
+        {
+          "digit": 9,
+          "confidence": 0.184699
+        },
+        {
+          "digit": 7,
+          "confidence": 0.000054
+        },
+        {
+          "digit": 1,
+          "confidence": 0.000026
+        },
+        {
+          "digit": 8,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1441,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 8,
+        "aspect": 0.65,
+        "bboxFill": 0.4346,
+        "leftMinusRightInk": -0.2743,
+        "topMinusBottomInk": -0.0442,
+        "centerInk": 0.5575,
+        "hCrossings": 3.4,
+        "vCrossings": 2.2,
+        "strokeWidthProxy": 1.2841,
+        "topRightInk": 0.2743,
+        "bottomLeftInk": 0.1593
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB5/6UAAAAAAABG/rMAAAAAAAAAAAAAAAAAAAAAg/6ZAAAAAAAAav75MgAAAAAAAAAAAAAAAAAAANj+aQAAAAAAAIz+8CUAAAAAAAAAAAAAAAAAAA7h/lQAAAAAAFXp/tcAAAAAAAAAAAAAAAAAAAA6/v4uAAAAAAi6/v7OAAAAAAAAAAAAAAAAAAAAOv7+CQAAAACS/v7+eAAAAAAAAAAAAAAAAAAAAJb+/gkAAAB/+/7+7xYAAAAAAAAAAAAAAAAAAACZ/v4JAABc9v7+/rUAAAAAAAAAAAAAAAAAAAAAafH+KAAb9P7+/v6WAAAAAAAAAAAAAAAAAAAAAACh/qlk9P7+/v78RgAAAAAAAAAAAAAAAAAAAAAARLD9/v71p/7+ygAAAAAAAAAAAAAAAAAAAAAAAAAAY7GSI27+/pQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADO/v6DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgv7bCwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK7+0gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACb/nwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAuf5zAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM7+cwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADC/nMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG8BzAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 43,
+      "true_label": 2,
+      "prediction": 2,
+      "correct": true,
+      "confidence": 0.997993,
+      "top_k": [
+        {
+          "digit": 2,
+          "confidence": 0.997993
+        },
+        {
+          "digit": 5,
+          "confidence": 0.001612
+        },
+        {
+          "digit": 6,
+          "confidence": 0.000284
+        },
+        {
+          "digit": 1,
+          "confidence": 0.000053
+        },
+        {
+          "digit": 4,
+          "confidence": 0.000046
+        }
+      ],
+      "topology": {
+        "ink": 0.0969,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 3,
+        "aspect": 1.1111,
+        "bboxFill": 0.2111,
+        "leftMinusRightInk": -0.1053,
+        "topMinusBottomInk": -0.3947,
+        "centerInk": 0.4868,
+        "hCrossings": 2.4,
+        "vCrossings": 3.2,
+        "strokeWidthProxy": 0.8261,
+        "topRightInk": 0.2763,
+        "bottomLeftInk": 0.4211
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKWZmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFLW/aMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH+jfFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADL9CgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAp86IAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASP0pAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKenUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC63gFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIT8ogAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABX+wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABXL6TIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACE/WYAHzMzM3FwcZiECgAAAAAAAAAAAAAAAABS/fzfy+n8/fz9/P38/VsAAAAAAAAAAAAACzOt/f79/tVmZgAAAAAAAKPLAAAAAAAAAAAAe9X8/fzAbzIKAAAAAAAAAAAAKAAAAAAAAAAArf3//eAoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP38/YIUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmZikAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 44,
+      "true_label": 3,
+      "prediction": 1,
+      "correct": false,
+      "confidence": 0.496609,
+      "top_k": [
+        {
+          "digit": 1,
+          "confidence": 0.496609
+        },
+        {
+          "digit": 3,
+          "confidence": 0.443072
+        },
+        {
+          "digit": 5,
+          "confidence": 0.053373
+        },
+        {
+          "digit": 6,
+          "confidence": 0.005622
+        },
+        {
+          "digit": 2,
+          "confidence": 0.001309
+        }
+      ],
+      "topology": {
+        "ink": 0.1084,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 11,
+        "aspect": 0.55,
+        "bboxFill": 0.3864,
+        "leftMinusRightInk": 0.0824,
+        "topMinusBottomInk": -0.0824,
+        "centerInk": 0.4353,
+        "hCrossings": 2,
+        "vCrossings": 3.4,
+        "strokeWidthProxy": 1.0897,
+        "topRightInk": 0.1176,
+        "bottomLeftInk": 0.2
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABeX//6jIAAAAAAAAAAAAAAAAAAAAAAAAAAAABfT/f39/UQAAAAAAAAAAAAAAAAAAAAAAAAAAACb8ZiH+P25AAAAAAAAAAAAAAAAAAAAAAAAAAAAjFQAAKL3wAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHwv03AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOP39NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE790BMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC0/bkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAk6P3IOAsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMv39/f2fKQAAAAAAAAAAAAAAAAAAAAAAAAAAACW56/39/b4KAAAAAAAAAAAAAAAAAAAAAAAAAAAAAClZyf39zhgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/W/f0eAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAzf39HgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAagfb92xMAAAAAAAAAAAAAAAAAAAAAAAAAAABKyv392yUAAAAAAAAAAAAAAAAAAAAAAAAAAGHm9/39qCUAAAAAAAAAAAAAAAAAAAAAAAAAAGD4/f39gQQAAAAAAAAAAAAAAAAAAAAAAAAAAACn/f39ggMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAa/3iJgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 45,
+      "true_label": 5,
+      "prediction": 5,
+      "correct": true,
+      "confidence": 0.986534,
+      "top_k": [
+        {
+          "digit": 5,
+          "confidence": 0.986534
+        },
+        {
+          "digit": 3,
+          "confidence": 0.013425
+        },
+        {
+          "digit": 6,
+          "confidence": 0.00004
+        },
+        {
+          "digit": 4,
+          "confidence": 0.000001
+        },
+        {
+          "digit": 8,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1263,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 12,
+        "aspect": 0.7,
+        "bboxFill": 0.3536,
+        "leftMinusRightInk": 0.0303,
+        "topMinusBottomInk": -0.0909,
+        "centerInk": 0.404,
+        "hCrossings": 2.8,
+        "vCrossings": 4.8,
+        "strokeWidthProxy": 0.825,
+        "topRightInk": 0.2222,
+        "bottomLeftInk": 0.2828
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACjwZhcMzMzMx8AAAAAAAAAAAAAAAAAAAAAAAAV3/38/fz9/P3AUgAAAAAAAAAAAAAAAAAAAAAAM/1mABVmPmZmPbcoAAAAAAAAAAAAAAAAAAAAADP8ZgAAAAAAAAA9AAAAAAAAAAAAAAAAAAAAAAAz/WYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAXPxmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK39ZgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD9/N/Ly8tSAAAAAAAAAAAAAAAAAAAAAAAAAAB7/v3gy8vf/kcAAAAAAAAAAAAAAAAAAAAAAAAp8/2CFAAAFP3oKQAAAAAAAAAAAAAAAAAAAAAAmP23AAAAAACE/WYAAAAAAAAAAAAAAAAAAAAAADOXFAAAAAAAM/xmAAAAAAAAAAAAAAAAAAAAAAAVAAAAAAAAAHH9ZgAAAAAAAAAAAAAAAAAAAABStwAAAAAAAADB/GYAAAAAAAAAAAAAAAAAAAAAy7cAAAAAAAAV/v0pAAAAAAAAAAAAAAAAAAAAFd9mAAAAAAAVy/2CAAAAAAAAAAAAAAAAAAAAAADMewAAAAAprf3LFAAAAAAAAAAAAAAAAAAAAAAAot9mFWaj8/2rFAAAAAAAAAAAAAAAAAAAAAAAACnq/f/9/6xSAAAAAAAAAAAAAAAAAAAAAAAAAAAAHoPAbzIKAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 46,
+      "true_label": 1,
+      "prediction": 1,
+      "correct": true,
+      "confidence": 0.999953,
+      "top_k": [
+        {
+          "digit": 1,
+          "confidence": 0.999953
+        },
+        {
+          "digit": 3,
+          "confidence": 0.000044
+        },
+        {
+          "digit": 9,
+          "confidence": 0.000001
+        },
+        {
+          "digit": 7,
+          "confidence": 0.000001
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1097,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 2,
+        "branchpoints": 8,
+        "aspect": 0.5,
+        "bboxFill": 0.43,
+        "leftMinusRightInk": -0.5581,
+        "topMinusBottomInk": -0.1628,
+        "centerInk": 0.5,
+        "hCrossings": 2,
+        "vCrossings": 1.6,
+        "strokeWidthProxy": 1.4333,
+        "topRightInk": 0.1977,
+        "bottomLeftInk": 0
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACX/acJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZ3vz8QgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMb8/LsNAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACM/Pz8WgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARvj8/I4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADB/PzlJwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARfz8/NMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAArr/PziDgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAefz8/U0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbD/P3JEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAvP3//SwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJ78/fx5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAABO/P38wAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNT9/Px0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAABv/fz8wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAASP38/O4fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADI/Pz8jAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAffz8/MUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACL8/Px0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFbunzMgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 47,
+      "true_label": 2,
+      "prediction": 2,
+      "correct": true,
+      "confidence": 0.997026,
+      "top_k": [
+        {
+          "digit": 2,
+          "confidence": 0.997026
+        },
+        {
+          "digit": 6,
+          "confidence": 0.001827
+        },
+        {
+          "digit": 4,
+          "confidence": 0.000943
+        },
+        {
+          "digit": 5,
+          "confidence": 0.000121
+        },
+        {
+          "digit": 9,
+          "confidence": 0.000066
+        }
+      ],
+      "topology": {
+        "ink": 0.1046,
+        "holes": 1,
+        "components": 1,
+        "euler": 0,
+        "endpoints": 2,
+        "branchpoints": 20,
+        "aspect": 0.7,
+        "bboxFill": 0.2929,
+        "leftMinusRightInk": -0.0976,
+        "topMinusBottomInk": -0.2439,
+        "centerInk": 0.439,
+        "hCrossings": 3,
+        "vCrossings": 5,
+        "strokeWidthProxy": 0.6833,
+        "topRightInk": 0.2561,
+        "bottomLeftInk": 0.3293
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABMruL/uTUAAAAAAAAAAAAAAAAAAAAAAAAAAAAA3lNESrrzegAAAAAAAAAAAAAAAAAAAAAAAAAAAF8LAAAHcvJhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAdy3hgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGNunAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABH3wIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALPlUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC2pQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2qUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC/GlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEH+YQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABB/iYAAAAAAAAAAAAAAAAAAAAAAAAASE9mFAAApbUBAAAAAAAAAAAAAAAAAAAAAAAUn/L29vJ3O/1fAAAAAAAAAAAAAAAAAAAAAAAAu98jAAV08/7PBQAAAAAAAAAAAAAAAAAAAAAAHPNnAAAAAFH+2hIAAAAAAAAAAAAAAAAAAAAAAD/+IAAAAE701uLIEAAAAAAAAAAAAAAAAAAAAAAl/jIAOF311h4q48o6AAAAAAAAAAAAAAAAAAAABMDx5v3+px0AACiG9LhFIAAAAAAAAAAAAAAAAAAWia1eDAMAAAAAAWbR8DYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 48,
+      "true_label": 4,
+      "prediction": 4,
+      "correct": true,
+      "confidence": 0.999953,
+      "top_k": [
+        {
+          "digit": 4,
+          "confidence": 0.999953
+        },
+        {
+          "digit": 9,
+          "confidence": 0.000047
+        },
+        {
+          "digit": 7,
+          "confidence": 0
+        },
+        {
+          "digit": 3,
+          "confidence": 0
+        },
+        {
+          "digit": 5,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.2092,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 3,
+        "branchpoints": 6,
+        "aspect": 0.8,
+        "bboxFill": 0.5125,
+        "leftMinusRightInk": -0.3049,
+        "topMinusBottomInk": -0.1951,
+        "centerInk": 0.4634,
+        "hCrossings": 2.8,
+        "vCrossings": 2.6,
+        "strokeWidthProxy": 1.7826,
+        "topRightInk": 0.2134,
+        "bottomLeftInk": 0.1585
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABG+FUgEAAAADZKjWEwAAAAAAAAAAAAAAAAAAAFX9/f0LAAAEf/39/SQAAAAAAAAAAAAAAAAAADjn/f3uCgAAJf39/f1vAAAAAAAAAAAAAAAAAAC2/f39kAAAACX9/f39hQAAAAAAAAAAAAAAAABA6f39/ToAAAAl/f39/SQAAAAAAAAAAAAAAAALwv39/f0YAARVyv39/f0kAAAAAAAAAAAAAAAAJf39/f39ZVXR/f39/f24BwAAAAAAAAAAAAAAAI39/f39/f39/v39/f39QQAAAAAAAAAAAAAAAABq/f39/f39/f79/f39uwUAAAAAAAAAAAAAAAAAJf39/f39/f3+/f39/bQAAAAAAAAAAAAAAAAAACP48pXc8vLy9P7+//6vAAAAAAAAAAAAAAAAAAAANAAAAAAAAAa//f39PAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAkf39/U0AAAAAAAAAAAAAAAAAAAAAAAAAAAAACdr9/f20AAAAAAAAAAAAAAAAAAAAAAAAAAAAACr9/f39lwAAAAAAAAAAAAAAAAAAAAAAAAAAAADi/f39/TwAAAAAAAAAAAAAAAAAAAAAAAAAAABj/v39/f08AAAAAAAAAAAAAAAAAAAAAAAAAAAAev79/f3mJQAAAAAAAAAAAAAAAAAAAAAAAAAAAAz+/f39UwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/v2gCwQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    },
+    {
+      "index": 49,
+      "true_label": 4,
+      "prediction": 4,
+      "correct": true,
+      "confidence": 0.999456,
+      "top_k": [
+        {
+          "digit": 4,
+          "confidence": 0.999456
+        },
+        {
+          "digit": 9,
+          "confidence": 0.000543
+        },
+        {
+          "digit": 6,
+          "confidence": 0.000001
+        },
+        {
+          "digit": 7,
+          "confidence": 0
+        },
+        {
+          "digit": 2,
+          "confidence": 0
+        }
+      ],
+      "topology": {
+        "ink": 0.1339,
+        "holes": 0,
+        "components": 1,
+        "euler": 1,
+        "endpoints": 4,
+        "branchpoints": 8,
+        "aspect": 0.8,
+        "bboxFill": 0.3281,
+        "leftMinusRightInk": -0.2571,
+        "topMinusBottomInk": -0.2952,
+        "centerInk": 0.4,
+        "hCrossings": 4,
+        "vCrossings": 2.2,
+        "strokeWidthProxy": 1.0714,
+        "topRightInk": 0.1714,
+        "bottomLeftInk": 0.1905
+      },
+      "pixels_base64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcdUAAAAAAAAAAAszAAAAAAAAAAAAAAAAAAAAAOn8AAAAAAAAAAAz/FIAAAAAAAAAAAAAAAAAAAD//QAAAAAAAAAAM/2jAAAAAAAAAAAAAAAAAAAA/fwpAAAAAAAAADP83xQAAAAAAAAAAAAAAAAAAP/9ZgAAAAAAAAAz/f4yAAAAAAAAAAAAAAAAAAD9/GYAAAAAAAAAM/z9MgAAAAAAAAAAAAAAAAAA/v1mAAAAAAAAADP9/jI0gwAAAAAAAAAAAAAAAP38PQAAAAAAAABc/NUzwZcAAAAAAAAAAAAAAAD+/WYAAAAAAAAAmP3+/csUAAAAAAAAAAAAAAAA/fxmAAAAAAAAKcH8/dQUAAAAAAAAAAAAAAAAAMH9/oMzMzOE1v3+/f4yAAAAAAAAAAAAAAAAAAAz6P38/fz9/P38/fzVCgAAAAAAAAAAAAAAAAAAAFLq/f799MuOZv79twAAAAAAAAAAAAAAAAAAAAAAHjIyMigAAAD9/GYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAmP3LAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOn8egAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//WcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/fxmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK39ZwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKrD0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    }
+  ]
+}
