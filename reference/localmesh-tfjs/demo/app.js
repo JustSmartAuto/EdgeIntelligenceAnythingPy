@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const LM = window.LocalMeshTFJS;
   const COLORS = ['#18dcff', '#5af08f', '#ffb445', '#ea78ff', '#ff6b7a', '#8ea8ff'];
-  const state = { manifest: null, tplImg: null, maskImg: null, tplTensor: null, maskTensor: null, sceneImage: null, customScene: null, workScene: null, baseWork: null, workSize: null, result: null, selected: 0, lastWrinkle: null, tplGrid: { G: 4, dx: null, dy: null }, tplDrag: -1, tplBaseData: null, maskBaseData: null, tplWarpCanvas: null, maskWarpCanvas: null };
+  const state = { manifest: null, tplImg: null, maskImg: null, tplTensor: null, maskTensor: null, sceneImage: null, customScene: null, workScene: null, baseWork: null, workSize: null, result: null, selected: 0, lastWrinkle: null, tplGrid: { G: 4, dx: null, dy: null }, tplDrag: -1, tplBaseData: null, maskBaseData: null, tplWarpCanvas: null, maskWarpCanvas: null, tplFlatMode: false };
 
   function log(msg) { $('log').textContent = String(msg) + '\n' + $('log').textContent.split('\n').slice(0, 14).join('\n'); }
 
@@ -136,8 +136,7 @@
     const tImg = tctx.createImageData(W, H), mImg = mctx.createImageData(W, H);
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
-        let u = x, v = y;
-        for (let it = 0; it < 10; it++) { const p = tplMap(u, v); u -= (p[0] - x) * 0.8; v -= (p[1] - y) * 0.8; }
+        const [u, v] = tplMap(x, y);
         const tp = sampleBilinearRGBA(state.tplBaseData, u, v, W, H, [5, 11, 18, 255]);
         const mp = sampleBilinearRGBA(state.maskBaseData, u, v, W, H, [0, 0, 0, 255]);
         const o = (y * W + x) * 4;
@@ -158,9 +157,16 @@
     initTplGrid(false);
     const c = $('tplCanvas'); c.width = 349; c.height = 609;
     const ctx = c.getContext('2d');
-    ctx.drawImage(state.tplWarpCanvas || state.tplImg, 0, 0, 349, 609);
+    ctx.drawImage(state.tplFlatMode && state.tplWarpCanvas ? state.tplWarpCanvas : state.tplImg, 0, 0, 349, 609);
     const { G, dx, dy } = state.tplGrid;
     ctx.strokeStyle = 'rgba(24,220,255,0.8)'; ctx.lineWidth = 1.6;
+    if (state.tplFlatMode) {
+      for (let i = 1; i < G; i++) {
+        ctx.beginPath(); ctx.moveTo(0, i / (G - 1) * 608); ctx.lineTo(348, i / (G - 1) * 608); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(i / (G - 1) * 348, 0); ctx.lineTo(i / (G - 1) * 348, 609); ctx.stroke();
+      }
+      return;
+    }
     for (let i = 0; i < G; i++) {
       ctx.beginPath();
       for (let k = 0; k <= 24; k++) { const p = tplMap(k / 24 * 348, i / (G - 1) * 608); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
@@ -198,6 +204,7 @@
       return best;
     };
     c.onpointerdown = e => {
+      if (state.tplFlatMode) return;
       const n = hitNode(tplEventPos(e));
       if (n < 0) return;
       state.tplDrag = n; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing';
@@ -217,7 +224,7 @@
       if (state.tplDrag < 0) return;
       state.tplDrag = -1; c.style.cursor = 'grab';
       rebuildWarpedTemplate(false); drawTemplatePreview();
-      log('模板格点已调整，点击「应用形变并重匹配」使当前匹配使用该模板形变。');
+      log('模板畸变格点已调整，可点击「预览展平后模板」查看效果，或点击「应用展平模板并重匹配」。');
     };
     c.onpointerup = endDrag; c.onpointercancel = endDrag;
     $('gridSize').addEventListener('change', () => { initTplGrid(true); rebuildWarpedTemplate(true); drawTemplatePreview(); });
@@ -225,9 +232,15 @@
       initTplGrid(true); rebuildWarpedTemplate(true); drawTemplatePreview();
       log('模板控制格点已重置为规则网格。');
     };
+    $('btnToggleTplView').onclick = () => {
+      state.tplFlatMode = !state.tplFlatMode;
+      if (state.tplFlatMode) rebuildWarpedTemplate(false);
+      $('btnToggleTplView').textContent = state.tplFlatMode ? '返回原图网格编辑' : '预览展平后模板';
+      drawTemplatePreview();
+    };
     $('btnApplyTplGrid').onclick = async () => {
       rebuildWarpedTemplate(true);
-      log('已应用模板网格形变，开始重新匹配…');
+      log('已应用展平后的模板网格，开始重新匹配…');
       await runMatch();
     };
   }
