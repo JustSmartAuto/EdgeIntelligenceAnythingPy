@@ -1,0 +1,18 @@
+{
+  "name": "localmesh-tfjs",
+  "version": "0.1.0",
+  "description": "LocalMesh local-deformation template matching reproduced with TensorFlow.js on MVTec D2S images.",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test/localmesh.test.js",
+    "demo:node": "node demo/node-demo.js",
+    "benchmark": "node demo/benchmark.js",
+    "serve": "node scripts/serve.js",
+    "verify:browser": "node scripts/verify-browser.js"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "jpeg-js": "^0.4.4"
+  },
+  "license": "MIT"
+}

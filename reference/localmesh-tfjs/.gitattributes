@@ -1,0 +1,3 @@
+*.rgb binary
+*.mask binary
+vendor/*.min.js text eol=lf

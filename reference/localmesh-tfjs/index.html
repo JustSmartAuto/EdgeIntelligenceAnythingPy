@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocalMesh · TensorFlow.js 复刻 · D2S 包装袋形变匹配</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background: #07111d; color: #e8f1fb; }
+  header { padding: 18px 26px; background: linear-gradient(120deg, #0b2138, #0a1829 65%, #0d2a3a); border-bottom: 1px solid #1d3f5e; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: 0.5px; }
+  header h1 span { color: #5de2ff; }
+  .sub { color: #8fb3d1; font-size: 13px; margin-top: 4px; }
+  .badges span { background: #122d47; border: 1px solid #24567f; color: #7de7ff; padding: 4px 10px; border-radius: 14px; font-size: 12px; margin-left: 6px; }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; padding: 16px 22px; }
+  .panel { background: #0d1c2e; border: 1px solid #1c3a57; border-radius: 10px; padding: 14px; }
+  .panel h2 { font-size: 15px; margin: 0 0 12px; color: #7de7ff; }
+  label { display: block; font-size: 12px; color: #b8cde0; margin: 10px 0 4px; }
+  select, input[type=number], input[type=file] { width: 100%; background: #081523; color: #e8f1fb; border: 1px solid #285079; border-radius: 5px; padding: 6px 8px; font-size: 13px; }
+  input[type=range] { width: 100%; accent-color: #36d6ff; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button { background: #196c9c; color: #fff; border: 1px solid #2b94cc; border-radius: 6px; padding: 8px 11px; cursor: pointer; font-size: 13px; margin-top: 10px; }
+  button:hover { background: #2388c2; }
+  button:disabled { background: #28404f; border-color: #3b5566; cursor: wait; }
+  button.secondary { background: #17324c; border-color: #2c5a84; }
+  .main { min-width: 0; }
+  .cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 12px; }
+  .card { background: #0d1f33; border: 1px solid #1f466b; border-radius: 8px; padding: 10px 12px; }
+  .card .k { font-size: 12px; color: #8fb3d1; }
+  .card .v { font-size: 21px; font-weight: 700; color: #69e7ff; margin-top: 4px; }
+  .views { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+  .canvas-box { background: #091624; border: 1px solid #1d3f60; border-radius: 10px; padding: 10px; }
+  .canvas-box h3 { margin: 0 0 8px; font-size: 13px; color: #bfe6ff; font-weight: 600; }
+  canvas { width: 100%; display: block; background: #050b12; border-radius: 6px; }
+  .small-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  #log { background: #060e18; border: 1px solid #1b354d; border-radius: 8px; padding: 10px; font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; color: #9cd4ef; min-height: 76px; max-height: 170px; overflow: auto; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  th, td { border-bottom: 1px solid #1d3952; padding: 5px 6px; text-align: left; }
+  th { color: #7de7ff; }
+  .tbtns button { margin: 4px 4px 0 0; padding: 5px 10px; }
+  .note { font-size: 12px; color: #8fb3d1; line-height: 1.6; margin-top: 8px; }
+  .progress { height: 6px; background: #0a1624; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .progress > div { height: 100%; width: 0; background: linear-gradient(90deg, #2ee6ff, #5b9dff); transition: width 0.2s; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } .cards { grid-template-columns: repeat(2, 1fr); } .views { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>YFVision <span>LocalMesh</span> · TensorFlow.js 复刻</h1>
+    <div class="sub">图像来源：MVTec D2S 数据集（Compressed 中的 d2s_amodal_images_v1.tar.xz，与 YFVision 示例同属 Cocoba/cocoa 可可粉包装袋）</div>
+  </div>
+  <div class="badges"><span id="badgeBackend">TF.js 初始化中…</span><span>无需深度学习</span><span>4×4 控制网格</span></div>
+</header>
+
+<div class="layout">
+  <aside class="panel">
+    <h2>参数与数据源</h2>
+    <label>内置 D2S 场景（每图 3 个 Cocoba 包装袋）</label>
+    <select id="preset"></select>
+    <label>或上传自定义场景图片</label>
+    <input type="file" id="fileScene" accept="image/*">
+    <div class="row2">
+      <div><label>控制网格</label><select id="gridSize"><option value="4">4 × 4</option><option value="5">5 × 5</option><option value="6">6 × 6</option></select></div>
+      <div><label>最大目标数</label><input type="number" id="maxTargets" value="3" min="1" max="6"></div>
+    </div>
+    <div class="row2">
+      <div><label>最大形变位移 (px)</label><input type="number" id="maxDeformation" value="16" min="2" max="60"></div>
+      <div><label>平滑正则强度</label><input type="number" id="smoothness" value="19" min="0" max="60"></div>
+    </div>
+    <label><input type="checkbox" id="showGt" style="width:auto" checked> 显示 GT 标注中心参考点（青色十字）</label>
+    <button id="btnRun" style="width:100%">运行 LocalMesh 匹配</button>
+    <button id="btnBench" class="secondary" style="width:100%">批量基准：10 张 D2S · 30 个目标</button>
+    <div class="progress"><div id="benchBar"></div></div>
+    <div id="benchSummary" class="note">尚未运行批量基准。</div>
+
+    <h2 style="margin-top:18px">局部褶皱恢复对比实验</h2>
+    <div class="note">基于当前场景已定位的粗位姿，施加已知 TF.js 张量形变场，比较“仿射精化”与“LocalMesh 局部网格精化”。</div>
+    <label>褶皱形变强度：<b id="ampVal">14</b> px</label>
+    <input type="range" id="wrinkleAmp" min="0" max="24" step="1" value="14">
+    <button id="btnWrinkle" class="secondary" style="width:100%">施加局部形变并对比</button>
+    <div id="wrinkleSummary" class="note"></div>
+
+    <h2 style="margin-top:18px">匹配目标（点击查看校正图）</h2>
+    <div class="tbtns" id="targetButtons"></div>
+    <div id="log">就绪。</div>
+  </aside>
+
+  <main class="main">
+    <div class="cards">
+      <div class="card"><div class="k">检出目标</div><div class="v" id="mCount">-</div></div>
+      <div class="card"><div class="k">平均 NCC</div><div class="v" id="mScore">-</div></div>
+      <div class="card"><div class="k">网格 NCC 增益</div><div class="v" id="mGain">-</div></div>
+      <div class="card"><div class="k">局部精化耗时</div><div class="v" id="mTime">-</div></div>
+      <div class="card"><div class="k">GT 命中（140px）</div><div class="v" id="mHit">-</div></div>
+    </div>
+    <div class="views">
+      <div class="canvas-box">
+        <h3 id="mainTitle">待测场景 · 实线为 LocalMesh 变形网格，虚线为仿射框</h3>
+        <canvas id="mainCanvas" width="960" height="720"></canvas>
+      </div>
+      <div class="canvas-box">
+        <h3>模板（D2S_000800 分割掩码提取的包装袋）</h3>
+        <canvas id="tplCanvas" width="349" height="609" style="max-height:330px;object-fit:contain"></canvas>
+        <div class="small-grid">
+          <div><h3 style="font-size:12px;margin:0 0 4px">LocalMesh 校正图</h3><canvas id="rectCanvas" width="116" height="203"></canvas></div>
+          <div><h3 style="font-size:12px;margin:0 0 4px">仿射校正对比</h3><canvas id="affCanvas" width="116" height="203"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h2>当前匹配明细</h2>
+      <table id="detailTable"><thead><tr><th>#</th><th>NCC 精化后</th><th>仿射 NCC</th><th>增益</th><th>最大节点位移</th><th>网格融合 α</th><th>中心 (原图坐标)</th><th>特征内点</th></tr></thead><tbody></tbody></table>
+    </div>
+  </main>
+</div>
+
+<script src="vendor/tf.min.js"></script>
+<script src="src/localmesh.js"></script>
+<script src="demo/app.js"></script>
+</body>
+</html>
