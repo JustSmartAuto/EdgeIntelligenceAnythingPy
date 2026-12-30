@@ -103,7 +103,12 @@
       </div>
       <div class="canvas-box">
         <h3>模板（D2S_000800 分割掩码提取的包装袋）</h3>
-        <canvas id="tplCanvas" width="349" height="609" style="max-height:330px;object-fit:contain"></canvas>
+        <canvas id="tplCanvas" width="349" height="609" style="max-height:330px;object-fit:contain;touch-action:none;cursor:grab"></canvas>
+        <div class="note">拖动网格交点可编辑模板控制格点形变；修改网格规格后自动重置。</div>
+        <div class="row2">
+          <button id="btnApplyTplGrid" class="secondary" style="margin-top:6px">应用形变并重匹配</button>
+          <button id="btnResetTplGrid" class="secondary" style="margin-top:6px">重置模板格点</button>
+        </div>
         <div class="small-grid">
           <div><h3 style="font-size:12px;margin:0 0 4px">LocalMesh 校正图</h3><canvas id="rectCanvas" width="116" height="203"></canvas></div>
           <div><h3 style="font-size:12px;margin:0 0 4px">仿射校正对比</h3><canvas id="affCanvas" width="116" height="203"></canvas></div>
@@ -113,6 +118,10 @@
     <div class="panel" style="margin-top:12px">
       <h2>当前匹配明细</h2>
       <table id="detailTable"><thead><tr><th>#</th><th>NCC 精化后</th><th>仿射 NCC</th><th>增益</th><th>最大节点位移</th><th>网格融合 α</th><th>中心 (原图坐标)</th><th>特征内点</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h2>全部匹配项校正图预览（点击卡片切换选中目标）</h2>
+      <div id="rectGallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
     </div>
   </main>
 </div>
@@ -1007,7 +1016,7 @@
   const $ = id => document.getElementById(id);
   const LM = window.LocalMeshTFJS;
   const COLORS = ['#18dcff', '#5af08f', '#ffb445', '#ea78ff', '#ff6b7a', '#8ea8ff'];
-  const state = { manifest: null, tplImg: null, maskImg: null, tplTensor: null, maskTensor: null, sceneImage: null, customScene: null, workScene: null, baseWork: null, workSize: null, result: null, selected: 0, lastWrinkle: null };
+  const state = { manifest: null, tplImg: null, maskImg: null, tplTensor: null, maskTensor: null, sceneImage: null, customScene: null, workScene: null, baseWork: null, workSize: null, result: null, selected: 0, lastWrinkle: null, tplGrid: { G: 4, dx: null, dy: null }, tplDrag: -1, tplBaseData: null, maskBaseData: null, tplWarpCanvas: null, maskWarpCanvas: null };
 
   function log(msg) { $('log').textContent = String(msg) + '\n' + $('log').textContent.split('\n').slice(0, 14).join('\n'); }
 
@@ -1098,11 +1107,142 @@
     });
   }
 
+  function initTplGrid(force) {
+    const G = Number($('gridSize').value);
+    if (force || state.tplGrid.G !== G) {
+      state.tplGrid = { G, dx: new Float32Array(G * G), dy: new Float32Array(G * G) };
+    }
+  }
+
+  function tplMap(u, v) {
+    const { G, dx, dy } = state.tplGrid, W = 349, H = 609;
+    const gi = Math.max(0, Math.min(G - 1, v / (H - 1) * (G - 1)));
+    const gj = Math.max(0, Math.min(G - 1, u / (W - 1) * (G - 1)));
+    const i0 = Math.floor(gi), j0 = Math.floor(gj), i1 = Math.min(G - 1, i0 + 1), j1 = Math.min(G - 1, j0 + 1);
+    const fi = gi - i0, fj = gj - j0;
+    const bilerp = arr => (arr[i0 * G + j0] * (1 - fj) + arr[i0 * G + j1] * fj) * (1 - fi) + (arr[i1 * G + j0] * (1 - fj) + arr[i1 * G + j1] * fj) * fi;
+    return [u + bilerp(dx), v + bilerp(dy)];
+  }
+
+  function sampleBilinearRGBA(data, u, v, W, H, fallback) {
+    if (u < 0 || v < 0 || u > W - 1 || v > H - 1) return fallback;
+    const x0 = Math.floor(u), y0 = Math.floor(v), x1 = Math.min(W - 1, x0 + 1), y1 = Math.min(H - 1, y0 + 1);
+    const fx = u - x0, fy = v - y0, out = [0, 0, 0, 0];
+    for (let c = 0; c < 4; c++) {
+      out[c] = (data[(y0 * W + x0) * 4 + c] * (1 - fx) + data[(y0 * W + x1) * 4 + c] * fx) * (1 - fy) +
+               (data[(y1 * W + x0) * 4 + c] * (1 - fx) + data[(y1 * W + x1) * 4 + c] * fx) * fy;
+    }
+    return out;
+  }
+
+  function rebuildWarpedTemplate(updateTensors) {
+    initTplGrid(false);
+    const W = 349, H = 609;
+    if (!state.tplBaseData) {
+      const read = im => { const oc = document.createElement('canvas'); oc.width = W; oc.height = H; const ox = oc.getContext('2d'); ox.drawImage(im, 0, 0, W, H); return ox.getImageData(0, 0, W, H).data; };
+      state.tplBaseData = read(state.tplImg);
+      state.maskBaseData = read(state.maskImg);
+      state.tplWarpCanvas = document.createElement('canvas'); state.tplWarpCanvas.width = W; state.tplWarpCanvas.height = H;
+      state.maskWarpCanvas = document.createElement('canvas'); state.maskWarpCanvas.width = W; state.maskWarpCanvas.height = H;
+    }
+    const tctx = state.tplWarpCanvas.getContext('2d'), mctx = state.maskWarpCanvas.getContext('2d');
+    const tImg = tctx.createImageData(W, H), mImg = mctx.createImageData(W, H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        let u = x, v = y;
+        for (let it = 0; it < 10; it++) { const p = tplMap(u, v); u -= (p[0] - x) * 0.8; v -= (p[1] - y) * 0.8; }
+        const tp = sampleBilinearRGBA(state.tplBaseData, u, v, W, H, [5, 11, 18, 255]);
+        const mp = sampleBilinearRGBA(state.maskBaseData, u, v, W, H, [0, 0, 0, 255]);
+        const o = (y * W + x) * 4;
+        for (let c = 0; c < 4; c++) { tImg.data[o + c] = tp[c]; mImg.data[o + c] = mp[c]; }
+      }
+    }
+    tctx.putImageData(tImg, 0, 0); mctx.putImageData(mImg, 0, 0);
+    if (updateTensors) {
+      const nt = tf.tidy(() => tf.browser.fromPixels(state.tplWarpCanvas).toFloat());
+      const nm = tf.tidy(() => tf.browser.fromPixels(state.maskWarpCanvas).mean(2).toFloat());
+      if (state.tplTensor) state.tplTensor.dispose();
+      if (state.maskTensor) state.maskTensor.dispose();
+      state.tplTensor = nt; state.maskTensor = nm;
+    }
+  }
+
   function drawTemplatePreview() {
+    initTplGrid(false);
     const c = $('tplCanvas'); c.width = 349; c.height = 609;
-    const ctx = c.getContext('2d'); ctx.drawImage(state.tplImg, 0, 0, 349, 609);
-    ctx.strokeStyle = 'rgba(24,220,255,0.7)'; ctx.lineWidth = 1.5;
-    for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(i * 349 / 4, 0); ctx.lineTo(i * 349 / 4, 609); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i * 609 / 4); ctx.lineTo(349, i * 609 / 4); ctx.stroke(); }
+    const ctx = c.getContext('2d');
+    ctx.drawImage(state.tplWarpCanvas || state.tplImg, 0, 0, 349, 609);
+    const { G, dx, dy } = state.tplGrid;
+    ctx.strokeStyle = 'rgba(24,220,255,0.8)'; ctx.lineWidth = 1.6;
+    for (let i = 0; i < G; i++) {
+      ctx.beginPath();
+      for (let k = 0; k <= 24; k++) { const p = tplMap(k / 24 * 348, i / (G - 1) * 608); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+      ctx.stroke();
+      ctx.beginPath();
+      for (let k = 0; k <= 24; k++) { const p = tplMap(i / (G - 1) * 348, k / 24 * 608); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+      ctx.stroke();
+    }
+    for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+      const n = i * G + j, x = j / (G - 1) * 348 + dx[n], y = i / (G - 1) * 608 + dy[n];
+      ctx.beginPath(); ctx.arc(x, y, n === state.tplDrag ? 8 : 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = n === state.tplDrag ? '#ffcc44' : (dx[n] || dy[n] ? '#5af08f' : '#18dcff'); ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#07111d'; ctx.stroke();
+    }
+  }
+
+  function tplEventPos(e) {
+    const c = $('tplCanvas'), r = c.getBoundingClientRect();
+    const s = Math.min(r.width / c.width, r.height / c.height);
+    return [(e.clientX - r.left - (r.width - c.width * s) / 2) / s, (e.clientY - r.top - (r.height - c.height * s) / 2) / s];
+  }
+
+  function setupTplGridEditor() {
+    initTplGrid(true);
+    rebuildWarpedTemplate(false);
+    const c = $('tplCanvas');
+    const hitNode = pos => {
+      const { G, dx, dy } = state.tplGrid;
+      let best = -1, bd = 18;
+      for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+        const n = i * G + j, x = j / (G - 1) * 348 + dx[n], y = i / (G - 1) * 608 + dy[n];
+        const d = Math.hypot(pos[0] - x, pos[1] - y);
+        if (d < bd) { bd = d; best = n; }
+      }
+      return best;
+    };
+    c.onpointerdown = e => {
+      const n = hitNode(tplEventPos(e));
+      if (n < 0) return;
+      state.tplDrag = n; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing';
+      drawTemplatePreview(); e.preventDefault();
+    };
+    c.onpointermove = e => {
+      const pos = tplEventPos(e);
+      if (state.tplDrag < 0) { c.style.cursor = hitNode(pos) >= 0 ? 'grab' : 'default'; return; }
+      const n = state.tplDrag, G = state.tplGrid.G, i = Math.floor(n / G), j = n % G;
+      let dx = pos[0] - j / (G - 1) * 348, dy = pos[1] - i / (G - 1) * 608;
+      const len = Math.hypot(dx, dy);
+      if (len > 90) { dx *= 90 / len; dy *= 90 / len; }
+      state.tplGrid.dx[n] = dx; state.tplGrid.dy[n] = dy;
+      drawTemplatePreview();
+    };
+    const endDrag = () => {
+      if (state.tplDrag < 0) return;
+      state.tplDrag = -1; c.style.cursor = 'grab';
+      rebuildWarpedTemplate(false); drawTemplatePreview();
+      log('模板格点已调整，点击「应用形变并重匹配」使当前匹配使用该模板形变。');
+    };
+    c.onpointerup = endDrag; c.onpointercancel = endDrag;
+    $('gridSize').addEventListener('change', () => { initTplGrid(true); rebuildWarpedTemplate(true); drawTemplatePreview(); });
+    $('btnResetTplGrid').onclick = () => {
+      initTplGrid(true); rebuildWarpedTemplate(true); drawTemplatePreview();
+      log('模板控制格点已重置为规则网格。');
+    };
+    $('btnApplyTplGrid').onclick = async () => {
+      rebuildWarpedTemplate(true);
+      log('已应用模板网格形变，开始重新匹配…');
+      await runMatch();
+    };
   }
 
   function renderSelectedTarget() {
@@ -1122,7 +1262,55 @@
     document.querySelectorAll('#targetButtons button').forEach((b, i) => b.style.background = i === state.selected ? '#2b93cc' : '');
     const tb = document.querySelector('#detailTable tbody');
     tb.innerHTML = state.result.matches.map((x, i) => `<tr><td>#${i + 1}</td><td>${x.score.toFixed(3)}</td><td>${x.affineScore.toFixed(3)}</td><td>${(x.nccGain >= 0 ? '+' : '') + x.nccGain.toFixed(4)}</td><td>${x.maxNodeDisplacement.toFixed(1)} px</td><td>${x.meshBlend}</td><td>(${Math.round(x.centerNatural[0])}, ${Math.round(x.centerNatural[1])})</td><td>${x.inliers}</td></tr>`).join('');
+    renderRectGallery();
     void m;
+  }
+
+  let galleryResult = null;
+  function renderRectGallery() {
+    const box = $('rectGallery');
+    if (!state.result || !state.result.matches.length || !state.workScene) { box.innerHTML = ''; galleryResult = null; return; }
+    if (galleryResult !== state.result) {
+      galleryResult = state.result;
+      box.innerHTML = '';
+      const [twW, thW] = state.result.templateWorkingSize;
+      state.result.matches.forEach((m, i) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'background:#091624;border:1px solid #1d3f60;border-radius:8px;padding:8px;cursor:pointer';
+        card.onclick = () => { state.selected = i; renderSelectedTarget(); };
+        const title = document.createElement('div');
+        title.style.cssText = 'font-size:12px;color:#bfe6ff;margin-bottom:6px';
+        title.textContent = `#${i + 1} NCC ${m.score.toFixed(3)}`;
+        const pair = document.createElement('div');
+        pair.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px';
+        const mkCell = labelText => {
+          const wrap = document.createElement('div');
+          const lbl = document.createElement('div');
+          lbl.style.cssText = 'font-size:10px;color:#8fb3d1;text-align:center;margin-top:3px';
+          lbl.textContent = labelText;
+          const cv = document.createElement('canvas');
+          cv.width = twW; cv.height = thW;
+          cv.style.height = 'auto';
+          wrap.appendChild(cv); wrap.appendChild(lbl);
+          return { wrap, cv };
+        };
+        const c1 = mkCell('LocalMesh'), c2 = mkCell('仿射');
+        pair.appendChild(c1.wrap); pair.appendChild(c2.wrap);
+        card.appendChild(title); card.appendChild(pair);
+        box.appendChild(card);
+        const rec = LM.renderRectified(state.workScene, m, twW, thW);
+        tensorToCanvas(rec, c1.cv, twW, thW); rec.dispose();
+        const [tw, th] = [twW, thW], u0 = (tw - 1) / 2, v0 = (th - 1) / 2;
+        const c = Math.cos(m.pose.theta) * m.pose.scale, s = Math.sin(m.pose.theta) * m.pose.scale;
+        const affMatch = { mapPoint: (u, v) => { const du = u - u0, dv = v - v0; return [m.pose.cx + c * du - s * dv, m.pose.cy + s * du + c * dv]; }, workingSize: state.workSize };
+        const aff = LM.renderRectified(state.workScene, affMatch, twW, thW);
+        tensorToCanvas(aff, c2.cv, twW, thW); aff.dispose();
+      });
+    }
+    Array.from(box.children).forEach((card, i) => {
+      card.style.borderColor = i === state.selected ? '#36d6ff' : '#1d3f60';
+      card.style.boxShadow = i === state.selected ? '0 0 0 1px #36d6ff' : 'none';
+    });
   }
 
   function updateMetrics(matches, timings, isWrinkle) {
@@ -1272,6 +1460,7 @@
     const mc = document.createElement('canvas'); mc.width = tc.width; mc.height = tc.height;
     const mctx = mc.getContext('2d'); mctx.drawImage(state.maskImg, 0, 0);
     state.maskTensor = tf.tidy(() => tf.browser.fromPixels(mc).mean(2).toFloat());
+    setupTplGridEditor();
 
     const sel = $('preset');
     state.manifest.images.forEach((r, i) => { const o = document.createElement('option'); o.value = i; o.textContent = `D2S_${String(r.id).padStart(6, '0')}.jpg（${r.targets.length} 目标）`; sel.appendChild(o); });

@@ -102,7 +102,12 @@
       </div>
       <div class="canvas-box">
         <h3>模板（D2S_000800 分割掩码提取的包装袋）</h3>
-        <canvas id="tplCanvas" width="349" height="609" style="max-height:330px;object-fit:contain"></canvas>
+        <canvas id="tplCanvas" width="349" height="609" style="max-height:330px;object-fit:contain;touch-action:none;cursor:grab"></canvas>
+        <div class="note">拖动网格交点可编辑模板控制格点形变；修改网格规格后自动重置。</div>
+        <div class="row2">
+          <button id="btnApplyTplGrid" class="secondary" style="margin-top:6px">应用形变并重匹配</button>
+          <button id="btnResetTplGrid" class="secondary" style="margin-top:6px">重置模板格点</button>
+        </div>
         <div class="small-grid">
           <div><h3 style="font-size:12px;margin:0 0 4px">LocalMesh 校正图</h3><canvas id="rectCanvas" width="116" height="203"></canvas></div>
           <div><h3 style="font-size:12px;margin:0 0 4px">仿射校正对比</h3><canvas id="affCanvas" width="116" height="203"></canvas></div>
@@ -112,6 +117,10 @@
     <div class="panel" style="margin-top:12px">
       <h2>当前匹配明细</h2>
       <table id="detailTable"><thead><tr><th>#</th><th>NCC 精化后</th><th>仿射 NCC</th><th>增益</th><th>最大节点位移</th><th>网格融合 α</th><th>中心 (原图坐标)</th><th>特征内点</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h2>全部匹配项校正图预览（点击卡片切换选中目标）</h2>
+      <div id="rectGallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px"></div>
     </div>
   </main>
 </div>
